@@ -5,10 +5,12 @@ export type Point = { x: number; y: number }
 export type Bounds = Point & { width: number; height: number }
 export type Shape = { path: string; bounds: Bounds; filled: boolean }
 export type Mode = 'Constant' | 'Linear' | 'Reflect' | 'Symmetric' | 'Random'
-export type Variation = { mode: Mode; base: number; amount: number }
+export type VariationAmount = { mode: Mode; amount: number }
+export type Variation = VariationAmount & { base: number }
 export const variationLimits = {
   scale: { min: 10, max: 1000, maxAmount: 200 },
   rotation: { min: -180, max: 180, maxAmount: 180 },
+  stroke: { min: 0.25, max: 6, maxAmount: 6 },
 }
 export type Preset = 'Ripple' | 'Dash' | 'Cross' | 'Dot' | 'Custom'
 export type Hatch = {
@@ -22,6 +24,7 @@ export type Hatch = {
   rotation: Variation
   direction: number
   thickness: number
+  strokeVariation?: VariationAmount
   ink: string
   paper: string
   keepFill: boolean
@@ -82,6 +85,10 @@ function valueAt(variation: Variation, position: number, random: number) {
   return variation.base + variation.amount * weight
 }
 
+export function motifStrokeWidth(motif: Shape, thickness: number) {
+  return thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36
+}
+
 export function generateHatch(project: Hatch) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project
   const area = (bounds.width + 320) * (bounds.height + 320)
@@ -94,7 +101,11 @@ export function generateHatch(project: Hatch) {
   const cx = bounds.x + bounds.width / 2
   const cy = bounds.y + bounds.height / 2
   const extent = (Math.abs(dx) * bounds.width + Math.abs(dy) * bounds.height) / 2 || 1
-  const radius = 36 * Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100) + project.thickness
+  const setting = project.strokeVariation
+  const variation = setting && setting.mode !== 'Constant' && setting.amount > 0
+    ? { ...setting, base: project.thickness } : null
+  const strokeFactor = variation ? motifStrokeWidth(getMotif(project), 1) : 0
+  const radius = 36 * Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100) + project.thickness + (variation?.amount ?? 0)
   const padding = radius + spacing * dispersion / 200
   const copies = []
   const firstRow = Math.floor((bounds.y - padding) / rowSpacing)
@@ -109,8 +120,12 @@ export function generateHatch(project: Hatch) {
       const position = clamp(((x - cx) * dx + (y - cy) * dy) / extent, -1, 1)
       const degrees = valueAt(rotation, position, noise(seed, col, row, 3))
       const size = Math.max(0.1, valueAt(scale, position, noise(seed, col, row, 4)) / 100)
+      const strokeWidth = variation
+        ? round(strokeFactor * Math.max(variationLimits.stroke.min, valueAt(variation, position, noise(seed, col, row, 5))))
+        : undefined
       copies.push({
         id: `${col},${row}`,
+        strokeWidth,
         transform: `translate(${round(x)} ${round(y)}) rotate(${round(degrees)}) scale(${Number(size.toFixed(4))})`,
       })
     }
@@ -128,10 +143,13 @@ export function svgHatch(project: Hatch, motifId: string, boundaryId: string) {
   const fill = project.keepFill ? `<path d="${project.boundary.path}" fill="${project.paper}" fill-rule="evenodd"/>` : ''
   if (project.enabled === false) return fill
   const motif = getMotif(project)
-  const uses = generateHatch(project).map(copy => `<use href="#${motifId}" xlink:href="#${motifId}" transform="${copy.transform}"/>`).join('\n    ')
+  const copies = generateHatch(project)
+  const widthAttribute = (width: number | undefined) => width === undefined ? '' : ` stroke-width="${width}"`
+  const motifWidth = copies[0]?.strokeWidth === undefined ? motifStrokeWidth(motif, project.thickness) : undefined
+  const uses = copies.map(copy => `<use href="#${motifId}" xlink:href="#${motifId}" transform="${copy.transform}"${widthAttribute(copy.strokeWidth)}/>`).join('\n    ')
   return `<defs>
     <clipPath id="${boundaryId}"><path d="${project.boundary.path}" clip-rule="evenodd"/></clipPath>
-    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}" stroke-width="${project.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>
+    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}"${widthAttribute(motifWidth)} stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>
   </defs>
   ${fill}
   <g clip-path="url(#${boundaryId})">
@@ -166,9 +184,12 @@ export function isShape(value: unknown, widthLimit: number, heightLimit: number)
     && numberIn(width, 0.1, widthLimit * 3) && numberIn(height, 0.1, heightLimit * 3)
 }
 
+function validAmount(value: unknown, maxAmount: number): value is Record<string, unknown> {
+  return record(value) && modes.includes(value.mode as Mode) && numberIn(value.amount, 0, maxAmount)
+}
+
 function validVariation(value: unknown, { min, max, maxAmount }: typeof variationLimits.scale) {
-  return record(value) && modes.includes(value.mode as Mode)
-    && numberIn(value.base, min, max) && numberIn(value.amount, 0, maxAmount)
+  return validAmount(value, maxAmount) && numberIn(value.base, min, max)
 }
 
 export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {
@@ -179,7 +200,8 @@ export function isHatch(data: unknown, width = 100_000, height = 100_000): data 
     && (data.motif !== 'Custom' || data.custom !== null)
     && isShape(data.boundary, width, height)
     && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)
-    && numberIn(data.direction, 0, 360) && numberIn(data.thickness, 0.25, 6)
+    && numberIn(data.direction, 0, 360) && numberIn(data.thickness, variationLimits.stroke.min, variationLimits.stroke.max)
+    && (data.strokeVariation === undefined || validAmount(data.strokeVariation, variationLimits.stroke.maxAmount))
     && validVariation(data.scale, variationLimits.scale) && validVariation(data.rotation, variationLimits.rotation)
     && numberIn(data.seed, 0, 0xffffffff) && Number.isInteger(data.seed)
     && typeof data.keepFill === 'boolean'

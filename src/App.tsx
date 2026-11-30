@@ -170,6 +170,7 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
   const project = selectedHatch ?? defaultProject
   const activeView = selectedShape ? view : 'Preview'
   const motif = getMotif(project)
+  const strokeVariation = project.strokeVariation ?? { mode: 'Constant', amount: 0 }
   const instanceCount = useMemo(() => selectedHatch && selectedHatch.enabled !== false ? generateHatch(selectedHatch).length : 0, [selectedHatch])
   const filename = (name.trim() || 'Untitled').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase()
 
@@ -631,11 +632,26 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
             <Panel title="Transform">
               {variation('scale', 'Scale')}
               {variation('rotation', 'Rotation')}
-              {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant') && parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
+              {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant' || strokeVariation.mode !== 'Constant') && parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
             </Panel>
 
             <Panel title="Appearance">
-              {parameter('thickness', 'Stroke weight', { min: 0.25, max: 6, step: 0.25, unit: ' px' })}
+              {parameter('thickness', 'Stroke weight', { ...variationLimits.stroke, step: 0.25, unit: ' px' })}
+              <div className="variation stroke-variation">
+                <div className="field-line variation-mode">
+                  <span>Stroke variation</span>
+                  <Select value={strokeVariation.mode} onValueChange={mode => patch({
+                    strokeVariation: { ...strokeVariation, mode: mode as Mode },
+                  })}>
+                    <SelectTrigger aria-label="Stroke variation" size="sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>{modes.map(mode => <SelectItem value={mode} key={mode}>{mode}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                {strokeVariation.mode !== 'Constant' && <Range label="Stroke variation amount" value={strokeVariation.amount}
+                  max={variationLimits.stroke.maxAmount} step={0.25} unit="px"
+                  onChange={(amount, fromSlider) => patch({ strokeVariation: { ...strokeVariation, amount } }, fromSlider)}
+                  {...rangeEvents} />}
+              </div>
               <div className="color-controls">
                 <ColorPicker key={selectedShape.id + '-ink'} label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
                 <ColorPicker key={selectedShape.id + '-fill'} label="Fill" value={project.paper} library={colorLibrary} disabled={!project.keepFill} onChange={paper => patch({ paper })} />

@@ -321,3 +321,5 @@ button:not(:disabled), select, [role="switch"], input[type="color"]:enabled { cu
 .rotate-handle { cursor: grab; }
 .rotate-handle:active { cursor: grabbing; }
 .geometry-preview { fill: #9873e82a; stroke: #4e2fb4; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+.stroke-variation { margin-top: 10px; }

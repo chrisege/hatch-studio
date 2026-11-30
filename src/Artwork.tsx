@@ -1,5 +1,5 @@
 import { memo, useId, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { generateHatch, getMotif, motifTransform, type Hatch, type Point } from './hatch'
+import { generateHatch, getMotif, motifStrokeWidth, motifTransform, type Hatch, type Point } from './hatch'
 import type { Frame, Item } from './document'
 
 const HatchGraphic = memo(function HatchGraphic({ hatch }: { hatch: Hatch }) {
@@ -13,12 +13,12 @@ const HatchGraphic = memo(function HatchGraphic({ hatch }: { hatch: Hatch }) {
       <defs>
         <clipPath id={`${id}-clip`}><path d={hatch.boundary.path} clipRule="evenodd" /></clipPath>
         <path id={`${id}-motif`} d={motif.path} transform={motifTransform(motif)} fill={motif.filled ? hatch.ink : 'none'}
-          stroke={hatch.ink} strokeWidth={hatch.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}
+          stroke={hatch.ink} strokeWidth={copies[0]?.strokeWidth === undefined ? motifStrokeWidth(motif, hatch.thickness) : undefined}
           strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd" />
       </defs>
       {fill}
       <g clipPath={`url(#${id}-clip)`}>
-        {copies.map(copy => <use key={copy.id} href={`#${id}-motif`} transform={copy.transform} />)}
+        {copies.map(copy => <use key={copy.id} href={`#${id}-motif`} transform={copy.transform} strokeWidth={copy.strokeWidth} />)}
       </g>
     </>
   )

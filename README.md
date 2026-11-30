@@ -15,7 +15,7 @@ Open the local URL printed by Vite, usually `http://localhost:5173`.
 
 ## Draw and arrange
 
-Click the number beside any hatch slider to enter a value. Hover over or focus an icon button to see what it does.
+Click the number beside any hatch slider to enter a value. In **Appearance**, use **Stroke variation** to vary the weight of individual repeats around the base stroke weight. Hover over or focus an icon button to see what it does.
 
 1. Choose **New** for a blank artboard. In the **Artboard** inspector, enter pixel dimensions or choose an aspect ratio. Resizing changes the export viewport and keeps existing artwork at its current size and position.
 2. In the **Artboard** tab, draw a shape with the pen, rectangle, or ellipse. Each new shape gets its own editable hatch. Select a shape to change its motif, density, variation, ink, or fill. Use the color picker, hex field, or swatches. **Show hatch** toggles the effect while keeping its settings.

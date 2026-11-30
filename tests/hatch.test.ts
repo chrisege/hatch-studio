@@ -196,3 +196,27 @@ test('generates and exports tenfold motif instances without widening the variati
       .toThrow('Choose a valid Hatch Studio project file.')
   }
 })
+
+test('varies the stroke of each repeat independently and exports the same widths', () => {
+  const linear: Project = {
+    ...grid, thickness: 2, strokeVariation: { mode: 'Linear', amount: 3 },
+  }
+  const copies = generateHatch(linear)
+  expect(parseProject(JSON.stringify(linear))).toEqual(linear)
+  const byId = new Map(copies.map(copy => [copy.id, copy]))
+  expect(byId.get('0,0')?.strokeWidth).toBeCloseTo(0.25 * 176 / 36, 2)
+  expect(byId.get('1,0')?.strokeWidth).toBeCloseTo(2 * 176 / 36, 2)
+  expect(byId.get('2,0')?.strokeWidth).toBeCloseTo(5 * 176 / 36, 2)
+  for (const copy of generateHatch(grid)) expect(byId.get(copy.id)?.transform).toBe(copy.transform)
+  const random: Project = { ...linear, strokeVariation: { mode: 'Random', amount: 3 } }
+  expect(generateHatch(random)).toEqual(generateHatch(parseProject(JSON.stringify(random))))
+  expect(generateHatch(random)).not.toEqual(copies)
+  const svg = exportArtwork(linear)
+  expect(svg.match(/<path id="motif"[^>]+>/)?.[0]).not.toContain('stroke-width')
+  expect([...svg.matchAll(/<use [^>]+stroke-width="([^"]+)"/g)].map(match => Number(match[1])))
+    .toEqual(copies.map(copy => Number(copy.strokeWidth)))
+  expect(generateHatch({ ...linear, strokeVariation: { mode: 'Constant', amount: 3 } })[0].strokeWidth).toBeUndefined()
+  for (const invalid of [{ mode: 'Invalid', amount: 1 }, { mode: 'Linear', amount: 6.25 }]) {
+    expect(() => parseProject(JSON.stringify({ ...linear, strokeVariation: invalid }))).toThrow()
+  }
+})
