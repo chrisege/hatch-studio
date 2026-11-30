@@ -4,6 +4,8 @@ import App from '../src/App'
 import { defaultProject, generateHatch, motifs, type Project } from '../src/hatch'
 import { exportDocument, parseDocument, type ShapeItem } from '../src/document'
 import PathKitInit from 'pathkit-wasm'
+import { colorLibraryKey } from '../src/color-library'
+import { libraryStorageKey, readLibrary, starterShapes } from '../src/shape-library'
 import { dragPointer, drawPoint, prepareDrawing } from './drawing-gestures'
 
 const projectKey = 'hatch-studio.project.v1'
@@ -483,4 +485,256 @@ test('toggles the hatch independently of the shape fill and retains the selected
   fireEvent.click(screen.getByRole('switch', { name: 'Show hatch' }))
   expect(artwork().querySelectorAll('use').length).toBeGreaterThan(0)
   expect(savedProject().motif).toBe('Dot')
+})
+
+function openLibrary() {
+  click('Shape library')
+  expect(screen.getByRole('dialog', { name: 'Shape Library' })).toBeTruthy()
+}
+
+function libraryTab(name: string) {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0, ctrlKey: false })
+}
+
+test('places a library silhouette as its own layer and applies compound artwork as an undoable motif', () => {
+  render(<App />)
+  openLibrary()
+  click('Star')
+  click('Place on artboard')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const star = starterShapes.find(entry => entry.id === 'star')!.shape
+  expect(savedDocument().items).toMatchObject([
+    { name: 'Shape 1' }, { name: 'Star', position: { x: 330, y: 199 }, hatch: { boundary: star } },
+  ])
+  openLibrary()
+  click('Ring')
+  click('Use as motif')
+  const artwork = savedDocument().items[1] as ShapeItem
+  expect(artwork.hatch).toMatchObject({ boundary: star, motif: 'Custom', custom: { filled: true } })
+  expect(exportDocument(savedDocument())).toMatch(/id="motif-1"[^>]+fill-rule="evenodd"/)
+  expect(screen.getByRole('img', { name: 'Live hatch artwork' }).querySelectorAll('defs path[fill-rule="evenodd"]')).toHaveLength(2)
+  click('Undo')
+  expect(savedDocument().items[1]).toMatchObject({ hatch: { motif: 'Ripple' } })
+  click('Undo')
+  expect(savedDocument().items).toHaveLength(1)
+})
+
+test('saves and reuses a drawn shape after remount, with library edits independent from its project', async () => {
+  const binary = await Bun.file(new URL('../node_modules/pathkit-wasm/bin/pathkit.wasm', import.meta.url)).arrayBuffer()
+  const geometry = await PathKitInit({ wasmBinary: binary })
+  const opened = render(<App getGeometry={async () => geometry} />)
+  drawRectangle([25, 100], [610, 400])
+  openLibrary()
+  libraryTab('My shapes')
+  expect(screen.getByText('Save a boundary or custom motif to build your collection.')).toBeTruthy()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Save selected shape' }), { target: { value: 'Wide badge' } })
+  click('Save boundary')
+  await waitFor(() => expect(button('Wide badge').getAttribute('aria-pressed')).toBe('true'))
+  const [stored] = readLibrary(localStorage.getItem(libraryStorageKey))
+  expect(stored.name).toBe('Wide badge')
+  expect(stored.shape.bounds.width).toBeCloseTo(201.6)
+  opened.unmount()
+  render(<App getGeometry={async () => geometry} />)
+  click('New project')
+  openLibrary()
+  libraryTab('My shapes')
+  expect(button('Use as motif').disabled).toBe(true)
+  click('Wide badge')
+  click('Place on artboard')
+  expect(savedDocument().items[0]).toMatchObject({ name: 'Wide badge', hatch: { boundary: stored.shape } })
+  openLibrary()
+  click('Remove saved shape')
+  expect(readLibrary(localStorage.getItem(libraryStorageKey))).toEqual([])
+  click('Close shape library')
+  expect(savedDocument().items[0]).toMatchObject({ hatch: { boundary: stored.shape } })
+})
+
+test('fits starter shapes to a small artboard and keeps open drawings available as motifs', async () => {
+  const binary = await Bun.file(new URL('../node_modules/pathkit-wasm/bin/pathkit.wasm', import.meta.url)).arrayBuffer()
+  const geometry = await PathKitInit({ wasmBinary: binary })
+  render(<App getGeometry={async () => geometry} />)
+  openLibrary()
+  click('Triangle')
+  click('Use as motif')
+  switchTo('Motif')
+  click('Pen')
+  const svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
+  drawPoint(svg, 20, 35)
+  drawPoint(svg, 220, 35)
+  fireEvent.keyDown(svg, { key: 'Enter' })
+  openLibrary()
+  click('Save custom motif')
+  await waitFor(() => expect(button('Place on artboard').disabled).toBe(true))
+  expect(screen.getByText('Open paths can be used as motifs.')).toBeTruthy()
+  click('Use as motif')
+  expect(savedProject().custom?.filled).toBe(false)
+  const sizing = screen.getByText('Artboard', { selector: 'summary span' }).closest('details')!
+  sizing.open = true
+  fireEvent.change(screen.getByLabelText('Width'), { target: { value: '70' } })
+  fireEvent.change(screen.getByLabelText('Height'), { target: { value: '50' } })
+  fireEvent.submit(sizing.querySelector('form')!)
+  openLibrary()
+  libraryTab('Starter shapes')
+  click('Hexagon')
+  click('Place on artboard')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const inserted = savedDocument().items[1] as ShapeItem
+  expect(inserted.hatch.boundary.bounds.height).toBeCloseTo(42)
+  expect(inserted.position).toEqual({ x: 0, y: 0 })
+})
+
+test('recovers from bad library data and reports when shape fitting fails', async () => {
+  localStorage.setItem(libraryStorageKey, '{broken')
+  render(<App getGeometry={async () => { throw new Error('Geometry unavailable') }} />)
+  openLibrary()
+  libraryTab('My shapes')
+  expect(screen.queryByRole('button', { name: 'Use as motif' })).toBeNull()
+  click('Save boundary')
+  await waitFor(() => expect(screen.getByText('Geometry unavailable')).toBeTruthy())
+  expect(button('Save boundary').disabled).toBe(false)
+  expect(savedDocument().items).toHaveLength(1)
+})
+
+function saveCurrentColor(name: string) {
+  const field = screen.getByRole('textbox', { name: 'Color name' })
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.submit(field.closest('form')!)
+}
+
+test('names a hex color in Ink, applies it in Fill, and reuses it after opening another project', async () => {
+  const mounted = render(<App />)
+  const hex = screen.getByRole('textbox', { name: 'Ink hex' })
+  fireEvent.change(hex, { target: { value: 'C2415D' } })
+  fireEvent.keyDown(hex, { key: 'Enter' })
+  click('Ink color library')
+  expect(screen.getByText('Save a color to reuse it in Ink or Fill.')).toBeTruthy()
+  saveCurrentColor('  Berry  ')
+  expect(JSON.parse(localStorage.getItem(colorLibraryKey)!)).toEqual([{ name: 'Berry', hex: '#c2415d' }])
+  expect(button('Apply Berry (#c2415d) to ink').getAttribute('aria-pressed')).toBe('true')
+  click('Apply Berry (#c2415d) to ink')
+
+  click('Fill color library')
+  expect(button('Apply Berry (#c2415d) to fill').getAttribute('aria-pressed')).toBe('false')
+  click('Apply Berry (#c2415d) to fill')
+  expect(savedProject()).toMatchObject({ ink: '#c2415d', paper: '#c2415d' })
+  expect(exportDocument(savedDocument())).toContain('fill="#c2415d"')
+  expect(JSON.stringify(savedDocument())).not.toContain('Berry')
+  click('Undo')
+  expect(savedProject().paper).toBe(lightProject.paper)
+  mounted.unmount()
+
+  render(<App />)
+  openFile('new-study.hatch.json', JSON.stringify({ ...lightProject, name: 'New study' }))
+  await waitFor(() => expect(projectName().value).toBe('New study'))
+  click('Fill color library')
+  click('Apply Berry (#c2415d) to fill')
+  expect(savedProject()).toMatchObject({ ink: lightProject.ink, paper: '#c2415d' })
+})
+
+test('renames and removes a saved color without changing the current artwork', () => {
+  localStorage.setItem(colorLibraryKey, JSON.stringify([{ name: 'Violet', hex: lightProject.ink.toUpperCase() }]))
+  render(<App />)
+  click('Ink color library')
+  expect((screen.getByRole('textbox', { name: 'Color name' }) as HTMLInputElement).value).toBe('Violet')
+  saveCurrentColor('  ')
+  expect(button('Apply Violet (#432ab0) to ink')).toBeTruthy()
+  saveCurrentColor('Deep violet')
+  expect(JSON.parse(localStorage.getItem(colorLibraryKey)!)).toEqual([{ name: 'Deep violet', hex: '#432ab0' }])
+  click('Remove Deep violet (#432ab0) from My Colors')
+  expect(JSON.parse(localStorage.getItem(colorLibraryKey)!)).toEqual([])
+  expect(savedProject().ink).toBe('#432ab0')
+})
+
+test('updates both pickers when the library changes in another tab and leaves controls disabled when fill is hidden', () => {
+  render(<App />)
+  const incoming = JSON.stringify([{ name: 'Night', hex: '#112233' }])
+  fireEvent(window, new StorageEvent('storage', { key: 'unrelated-storage-key', newValue: incoming }))
+  click('Ink color library')
+  expect(screen.queryByText('Night')).toBeNull()
+  localStorage.setItem(colorLibraryKey, incoming)
+  fireEvent(window, new StorageEvent('storage', { key: colorLibraryKey, newValue: incoming }))
+  expect(button('Apply Night (#112233) to ink')).toBeTruthy()
+  click('Apply Night (#112233) to ink')
+  fireEvent.click(screen.getByRole('switch', { name: 'Show boundary fill' }))
+  expect(button('Fill color library').disabled).toBe(true)
+  localStorage.removeItem(colorLibraryKey)
+  fireEvent(window, new StorageEvent('storage', { key: null, newValue: null }))
+  click('Ink color library')
+  expect(screen.getByText('Save a color to reuse it in Ink or Fill.')).toBeTruthy()
+  expect(savedProject().ink).toBe('#112233')
+})
+
+test('keeps saved colors usable in the session when browser storage is unavailable', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => { throw new Error('Storage unavailable') },
+  })
+  try {
+    render(<App />)
+    click('Ink color library')
+    saveCurrentColor('Session violet')
+    expect(screen.getByText('Library changes are saved for this session.')).toBeTruthy()
+    click('Apply Session violet (#432ab0) to ink')
+    click('Fill color library')
+    click('Apply Session violet (#432ab0) to fill')
+    expect((screen.getByRole('textbox', { name: 'Fill hex' }) as HTMLInputElement).value).toBe('#432ab0')
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', descriptor)
+  }
+})
+
+test('supports direct numeric entry on every hatch slider and commits each edit as one undo step', () => {
+  render(<App />)
+  const controls = [
+    ['Density', '34', '34'],
+    ['Dispersion', '72', '72'],
+    ['Scale base', '1200', '1000'],
+    ['Scale variation amount', '47', '47'],
+    ['Rotation base', '-46', '-46'],
+    ['Rotation variation amount', '81', '81'],
+    ['Variation angle', '120', '120'],
+    ['Stroke weight', '2.7', '2.75'],
+  ]
+  for (const [label, entered, expected] of controls) {
+    const number = screen.getByRole('spinbutton', { name: label }) as HTMLInputElement
+    fireEvent.change(number, { target: { value: entered } })
+    if (label === 'Stroke weight') fireEvent.blur(number)
+    else fireEvent.keyDown(number, { key: 'Enter' })
+    expect(number.value).toBe(expected)
+    expect(slider(label).getAttribute('aria-valuenow')).toBe(expected)
+  }
+  expect(savedProject()).toMatchObject({
+    density: 34, dispersion: 72, scale: { base: 1000, amount: 47 },
+    rotation: { base: -46, amount: 81 }, direction: 120, thickness: 2.75,
+  })
+  expect(parseDocument(JSON.stringify(savedDocument()))).toEqual(savedDocument())
+  expect(exportDocument(savedDocument())).toContain('scale(10')
+  click('Undo')
+  expect(savedProject().thickness).toBe(lightProject.thickness)
+  expect(savedProject().scale.base).toBe(1000)
+})
+
+test('keeps numeric fields and sliders synchronized without committing cleared or canceled drafts', () => {
+  render(<App />)
+  const number = screen.getByRole('spinbutton', { name: 'Density' }) as HTMLInputElement
+  fireEvent.change(number, { target: { value: '' } })
+  fireEvent.blur(number)
+  expect(number.value).toBe(String(lightProject.density))
+  fireEvent.change(number, { target: { value: '42' } })
+  fireEvent.keyDown(number, { key: 'Escape' })
+  fireEvent.blur(number)
+  expect(number.value).toBe(String(lightProject.density))
+  expect(button('Undo').disabled).toBe(true)
+  fireEvent.keyDown(slider('Density'), { key: 'End' })
+  expect(number.value).toBe('100')
+})
+
+test('shows the drawing tool tooltip on keyboard focus', async () => {
+  render(<App />)
+  const pen = button('Pen')
+  fireEvent.focus(pen)
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Pen (P)')
+  fireEvent.blur(pen)
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
 })

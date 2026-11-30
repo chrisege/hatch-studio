@@ -4,6 +4,7 @@ import {
   AlignCenterHorizontal, AlignCenterVertical, BringToFront, SendToBack,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import TooltipButton from './TooltipButton'
 import type { Alignment, Axis, BooleanOperation } from './arrange'
 
 const alignments = [
@@ -42,9 +43,9 @@ export default function ArrangePanel({ count, shapeCount, busy, onAlign, onDistr
         </div>
         <div className="alignment-buttons">
           {alignments.map(({ label, icon: Icon, axis, alignment }) => (
-            <Button key={label} size="icon" variant="ghost" aria-label={label} title={label}
+            <TooltipButton key={label} size="icon" variant="ghost" aria-label={label} title={label}
               disabled={count < (alignTo === 'artboard' ? 1 : 2) || busy}
-              onClick={() => onAlign(axis, alignment, alignTo === 'artboard')}><Icon /></Button>
+              onClick={() => onAlign(axis, alignment, alignTo === 'artboard')}><Icon /></TooltipButton>
           ))}
         </div>
       </fieldset>

@@ -185,3 +185,14 @@ describe('editable project files', () => {
     expect(() => parseProject(JSON.stringify({ ...grid, ...patch }))).toThrow('Choose a valid Hatch Studio project file.')
   })
 })
+
+test('generates and exports tenfold motif instances without widening the variation amount range', () => {
+  const project: Project = { ...grid, scale: { mode: 'Constant', base: 1000, amount: 200 } }
+  expect(parseProject(JSON.stringify(project))).toEqual(project)
+  expect(generateHatch(project)[0].transform).toEndWith('scale(10)')
+  expect(exportArtwork(project)).toContain('scale(10)')
+  for (const invalid of [{ base: 1001 }, { amount: 201 }]) {
+    expect(() => parseProject(JSON.stringify({ ...project, scale: { ...project.scale, ...invalid } })))
+      .toThrow('Choose a valid Hatch Studio project file.')
+  }
+})

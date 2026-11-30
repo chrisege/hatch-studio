@@ -123,3 +123,44 @@ test('supports removing an anchor, cancelling the draft, and finishing a straigh
     path: 'M 10 50 L 100 50', bounds: { x: 10, y: 50, width: 90, height: 0.1 }, filled: false,
   })
 })
+
+test('updates a rectangle preview as Shift is held and released without moving the pointer', () => {
+  const { svg, onDraw } = setup('rectangle')
+  const end = { pointerId: 1, clientX: 110, clientY: 70 }
+  const preview = () => svg.querySelector('path:last-of-type')?.getAttribute('d')
+  fireEvent.pointerDown(svg, { pointerId: 1, button: 0, clientX: 30, clientY: 40 })
+  fireEvent.pointerMove(svg, end)
+  expect(preview()).toBe('M 30 40 H 110 V 70 H 30 Z')
+  fireEvent.keyDown(svg, { key: 'Shift', shiftKey: true })
+  expect(preview()).toBe('M 30 40 H 110 V 120 H 30 Z')
+  fireEvent.keyUp(svg, { key: 'Shift', shiftKey: false })
+  expect(preview()).toBe('M 30 40 H 110 V 70 H 30 Z')
+  fireEvent.pointerUp(svg, end)
+  expect(onDraw).toHaveBeenCalledWith({
+    path: 'M 30 40 H 110 V 70 H 30 Z', bounds: { x: 30, y: 40, width: 80, height: 30 }, filled: true,
+  })
+})
+
+test('commits a Shift-constrained circle without crossing the canvas edge on a reverse drag', () => {
+  const { svg, onDraw } = setup('ellipse')
+  const end = { pointerId: 1, clientX: 45, clientY: 5, shiftKey: true }
+  fireEvent.pointerDown(svg, { pointerId: 1, button: 0, clientX: 145, clientY: 40, shiftKey: true })
+  fireEvent.pointerMove(svg, end)
+  const path = svg.querySelector('path:last-of-type')?.getAttribute('d')
+  expect(path).toBe('M 125 0 A 20 20 0 1 1 125 40 A 20 20 0 1 1 125 0 Z')
+  fireEvent.pointerUp(svg, end)
+  expect(onDraw).toHaveBeenCalledWith({
+    path, bounds: { x: 105, y: 0, width: 40, height: 40 }, filled: true,
+  })
+})
+
+test('respects the Shift modifier on release and expands inward from an artboard edge', () => {
+  const { svg, onDraw } = setup('rectangle')
+  const end = { pointerId: 1, clientX: 180, clientY: motifBoard.height }
+  fireEvent.pointerDown(svg, { pointerId: 1, button: 0, clientX: 80, clientY: motifBoard.height })
+  fireEvent.pointerMove(svg, end)
+  fireEvent.pointerUp(svg, { ...end, shiftKey: true })
+  expect(onDraw).toHaveBeenCalledWith({
+    path: 'M 80 140 H 180 V 240 H 80 Z', bounds: { x: 80, y: 140, width: 100, height: 100 }, filled: true,
+  })
+})

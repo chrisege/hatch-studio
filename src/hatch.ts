@@ -6,6 +6,10 @@ export type Bounds = Point & { width: number; height: number }
 export type Shape = { path: string; bounds: Bounds; filled: boolean }
 export type Mode = 'Constant' | 'Linear' | 'Reflect' | 'Symmetric' | 'Random'
 export type Variation = { mode: Mode; base: number; amount: number }
+export const variationLimits = {
+  scale: { min: 10, max: 1000, maxAmount: 200 },
+  rotation: { min: -180, max: 180, maxAmount: 180 },
+}
 export type Preset = 'Ripple' | 'Dash' | 'Cross' | 'Dot' | 'Custom'
 export type Hatch = {
   enabled?: boolean
@@ -127,7 +131,7 @@ export function svgHatch(project: Hatch, motifId: string, boundaryId: string) {
   const uses = generateHatch(project).map(copy => `<use href="#${motifId}" xlink:href="#${motifId}" transform="${copy.transform}"/>`).join('\n    ')
   return `<defs>
     <clipPath id="${boundaryId}"><path d="${project.boundary.path}" clip-rule="evenodd"/></clipPath>
-    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}" stroke-width="${project.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}" stroke-width="${project.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>
   </defs>
   ${fill}
   <g clip-path="url(#${boundaryId})">
@@ -153,7 +157,7 @@ function numberIn(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 }
 
-function validShape(value: unknown, widthLimit: number, heightLimit: number): value is Shape {
+export function isShape(value: unknown, widthLimit: number, heightLimit: number): value is Shape {
   if (!record(value) || !record(value.bounds)) return false
   const { x, y, width, height } = value.bounds
   return typeof value.path === 'string' && /^M[MLCQTAZHVSE0-9.,\s+-]+$/i.test(value.path)
@@ -162,21 +166,21 @@ function validShape(value: unknown, widthLimit: number, heightLimit: number): va
     && numberIn(width, 0.1, widthLimit * 3) && numberIn(height, 0.1, heightLimit * 3)
 }
 
-function validVariation(value: unknown, min: number, max: number) {
+function validVariation(value: unknown, { min, max, maxAmount }: typeof variationLimits.scale) {
   return record(value) && modes.includes(value.mode as Mode)
-    && numberIn(value.base, min, max) && numberIn(value.amount, 0, max)
+    && numberIn(value.base, min, max) && numberIn(value.amount, 0, maxAmount)
 }
 
 export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {
   return record(data)
     && (data.enabled === undefined || typeof data.enabled === 'boolean')
     && ([...Object.keys(motifs), 'Custom']).includes(data.motif as string)
-    && (data.custom === null || validShape(data.custom, artboard.width, artboard.height))
+    && (data.custom === null || isShape(data.custom, artboard.width, artboard.height))
     && (data.motif !== 'Custom' || data.custom !== null)
-    && validShape(data.boundary, width, height)
+    && isShape(data.boundary, width, height)
     && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)
     && numberIn(data.direction, 0, 360) && numberIn(data.thickness, 0.25, 6)
-    && validVariation(data.scale, 10, 200) && validVariation(data.rotation, -180, 180)
+    && validVariation(data.scale, variationLimits.scale) && validVariation(data.rotation, variationLimits.rotation)
     && numberIn(data.seed, 0, 0xffffffff) && Number.isInteger(data.seed)
     && typeof data.keepFill === 'boolean'
     && [data.ink, data.paper].every(value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))

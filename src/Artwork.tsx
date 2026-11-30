@@ -14,7 +14,7 @@ const HatchGraphic = memo(function HatchGraphic({ hatch }: { hatch: Hatch }) {
         <clipPath id={`${id}-clip`}><path d={hatch.boundary.path} clipRule="evenodd" /></clipPath>
         <path id={`${id}-motif`} d={motif.path} transform={motifTransform(motif)} fill={motif.filled ? hatch.ink : 'none'}
           stroke={hatch.ink} strokeWidth={hatch.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}
-          strokeLinecap="round" strokeLinejoin="round" />
+          strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd" />
       </defs>
       {fill}
       <g clipPath={`url(#${id}-clip)`}>

@@ -1,10 +1,10 @@
-import { useRef, useState, type PointerEvent, type RefObject } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { clamp, round, type Bounds, type Point, type Shape } from './hatch'
 
 export type Tool = 'select' | 'pen' | 'rectangle' | 'ellipse'
 type Anchor = Point & { handle?: Point }
 type Frame = Omit<Bounds, 'x' | 'y'>
-type Drag = { start: Point; end: Point }
+type Drag = { start: Point; end: Point; constrained: boolean }
 
 function xy(point: Point) {
   return `${round(point.x)} ${round(point.y)}`
@@ -36,7 +36,22 @@ function penShape(anchors: Anchor[], closed: boolean): Shape {
   return { path, bounds: { x, y, width, height }, filled: closed }
 }
 
-function dragShape({ start, end }: Drag, tool: Tool): Shape {
+function constrainDrag(start: Point, end: Point, frame: Frame): Point {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const left = dx < 0 || (dx === 0 && start.x === frame.width)
+  const up = dy < 0 || (dy === 0 && start.y === frame.height)
+  const size = Math.min(
+    Math.max(Math.abs(dx), Math.abs(dy)),
+    left ? start.x : frame.width - start.x,
+    up ? start.y : frame.height - start.y,
+  )
+  return { x: start.x + (left ? -size : size), y: start.y + (up ? -size : size) }
+}
+
+function dragShape(drag: Drag, tool: Tool, frame: Frame): Shape {
+  const { start } = drag
+  const end = drag.constrained ? constrainDrag(start, drag.end, frame) : drag.end
   const x = round(Math.min(start.x, end.x))
   const y = round(Math.min(start.y, end.y))
   const width = round(Math.abs(start.x - end.x))
@@ -120,7 +135,7 @@ export default function Drawing({ tool, frame, role, shape, position, onDraw, ke
       setAnchors([...anchors, position])
       setCursor(null)
     } else {
-      setDrag({ start: position, end: position })
+      setDrag({ start: position, end: position, constrained: event.shiftKey })
     }
   }
 
@@ -135,10 +150,17 @@ export default function Drawing({ tool, frame, role, shape, position, onDraw, ke
           return [...previous.slice(0, -1), { ...last, handle }]
         })
       } else {
-        setDrag(previous => previous && { ...previous, end: position })
+        setDrag(previous => previous && { ...previous, end: position, constrained: event.shiftKey })
       }
     } else if (pen && anchors.length && active.current === null) {
       setCursor(position)
+    }
+  }
+
+  function shift(event: KeyboardEvent<SVGSVGElement>) {
+    if (event.key === 'Shift') {
+      const constrained = event.shiftKey
+      setDrag(previous => previous && { ...previous, constrained })
     }
   }
 
@@ -147,13 +169,13 @@ export default function Drawing({ tool, frame, role, shape, position, onDraw, ke
     active.current = null
     if (cancelled && pen) setAnchors(previous => previous.slice(0, -1))
     if (drag && !cancelled) {
-      const replacement = dragShape({ start: drag.start, end: point(event) }, tool)
+      const replacement = dragShape({ ...drag, end: point(event), constrained: event.shiftKey }, tool, frame)
       if (replacement.bounds.width > 2 && replacement.bounds.height > 2) onDraw(replacement)
     }
     setDrag(null)
   }
 
-  const draft = anchors.length ? penShape(anchors, false) : drag ? dragShape(drag, tool) : null
+  const draft = anchors.length ? penShape(anchors, false) : drag ? dragShape(drag, tool, frame) : null
   const handleSize = role === 'Motif' ? 2 : 4
   return (
     <svg
@@ -162,6 +184,8 @@ export default function Drawing({ tool, frame, role, shape, position, onDraw, ke
       viewBox={`0 0 ${frame.width} ${frame.height}`}
       aria-label={`${role} drawing area`}
       tabIndex={-1}
+      onKeyDown={shift}
+      onKeyUp={shift}
       onPointerDown={down}
       onPointerMove={move}
       onPointerLeave={() => setCursor(null)}

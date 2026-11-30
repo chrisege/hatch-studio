@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Folder, Group as GroupIcon, Layers3, Square, Trash2, Ungroup } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import TooltipButton from './TooltipButton'
 import type { Item } from './document'
 
 export default function Layers({
@@ -35,8 +35,8 @@ export default function Layers({
                   onClick={event => onSelect(item.id, event.shiftKey || event.metaKey || event.ctrlKey)}>
                   <Icon size={15} /> <span>{item.name}</span>
                 </button>
-                <Button type="button" variant="ghost" size="icon" aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
-                  title={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`} onClick={() => onVisibility(item.id)}><Visibility /></Button>
+                <TooltipButton type="button" variant="ghost" size="icon" aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
+                  title={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`} onClick={() => onVisibility(item.id)}><Visibility /></TooltipButton>
               </div>
               {item.kind === 'group' && rows(item.children, level + 1, hidden)}
             </li>
@@ -60,9 +60,9 @@ export default function Layers({
       <div className="layer-scroll">{items.length ? rows(items) : <p>Draw a shape to add your first layer.</p>}</div>
       <div className="layer-actions">
         {actions.map(({ label, icon: Icon, action, enabled }) => (
-          <Button key={label} variant="ghost" size="icon" aria-label={label} title={label} disabled={!enabled} onClick={action}>
+          <TooltipButton key={label} variant="ghost" size="icon" aria-label={label} title={label} disabled={!enabled} onClick={action}>
             <Icon />
-          </Button>
+          </TooltipButton>
         ))}
       </div>
     </section>

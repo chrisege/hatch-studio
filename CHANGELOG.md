@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+- Added hover and keyboard-focus tooltips for editor icons.
+- Raised base scale to 1000% and added direct numeric entry to every hatch slider.
+- Hold Shift while drawing with the rectangle or ellipse tool to constrain it to a square or circle.
+- Added My Colors, a shared library for named Ink and Fill swatches across projects in the same browser.
+- Added a Shape Library with built-in silhouettes and reusable shapes saved in the current browser. Place a library shape on the artboard or apply it as a motif.
+- Added multi-shape artboards with custom dimensions and aspect ratios, independent hatch effects, groups, and layer ordering.
+- Added alignment, distribution, and path operations including Unite, Intersect, Divide, Trim, and Crop.
+- Added per-shape ink and fill pickers, hex values, and swatches.
+
+## Initial prototype
+
+- Added a browser-based SVG editor with editable hatch settings, custom motifs and boundaries, undo and redo, project files, and SVG export.

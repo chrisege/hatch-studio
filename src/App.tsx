@@ -4,6 +4,8 @@ import {
   RotateCcw, Save, Shuffle, SlidersHorizontal, Square, Undo2, Waves,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import TooltipButton from './TooltipButton'
+import { Tooltip } from 'radix-ui'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { Slider } from '@/components/ui/slider'
@@ -16,6 +18,8 @@ import Layers from './Layers'
 import ArtboardSettings from './ArtboardSettings'
 import ArrangePanel from './ArrangePanel'
 import ColorPicker from './ColorPicker'
+import { useColorLibrary } from './color-library'
+import ShapeLibrary from './ShapeLibrary'
 import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from './arrange'
 import {
   createShape, duplicateItem, emptyDocument, exportDocument, groupItems, parseDocument,
@@ -29,7 +33,7 @@ async function loadGeometry() {
 const newId = () => crypto.randomUUID()
 import {
   clamp, defaultProject, generateHatch, getMotif, modes, motifBoard, motifs,
-  motifTransform, type Hatch, type Mode, type Shape, type Variation,
+  motifTransform, round, variationLimits, type Hatch, type Mode, type Shape, type Variation,
 } from './hatch'
 
 type View = 'Preview' | 'Motif' | 'Boundary'
@@ -74,16 +78,44 @@ function Range({ label, value, min = 0, max = 100, step = 1, unit = '', onChange
   max?: number
   step?: number
   unit?: string
-  onChange: (value: number) => void
+  onChange: (value: number, fromSlider: boolean) => void
   onStart: () => void
   onEnd: () => void
 }) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function commit() {
+    if (draft?.trim()) {
+      const parsed = Number(draft)
+      if (Number.isFinite(parsed)) {
+        const next = round(min + Math.round((clamp(parsed, min, max) - min) / step) * step)
+        if (next !== value) onChange(next, false)
+      }
+    }
+    setDraft(null)
+  }
+
   return (
     <div className="range-field">
-      <div className="field-line"><span>{label}</span><output>{value}{unit}</output></div>
+      <div className="field-line">
+        <span>{label}</span>
+        <div className="range-number">
+          <Input type="number" inputMode={step % 1 ? 'decimal' : undefined} aria-label={label}
+            min={min} max={max} step={step} value={draft ?? value}
+            onChange={event => setDraft(event.target.value)} onBlur={commit}
+            onKeyDown={event => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                commit()
+              }
+              if (event.key === 'Escape') setDraft(null)
+            }} />
+          {unit && <span aria-hidden="true">{unit.trim()}</span>}
+        </div>
+      </div>
       <Slider aria-label={label} value={[value]} min={min} max={max} step={step}
         onPointerDownCapture={onStart} onPointerCancel={onEnd} onValueCommit={onEnd}
-        onValueChange={([next]) => onChange(next)} />
+        onValueChange={([next]) => onChange(next, true)} />
     </div>
   )
 }
@@ -100,7 +132,7 @@ function Panel({ title, children, action }: { title: string; children: ReactNode
 function MotifIcon({ shape }: { shape: Shape }) {
   return (
     <svg viewBox="-23 -23 46 46" aria-hidden="true">
-      <path d={shape.path} transform={motifTransform(shape)} fill={shape.filled ? 'currentColor' : 'none'}
+      <path d={shape.path} transform={motifTransform(shape)} fill={shape.filled ? 'currentColor' : 'none'} fillRule="evenodd"
         stroke="currentColor" strokeWidth={Math.max(shape.bounds.width, shape.bounds.height) / 20} strokeLinecap="round" />
     </svg>
   )
@@ -121,6 +153,7 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
   const [notice, setNotice] = useState('')
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const colorLibrary = useColorLibrary()
   const sliderGesture = useRef({ active: false, recorded: false })
   const fileInput = useRef<HTMLInputElement>(null)
   const drawingKeys = useRef<((key: string) => boolean) | null>(null)
@@ -376,7 +409,7 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
     min?: number; max?: number; unit?: string; step?: number
   }) {
     return <Range label={label} value={project[key]} {...options} {...rangeEvents}
-      onChange={value => patch({ [key]: value }, true)} />
+      onChange={(value, fromSlider) => patch({ [key]: value }, fromSlider)} />
   }
 
   function vary(key: 'scale' | 'rotation', changes: Partial<Variation>, fromSlider = false) {
@@ -385,8 +418,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
 
   function variation(key: 'scale' | 'rotation', label: string) {
     const setting = project[key]
-    const scale = key === 'scale'
-    const unit = scale ? '%' : '°'
+    const { min, max, maxAmount } = variationLimits[key]
+    const unit = key === 'scale' ? '%' : '°'
     return (
       <div className="variation">
         <div className="field-line variation-mode">
@@ -396,23 +429,23 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
             <SelectContent>{modes.map(mode => <SelectItem value={mode} key={mode}>{mode}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <Range label={`${label} base`} value={setting.base} min={scale ? 10 : -180} max={scale ? 200 : 180}
-          unit={unit} onChange={base => vary(key, { base }, true)} {...rangeEvents} />
+        <Range label={`${label} base`} value={setting.base} min={min} max={max}
+          unit={unit} onChange={(base, fromSlider) => vary(key, { base }, fromSlider)} {...rangeEvents} />
         {setting.mode !== 'Constant' && <Range label={`${label} variation amount`} value={setting.amount}
-          max={scale ? 200 : 180} unit={unit} onChange={amount => vary(key, { amount }, true)} {...rangeEvents} />}
+          max={maxAmount} unit={unit} onChange={(amount, fromSlider) => vary(key, { amount }, fromSlider)} {...rangeEvents} />}
       </div>
     )
   }
 
   const frame = activeView === 'Motif' ? motifBoard : document.frame
   const help = tool === 'pen' ? 'Click for corners, drag for curves. Enter to finish.'
-    : tool === 'rectangle' || tool === 'ellipse' ? 'Drag on the artboard to draw.'
+    : tool === 'rectangle' || tool === 'ellipse' ? 'Drag to draw. Hold Shift to constrain.'
     : activeView === 'Preview' ? 'Drag to move. Shift-click to select more.'
     : `Choose a drawing tool to replace the ${activeView.toLowerCase()}.`
 
 
   return (
-    <div className="studio">
+    <Tooltip.Provider delayDuration={300}><div className="studio">
       <header className="app-header">
         <div className="brand"><span className="brand-mark"><Waves size={23} strokeWidth={2.3} /></span>Hatch Studio</div>
         <div className="project-title">
@@ -421,20 +454,20 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
           <span className="save-state" title={saved ? 'Saved in this browser' : 'Local autosave unavailable'}>{saved && <Check size={13} />}{saved ? 'Saved locally' : 'Autosave unavailable'}</span>
         </div>
         <div className="header-actions">
-          <Button variant="ghost" size="sm" aria-label="New project" title="New project" onClick={() => {
+          <TooltipButton variant="ghost" size="sm" aria-label="New project" title="New project" onClick={() => {
             update(() => emptyDocument, false, [])
             setName('Untitled')
             switchView('Preview')
-          }}><FilePlus2 /><span className="action-text">New</span></Button>
+          }}><FilePlus2 /><span className="action-text">New</span></TooltipButton>
           <input type="file" accept=".json,application/json" hidden ref={fileInput}
             onChange={event => { const file = event.target.files?.[0]; if (file) void openProject(file); event.target.value = '' }} />
-          <Button variant="ghost" size="sm" aria-label="Open project" onClick={() => fileInput.current?.click()}>
+          <TooltipButton variant="ghost" size="sm" aria-label="Open project" onClick={() => fileInput.current?.click()}>
             <FolderOpen /> <span className="action-text">Open</span>
-          </Button>
-          <Button variant="ghost" size="sm" aria-label="Save project" onClick={() => {
+          </TooltipButton>
+          <TooltipButton variant="ghost" size="sm" aria-label="Save project" onClick={() => {
             download(JSON.stringify({ ...document, name }, null, 2), `${filename}.hatch.json`, 'application/json')
             setNotice('Project file downloaded')
-          }}><Save /> <span className="action-text">Save project</span></Button>
+          }}><Save /> <span className="action-text">Save project</span></TooltipButton>
           <Button size="sm" onClick={() => {
             download(exportDocument(document), `${filename}.svg`, 'image/svg+xml')
             setNotice('SVG downloaded')
@@ -449,18 +482,27 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
               {(['Preview', 'Motif', 'Boundary'] as const).map(tab => <TabsTrigger key={tab} value={tab} disabled={tab !== 'Preview' && !selectedShape}>{tab === 'Preview' ? 'Artboard' : tab}</TabsTrigger>)}
             </TabsList>
             <div className="history-actions">
-              <Button variant="ghost" size="icon" title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 /></Button>
-              <Button variant="ghost" size="icon" title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 /></Button>
+              <ShapeLibrary selected={selectedShape} frame={document.frame} getGeometry={getGeometry}
+                onPlace={(entry, position) => {
+                  const id = newId()
+                  update(current => ({
+                    ...current, items: [...current.items, { ...createShape(id, entry.name, entry.shape), position }],
+                  }), false, [id])
+                  switchView('Preview')
+                }}
+                onUse={shape => patch({ motif: 'Custom', custom: shape })} />
+              <TooltipButton variant="ghost" size="icon" title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 /></TooltipButton>
+              <TooltipButton variant="ghost" size="icon" title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 /></TooltipButton>
             </div>
           </div>
 
           <TabsContent className="work-area" value={activeView} key={activeView}>
             <div className="tool-rail" aria-label="Drawing tools">
               {tools.map(({ id, name, shortcut, icon: Icon }) => (
-                <Button key={id} size="icon" variant="ghost" className="tool-button" aria-label={name}
+                <TooltipButton key={id} size="icon" variant="ghost" className="tool-button" aria-label={name}
                   aria-pressed={tool === id} title={`${name} (${shortcut})`} onClick={() => chooseTool(id)}>
                   <Icon />
-                </Button>
+                </TooltipButton>
               ))}
             </div>
             <div className="viewport">
@@ -485,10 +527,10 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
           <div className="workspace-footer">
             <span className="canvas-help">{activeView === 'Preview' && <span className="live-dot" />}{help}</span>
             <div className="zoom-actions">
-              <Button variant="ghost" size="icon" aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(clamp(zoom - 25, 50, 200))}><Minus /></Button>
+              <TooltipButton variant="ghost" size="icon" aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(clamp(zoom - 25, 50, 200))}><Minus /></TooltipButton>
               <span>{zoom}%</span>
-              <Button variant="ghost" size="icon" aria-label="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(clamp(zoom + 25, 50, 200))}><Plus /></Button>
-              <Button variant="ghost" size="icon" aria-label="Fit artboard" title="Fit artboard" onClick={() => setZoom(100)}><Maximize /></Button>
+              <TooltipButton variant="ghost" size="icon" aria-label="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(clamp(zoom + 25, 50, 200))}><Plus /></TooltipButton>
+              <TooltipButton variant="ghost" size="icon" aria-label="Fit artboard" title="Fit artboard" onClick={() => setZoom(100)}><Maximize /></TooltipButton>
             </div>
           </div>
         </Tabs>
@@ -524,14 +566,14 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
               const next = direction === 'front' ? [...rest, ...chosen] : [...chosen, ...rest]
               return next.some((item, index) => item !== items[index]) ? next : items
             })} />
-          {selectedShape ? <div aria-label="Hatch settings">
+          {selectedShape ? <div key={selectedShape.id} aria-label="Hatch settings">
             <div className="inspector-heading">
               <div className="inspector-heading-icon"><SlidersHorizontal size={18} /></div>
               <div><h1>Hatch effects</h1><p>{instanceCount.toLocaleString()} instances generated</p></div>
-              <Button variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={() => {
+              <TooltipButton variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={() => {
                 patchShape(item => ({ ...item, hatch: resetHatch(item.hatch) }))
                 setNotice('Sample settings restored')
-              }}><RotateCcw /></Button>
+              }}><RotateCcw /></TooltipButton>
             </div>
 
             <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
@@ -550,8 +592,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
                 onClick={() => patch({ motif: 'Custom' })}><MotifIcon shape={project.custom} /> Custom motif</Button>}
             </Panel>
 
-            <Panel title="Distribution" action={<Button variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
-              onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></Button>}>
+            <Panel title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
+              onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
               {parameter('density', 'Density', { unit: '%' })}
               {parameter('dispersion', 'Dispersion', { unit: '%' })}
             </Panel>
@@ -565,8 +607,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
             <Panel title="Appearance">
               {parameter('thickness', 'Stroke weight', { min: 0.25, max: 6, step: 0.25, unit: ' px' })}
               <div className="color-controls">
-                <ColorPicker key={selectedShape.id + '-ink'} label="Ink" value={project.ink} onChange={ink => patch({ ink })} />
-                <ColorPicker key={selectedShape.id + '-fill'} label="Fill" value={project.paper} disabled={!project.keepFill} onChange={paper => patch({ paper })} />
+                <ColorPicker key={selectedShape.id + '-ink'} label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
+                <ColorPicker key={selectedShape.id + '-fill'} label="Fill" value={project.paper} library={colorLibrary} disabled={!project.keepFill} onChange={paper => patch({ paper })} />
               </div>
               <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
             </Panel>
@@ -574,6 +616,6 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
         </aside>
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}
-    </div>
+    </div></Tooltip.Provider>
   )
 }

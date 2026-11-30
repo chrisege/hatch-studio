@@ -8,6 +8,7 @@ Hatch Studio is a client-side React and TypeScript app built with Vite. Use Bun 
 - `src/document.ts` owns the artboard and layer tree, version 2 project validation and migration, and document SVG export.
 - `src/arrange.ts` owns alignment, distribution, and path operations using Skia PathKit. The browser loads its WebAssembly through `src/pathkit-browser.ts` when needed.
 - `src/App.tsx` owns editor state, history, autosave, file actions, and the inspector. `src/Artwork.tsx` renders the live SVG and handles selection and dragging.
+- `src/shape-library.ts` owns the starter shapes, library storage format, and shape fitting. `src/ShapeLibrary.tsx` owns the library dialog. Library shapes used in artwork are embedded in the project.
 - `src/Drawing.tsx` converts pointer gestures into SVG paths for the motif or boundary.
 - `src/components/ui/` contains the shadcn/ui primitives. App theme tokens and editor styles are in `src/styles.css`.
 - `tests/` covers hatch generation, document migration, vector geometry, drawing gestures, and editor workflows.
