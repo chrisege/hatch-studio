@@ -1,26 +1,59 @@
 # Changelog
 
-## Unreleased
+One brief entry per commit, newest first.
 
-- Replaced the Motif tab with a split workspace for editing motif geometry alongside a live artboard preview.
-- Added motif duplication and centering, and made shared motif edits update every layer that uses the motif.
-- Removed the Boundary tab. Edit shape outlines directly on the artboard.
-- Added an Ink and Fill color wheel with saturation, lightness, and selectable color harmony palettes.
-- Split the editor into feature modules with one app component per file and tests beside the code they cover.
-- Added standard copy and paste shortcuts for shapes and groups, including their hatch settings and custom motifs.
-- Added independent 0–255 seeds for random scale, rotation, and stroke variation.
-- Added named custom motifs shared by every shape in a project, with migration of existing custom motifs.
-- Added independent stroke weight variation for each hatch repeat.
-- Added double-click point editing, Bézier handles, and resize and rotation handles for placed shapes.
-- Added hover and keyboard-focus tooltips for editor icons.
-- Raised base scale to 1000% and added direct numeric entry to every hatch slider.
-- Hold Shift while drawing with the rectangle or ellipse tool to constrain it to a square or circle.
-- Added My Colors, a shared library for named Ink and Fill swatches across projects in the same browser.
-- Added a Shape Library with built-in silhouettes and reusable shapes saved in the current browser. Place a library shape on the artboard or apply it as a motif.
-- Added multi-shape artboards with custom dimensions and aspect ratios, independent hatch effects, groups, and layer ordering.
-- Added alignment, distribution, and path operations including Unite, Intersect, Divide, Trim, and Crop.
-- Added per-shape ink and fill pickers, hex values, and swatches.
+## Record changes by commit
 
-## Initial prototype
+Rewrote the changelog as short commit summaries and backfilled the history to the initial prototype. Added the format to the contribution guide.
 
-- Added a browser-based SVG editor with editable hatch settings, custom motifs and boundaries, undo and redo, project files, and SVG export.
+## `a373177` Edit motifs beside a live artboard preview
+
+Replaced the Motif tab with a split workspace that previews point edits and transforms on the artboard as you drag. Shared motif edits update every layer using the motif, and the inspector adds controls to duplicate or center it.
+
+## `530e9de` Remove the Boundary workspace tab
+
+Removed the separate boundary workspace so shape outlines are edited directly on the artboard.
+
+## `a52f8e2` Add Ink and Fill color wheels with harmony palettes
+
+Replaced the native color inputs with React Aria wheels, saturation and lightness controls, and clickable swatches for palettes such as complementary and triadic. Each drag commits as one undo step.
+
+## `1c71e8e` Refactor the editor into feature modules
+
+Moved editor logic out of App.tsx, put each app component in its own file, and colocated unit and integration tests in feature-level tests folders.
+
+## `bb40104` Copy and paste artwork with keyboard shortcuts
+
+Added standard copy and paste shortcuts for shapes and groups. Clipboard data carries layer geometry, hatch settings, and any custom motifs the selection uses.
+
+## `ba95ab2` Add independent random seed sliders
+
+Added a 0–255 seed for each random scale, rotation, and stroke variation so each pattern can be varied independently.
+
+## `742485f` Share named custom motifs across project shapes
+
+Made custom motifs nameable and selectable from every shape in a project. Existing project files recover their embedded custom motifs into the shared collection.
+
+## `2f6b495` Vary stroke weight across hatch repeats
+
+Added per-repeat stroke weight variation and applied it consistently in the preview and exported SVG.
+
+## `7c0f0c9` Edit artboard shapes in place
+
+Added double-click point editing with Bézier handles, plus resize and rotation handles for placed shapes. Geometry edits preserve each shape’s hatch settings.
+
+## `540f0bd` Add shape and color libraries and refine controls
+
+Added starter shapes, reusable saved shapes, and named color swatches. Added icon tooltips, direct number entry for hatch sliders, a 1000% base scale limit, and Shift-constrained drawing.
+
+## `ba48ff6` Add a multi-shape artboard and arrangement tools
+
+Added resizable artboards with multiple layers, independent hatch and color settings, and grouping and stacking controls. Added alignment, distribution, and path operations, and migrated older single-shape projects on open.
+
+## `5cfc5e6` Document setup and development
+
+Added a README with setup and editor instructions and an AGENTS.md guide for source layout and verification.
+
+## `2fe9000` Build the Hatch Studio prototype
+
+Built the SVG hatch editor with procedural repeats, custom motif and boundary drawing, undo and redo, editable project files, and SVG export. Added the initial unit and editor test suite.

@@ -25,3 +25,7 @@ Put each app component in its own file. Place unit and integration suites in a `
 ## Verification
 
 Run `bun run test:coverage` and `bun run build` for code changes. Add regression cases to the relevant suite when changing editor behavior, project files, or SVG generation. Component tests run in Happy DOM with React Testing Library. Check changes to SVG rendering, pointer behavior, or layout in a real browser when they depend on browser geometry.
+
+## Changelog
+
+Prepend one entry to `CHANGELOG.md` in each commit. Describe what the commit does in one or two sentences, as you would in a brief pull request description. Include documentation and refactor commits.
