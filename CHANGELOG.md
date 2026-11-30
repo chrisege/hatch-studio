@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added double-click point editing, Bézier handles, and resize and rotation handles for placed shapes.
 - Added hover and keyboard-focus tooltips for editor icons.
 - Raised base scale to 1000% and added direct numeric entry to every hatch slider.
 - Hold Shift while drawing with the rectangle or ellipse tool to constrain it to a square or circle.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Check, Circle, Download, FilePlus2, FolderOpen, Maximize, Minus, MousePointer2, PenTool, Plus, Redo2,
-  RotateCcw, Save, Shuffle, SlidersHorizontal, Square, Undo2, Waves,
+  RotateCcw, Save, Shuffle, SlidersHorizontal, Spline, Square, Undo2, Waves,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import TooltipButton from './TooltipButton'
@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import Drawing, { type Tool } from './Drawing'
 import Artwork from './Artwork'
+import ShapeEditor from './ShapeEditor'
 import Layers from './Layers'
 import ArtboardSettings from './ArtboardSettings'
 import ArrangePanel from './ArrangePanel'
@@ -22,7 +23,7 @@ import { useColorLibrary } from './color-library'
 import ShapeLibrary from './ShapeLibrary'
 import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from './arrange'
 import {
-  createShape, duplicateItem, emptyDocument, exportDocument, groupItems, parseDocument,
+  createShape, duplicateItem, emptyDocument, exportDocument, groupItems, itemIsVisible, parseDocument,
   reorderItems, replaceStack, resetHatch, sampleDocument, siblingsContaining, translateItem, ungroupItem, updateItem,
   type Item, type ShapeItem, type StudioDocument,
 } from './document'
@@ -50,6 +51,7 @@ const tools = [
   { id: 'pen', name: 'Pen', shortcut: 'P', icon: PenTool },
   { id: 'rectangle', name: 'Rectangle', shortcut: 'R', icon: Square },
   { id: 'ellipse', name: 'Ellipse', shortcut: 'E', icon: Circle },
+  { id: 'edit', name: 'Edit points', shortcut: 'A', icon: Spline },
 ] as const
 
 function load() {
@@ -163,6 +165,7 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
   const chosen = stack?.filter(item => selectedIds.has(item.id)) ?? []
   const selectedItem = chosen.length === 1 ? chosen[0] : undefined
   const selectedShape = selectedItem?.kind === 'shape' ? selectedItem : undefined
+  const editableShape = selectedShape && itemIsVisible(document.items, selectedShape.id) ? selectedShape : undefined
   const selectedHatch = selectedShape?.hatch
   const project = selectedHatch ?? defaultProject
   const activeView = selectedShape ? view : 'Preview'
@@ -326,7 +329,26 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
   }
 
   function chooseTool(next: Tool) {
+    if (next === 'edit') {
+      if (!editableShape) return
+      setView('Preview')
+    }
     setTool(next)
+  }
+
+  function editShape(id: string) {
+    select(id, false)
+    setTool('edit')
+  }
+
+  function commitShape(before: ShapeItem, boundary: Shape) {
+    update(current => {
+      const items = updateItem(current.items, before.id, item => {
+        if (item.kind !== 'shape' || item.hatch.boundary !== before.hatch.boundary || item.position !== before.position) return item
+        return { ...item, hatch: { ...item.hatch, boundary } }
+      })
+      return items === current.items ? current : { ...current, items }
+    })
   }
 
   useEffect(() => {
@@ -342,11 +364,15 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (element?.closest?.('input, textarea, button, select, [contenteditable], [role="slider"], [role="option"]')) return
-      if ((activeView !== 'Preview' || tool !== 'select') && drawingKeys.current?.(event.key)) {
+      if (tool !== 'edit' && (activeView !== 'Preview' || tool !== 'select') && drawingKeys.current?.(event.key)) {
         event.preventDefault()
         return
       }
-      if (selection.length && (key === 'backspace' || key === 'delete')) {
+      if (key === 'escape' && tool === 'edit') {
+        setTool('select')
+        return
+      }
+      if (tool !== 'edit' && selection.length && (key === 'backspace' || key === 'delete')) {
         event.preventDefault()
         remove()
         return
@@ -440,7 +466,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
   const frame = activeView === 'Motif' ? motifBoard : document.frame
   const help = tool === 'pen' ? 'Click for corners, drag for curves. Enter to finish.'
     : tool === 'rectangle' || tool === 'ellipse' ? 'Drag to draw. Hold Shift to constrain.'
-    : activeView === 'Preview' ? 'Drag to move. Shift-click to select more.'
+    : tool === 'edit' ? 'Drag a point or curve handle. Esc returns to Pointer.'
+    : activeView === 'Preview' ? 'Double-click to edit points. Drag handles to resize or rotate.'
     : `Choose a drawing tool to replace the ${activeView.toLowerCase()}.`
 
 
@@ -500,7 +527,7 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
             <div className="tool-rail" aria-label="Drawing tools">
               {tools.map(({ id, name, shortcut, icon: Icon }) => (
                 <TooltipButton key={id} size="icon" variant="ghost" className="tool-button" aria-label={name}
-                  aria-pressed={tool === id} title={`${name} (${shortcut})`} onClick={() => chooseTool(id)}>
+                  aria-pressed={tool === id} disabled={id === 'edit' && !editableShape} title={`${name} (${shortcut})`} onClick={() => chooseTool(id)}>
                   <Icon />
                 </TooltipButton>
               ))}
@@ -511,9 +538,12 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
                   '--zoom': zoom / 100, '--ratio': frame.width / frame.height, aspectRatio: `${frame.width} / ${frame.height}`,
                 } as React.CSSProperties}>
                   {activeView === 'Preview' ? <>
-                    <Artwork frame={frame} items={document.items} selection={selection} interactive={tool === 'select'}
-                      onSelect={select} onMove={move} />
-                    {tool !== 'select' && <Drawing key={tool} tool={tool} frame={frame} role="Artboard"
+                    <Artwork frame={frame} items={document.items} selection={selection} interactive={tool === 'select' || tool === 'edit'}
+                      movable={tool === 'select'} onSelect={select} onMove={move} onEdit={editShape} />
+                    {editableShape && (tool === 'select' || tool === 'edit') &&
+                      <ShapeEditor key={`${editableShape.id}-${tool}`} item={editableShape} frame={frame} editing={tool === 'edit'}
+                        getGeometry={getGeometry} onCommit={commitShape} onError={setNotice} />}
+                    {tool !== 'select' && tool !== 'edit' && <Drawing key={tool} tool={tool} frame={frame} role="Artboard"
                       onDraw={draw} keyboard={drawingKeys} />}
                   </> : <Drawing key={`${activeView}-${tool}-${selectedShape?.id}`} tool={tool} frame={frame} role={activeView}
                     shape={activeView === 'Motif' ? motif : selectedShape?.hatch.boundary}

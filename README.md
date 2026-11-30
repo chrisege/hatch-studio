@@ -23,7 +23,7 @@ Click the number beside any hatch slider to enter a value. Hover over or focus a
 4. Use the pointer to move shapes and groups. Shift-click to select multiple items on the same layer level. The **Layers** panel lists frontmost items first and can rename, duplicate, group, ungroup, hide, reorder, and delete items.
 5. Open **Arrange and combine** to align to the selection or the artboard, distribute centers or gaps, change stacking, or perform path operations. **Divide** splits two selected shapes. **Trim** removes areas covered by shapes in front, and **Crop** uses the frontmost shape as a mask.
 
-Hold **Shift** while dragging with the rectangle or ellipse tool to draw a square or circle. Tool shortcuts are **V** for pointer, **P** for pen, **R** for rectangle, and **E** for ellipse. Use arrow keys to nudge a selection by one pixel, or hold Shift for ten pixels. **Cmd/Ctrl+Z** undoes and **Cmd/Ctrl+Shift+Z** redoes.
+Hold **Shift** while dragging with the rectangle or ellipse tool to draw a square or circle. Double-click an artboard shape or press **A** on a selected shape to edit points and Bézier handles. Press **Esc** to return to Pointer. With Pointer, drag a corner to resize or the round handle to rotate. Hold **Shift** to preserve proportions while resizing or snap rotation to 15° increments. Tool shortcuts are **V** for pointer, **P** for pen, **R** for rectangle, and **E** for ellipse. Use arrow keys to nudge a selection by one pixel, or hold Shift for ten pixels. **Cmd/Ctrl+Z** undoes and **Cmd/Ctrl+Shift+Z** redoes.
 
 ## Color Library
 

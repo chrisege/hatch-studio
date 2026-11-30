@@ -79,6 +79,10 @@ export function siblingsContaining(items: Item[], id: string): Item[] | undefine
   }
 }
 
+export function itemIsVisible(items: Item[], id: string): boolean {
+  return items.some(item => !item.hidden && (item.id === id || (item.kind === 'group' && itemIsVisible(item.children, id))))
+}
+
 export function updateItem(items: Item[], id: string, change: (item: Item) => Item): Item[] {
   const siblings = siblingsContaining(items, id)
   return siblings ? replaceStack(items, siblings, stack => stack.map(item => item.id === id ? change(item) : item)) : items

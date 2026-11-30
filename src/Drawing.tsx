@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { clamp, round, type Bounds, type Point, type Shape } from './hatch'
 
-export type Tool = 'select' | 'pen' | 'rectangle' | 'ellipse'
+export type Tool = 'select' | 'pen' | 'rectangle' | 'ellipse' | 'edit'
 type Anchor = Point & { handle?: Point }
 type Frame = Omit<Bounds, 'x' | 'y'>
 type Drag = { start: Point; end: Point; constrained: boolean }

@@ -26,13 +26,15 @@ const HatchGraphic = memo(function HatchGraphic({ hatch }: { hatch: Hatch }) {
 
 type Gesture = { pointer: number; start: Point; ids: string[] }
 
-export default function Artwork({ frame, items, selection, interactive, onSelect, onMove }: {
+export default function Artwork({ frame, items, selection, interactive, movable, onSelect, onMove, onEdit }: {
   frame: Frame
   items: Item[]
   selection: string[]
   interactive: boolean
+  movable: boolean
   onSelect: (id: string | null, extend: boolean) => void
   onMove: (ids: string[], dx: number, dy: number) => void
+  onEdit: (id: string) => void
 }) {
   const gesture = useRef<Gesture | null>(null)
   const [offset, setOffset] = useState<Point | null>(null)
@@ -43,14 +45,15 @@ export default function Artwork({ frame, items, selection, interactive, onSelect
 
   function start(event: PointerEvent<SVGSVGElement>) {
     if (!interactive || event.button !== 0 || gesture.current) return
-    const id = (event.target as Element).closest('[data-hit]')?.getAttribute('data-hit') ?? null
+    const hit = (event.target as Element).closest('[data-hit]')
+    const id = hit?.getAttribute('data-hit') ?? null
     const extend = event.shiftKey || event.metaKey || event.ctrlKey
     event.preventDefault()
     event.currentTarget.focus({ preventScroll: true })
     if (!id || extend || !selection.includes(id)) onSelect(id, extend)
-    if (id && !extend) {
+    if (id && !extend && movable) {
       gesture.current = { pointer: event.pointerId, start: point(event), ids: selection.includes(id) ? selection : [id] }
-      event.currentTarget.setPointerCapture(event.pointerId)
+      hit?.setPointerCapture(event.pointerId)
     }
   }
 
@@ -89,7 +92,7 @@ export default function Artwork({ frame, items, selection, interactive, onSelect
           <g transform={`translate(${item.position.x} ${item.position.y})`}>
             <g pointerEvents="none"><HatchGraphic hatch={item.hatch} /></g>
             {interactive && <path className="shape-hit" d={item.hatch.boundary.path} fill="transparent" fillRule="evenodd"
-              data-hit={selected ?? chain[0]} />}
+              data-hit={selected ?? chain[0]} data-shape-id={item.id} />}
             {selected && interactive && <path className="shape-selection" d={item.hatch.boundary.path}
               vectorEffect="non-scaling-stroke" fill="none" pointerEvents="none" />}
           </g>
@@ -100,7 +103,10 @@ export default function Artwork({ frame, items, selection, interactive, onSelect
 
   return (
     <svg className="artwork" viewBox={`0 0 ${frame.width} ${frame.height}`} role="img" aria-label="Live hatch artwork"
-      tabIndex={-1} onPointerDown={start} onPointerMove={move} onPointerUp={event => finish(event)}
+      tabIndex={-1} onDoubleClick={event => {
+        const id = (event.target as Element).closest('[data-shape-id]')?.getAttribute('data-shape-id')
+        if (interactive && id) onEdit(id)
+      }} onPointerDown={start} onPointerMove={move} onPointerUp={event => finish(event)}
       onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
       {renderItems(items)}
     </svg>
