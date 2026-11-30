@@ -1,6 +1,6 @@
 # Hatch Studio
 
-Hatch Studio is a browser-based vector editor inspired by Illustrator's Hatch Effects filter. Draw a motif, repeat it inside a boundary, and vary the copies while you work. The editor uses React, TypeScript, native SVG, and shadcn/ui with Tailwind CSS. Projects and artwork are processed in the browser.
+Hatch Studio is a browser-based vector editor inspired by Illustrator's Hatch Effects filter. Draw vector shapes on an artboard, fill each with its own repeating motif, and vary the copies while you work. The editor uses React, TypeScript, native SVG, and shadcn/ui with Tailwind CSS. Projects and artwork are processed in the browser.
 
 ## Run locally
 
@@ -13,16 +13,19 @@ bun run dev
 
 Open the local URL printed by Vite, usually `http://localhost:5173`.
 
-## Draw and export
+## Draw and arrange
 
-1. In **Motif**, choose the pen, rectangle, or ellipse to draw a custom source. The inspector also has Ripple, Dash, Cross, and Dot presets.
-2. In **Boundary**, draw the shape that clips the repeats. Each drawing replaces the current motif or boundary.
-3. In **Preview**, adjust density, dispersion, scale, rotation, stroke weight, and colors. Scale and rotation each have their own variation mode. **Shuffle seed** changes the seeded variation.
-4. Use **Save project** to download an editable `.hatch.json` file and **Open** to reopen it. Browser autosave also restores the last project on reload. **Export SVG** downloads standalone vector artwork.
+1. Choose **New** for a blank artboard. In the **Artboard** inspector, enter pixel dimensions or choose an aspect ratio. Resizing changes the export viewport and keeps existing artwork at its current size and position.
+2. In the **Artboard** tab, draw a shape with the pen, rectangle, or ellipse. Each new shape gets its own editable hatch. Select a shape to change its motif, density, variation, ink, or fill. Use the color picker, hex field, or swatches. **Show hatch** toggles the effect while keeping its settings.
+3. Use **Motif** to draw the selected shape's source artwork and **Boundary** to redraw its outline. With the pen, click for corners and drag for Bézier handles. Enter finishes a path and automatically closes a boundary. Click the first anchor to close a motif, press Backspace to remove a draft anchor, or press Escape to cancel the draft.
+4. Use the pointer to move shapes and groups. Shift-click to select multiple items on the same layer level. The **Layers** panel lists frontmost items first and can rename, duplicate, group, ungroup, hide, reorder, and delete items.
+5. Open **Arrange and combine** to align to the selection or the artboard, distribute centers or gaps, change stacking, or perform path operations. **Divide** splits two selected shapes. **Trim** removes areas covered by shapes in front, and **Crop** uses the frontmost shape as a mask.
 
-With the pen, click for corners and drag to add Bézier handles. Press Enter to finish or click the first anchor to close the path. The boundary requires a closed path and closes automatically on Enter. Press Backspace to remove the last draft anchor or Escape to cancel the draft.
+Tool shortcuts are **V** for pointer, **P** for pen, **R** for rectangle, and **E** for ellipse. Use arrow keys to nudge a selection by one pixel, or hold Shift for ten pixels. **Cmd/Ctrl+Z** undoes and **Cmd/Ctrl+Shift+Z** redoes.
 
-Tool shortcuts are **V** for pointer, **P** for pen, **R** for rectangle, and **E** for ellipse. Use **Cmd/Ctrl+Z** to undo and **Cmd/Ctrl+Shift+Z** to redo.
+## Save and export
+
+**Save project** downloads an editable `.hatch.json` file with the artboard, layer order, groups, and hatch settings. **Open** accepts current projects and the original single-shape files. Browser autosave restores the last project on reload. **Export SVG** downloads the visible artwork at the artboard dimensions.
 
 ## Develop
 
@@ -32,5 +35,3 @@ Tool shortcuts are **V** for pointer, **P** for pen, **R** for rectangle, and **
 | `bun run test:coverage` | Enforce the Bun coverage thresholds and write `coverage/lcov.info` |
 | `bun run build` | Type-check the app and tests, then build the static site into `dist/` |
 | `bun run preview` | Serve the production build locally after building |
-
-This prototype supports a single motif and boundary per project. To change either shape, draw a replacement.

@@ -7,9 +7,8 @@ export type Shape = { path: string; bounds: Bounds; filled: boolean }
 export type Mode = 'Constant' | 'Linear' | 'Reflect' | 'Symmetric' | 'Random'
 export type Variation = { mode: Mode; base: number; amount: number }
 export type Preset = 'Ripple' | 'Dash' | 'Cross' | 'Dot' | 'Custom'
-export type Project = {
-  version: 1
-  name?: string
+export type Hatch = {
+  enabled?: boolean
   motif: Preset
   custom: Shape | null
   boundary: Shape
@@ -24,6 +23,8 @@ export type Project = {
   keepFill: boolean
   seed: number
 }
+
+export type Project = Hatch & { version: 1; name?: string }
 
 const motifBounds = { x: 32, y: 32, width: 176, height: 176 }
 export const motifs: Record<Exclude<Preset, 'Custom'>, Shape> = {
@@ -52,7 +53,7 @@ export const defaultProject: Project = {
 
 export const modes: Mode[] = ['Constant', 'Linear', 'Reflect', 'Symmetric', 'Random']
 
-export function getMotif(project: Project): Shape {
+export function getMotif(project: Hatch): Shape {
   return project.motif === 'Custom' ? project.custom ?? motifs.Ripple : motifs[project.motif]
 }
 
@@ -77,9 +78,11 @@ function valueAt(variation: Variation, position: number, random: number) {
   return variation.base + variation.amount * weight
 }
 
-export function generateHatch(project: Project) {
+export function generateHatch(project: Hatch) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project
-  const spacing = 103 - density * 0.91
+  const area = (bounds.width + 320) * (bounds.height + 320)
+  // Preserve the requested spacing for ordinary shapes and bound the work for oversized paths.
+  const spacing = Math.max(103 - density * 0.91, Math.sqrt(area / 9000), Math.max(bounds.width, bounds.height) / 1400)
   const rowSpacing = spacing * 0.86
   const angle = direction * Math.PI / 180
   const dx = Math.cos(angle)
@@ -117,19 +120,29 @@ export function motifTransform(shape: Shape) {
   return `scale(${factor}) translate(${-x - width / 2} ${-y - height / 2})`
 }
 
-export function exportArtwork(project: Project) {
+export function svgHatch(project: Hatch, motifId: string, boundaryId: string) {
+  const fill = project.keepFill ? `<path d="${project.boundary.path}" fill="${project.paper}" fill-rule="evenodd"/>` : ''
+  if (project.enabled === false) return fill
   const motif = getMotif(project)
-  const uses = generateHatch(project).map(copy => `<use href="#motif" xlink:href="#motif" transform="${copy.transform}"/>`).join('\n    ')
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${artboard.width} ${artboard.height}" width="${artboard.width}" height="${artboard.height}">
-  <defs>
-    <clipPath id="boundary"><path d="${project.boundary.path}" clip-rule="evenodd"/></clipPath>
-    <path id="motif" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}" stroke-width="${project.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}" stroke-linecap="round" stroke-linejoin="round"/>
+  const uses = generateHatch(project).map(copy => `<use href="#${motifId}" xlink:href="#${motifId}" transform="${copy.transform}"/>`).join('\n    ')
+  return `<defs>
+    <clipPath id="${boundaryId}"><path d="${project.boundary.path}" clip-rule="evenodd"/></clipPath>
+    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}" stroke-width="${project.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}" stroke-linecap="round" stroke-linejoin="round"/>
   </defs>
-  ${project.keepFill ? `<path d="${project.boundary.path}" fill="${project.paper}" fill-rule="evenodd"/>` : ''}
-  <g clip-path="url(#boundary)">
+  ${fill}
+  <g clip-path="url(#${boundaryId})">
     ${uses}
-  </g>
+  </g>`
+}
+
+export function svgDocument(frame: { width: number; height: number }, content: string) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${frame.width} ${frame.height}" width="${frame.width}" height="${frame.height}">
+  ${content}
 </svg>\n`
+}
+
+export function exportArtwork(project: Project) {
+  return svgDocument(artboard, svgHatch(project, 'motif', 'boundary'))
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -140,13 +153,13 @@ function numberIn(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 }
 
-function validShape(value: unknown): value is Shape {
+function validShape(value: unknown, widthLimit: number, heightLimit: number): value is Shape {
   if (!record(value) || !record(value.bounds)) return false
   const { x, y, width, height } = value.bounds
-  return typeof value.path === 'string' && /^M[MLCQTAZHVS0-9.,\s+-]+$/i.test(value.path)
+  return typeof value.path === 'string' && /^M[MLCQTAZHVSE0-9.,\s+-]+$/i.test(value.path)
     && value.path.length <= 50000 && typeof value.filled === 'boolean'
-    && numberIn(x, -900, 900) && numberIn(y, -620, 620)
-    && numberIn(width, 0.1, 1800) && numberIn(height, 0.1, 1240)
+    && numberIn(x, -widthLimit, widthLimit) && numberIn(y, -heightLimit, heightLimit)
+    && numberIn(width, 0.1, widthLimit * 3) && numberIn(height, 0.1, heightLimit * 3)
 }
 
 function validVariation(value: unknown, min: number, max: number) {
@@ -154,19 +167,30 @@ function validVariation(value: unknown, min: number, max: number) {
     && numberIn(value.base, min, max) && numberIn(value.amount, 0, max)
 }
 
+export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {
+  return record(data)
+    && (data.enabled === undefined || typeof data.enabled === 'boolean')
+    && ([...Object.keys(motifs), 'Custom']).includes(data.motif as string)
+    && (data.custom === null || validShape(data.custom, artboard.width, artboard.height))
+    && (data.motif !== 'Custom' || data.custom !== null)
+    && validShape(data.boundary, width, height)
+    && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)
+    && numberIn(data.direction, 0, 360) && numberIn(data.thickness, 0.25, 6)
+    && validVariation(data.scale, 10, 200) && validVariation(data.rotation, -180, 180)
+    && numberIn(data.seed, 0, 0xffffffff) && Number.isInteger(data.seed)
+    && typeof data.keepFill === 'boolean'
+    && [data.ink, data.paper].every(value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))
+}
+
+export function isProjectName(value: unknown): value is string | undefined {
+  return value === undefined || (typeof value === 'string' && value.length <= 65)
+}
+
 export function parseProject(source: string): Project {
   const data: unknown = JSON.parse(source)
-  if (!record(data) || data.version !== 1
-    || (data.name !== undefined && (typeof data.name !== 'string' || data.name.length > 65))
-    || !([...Object.keys(motifs), 'Custom']).includes(data.motif as string)
-    || (data.custom !== null && !validShape(data.custom)) || (data.motif === 'Custom' && !data.custom)
-    || !validShape(data.boundary)
-    || !numberIn(data.density, 0, 100) || !numberIn(data.dispersion, 0, 100)
-    || !numberIn(data.direction, 0, 360) || !numberIn(data.thickness, 0.25, 6)
-    || !validVariation(data.scale, 10, 200) || !validVariation(data.rotation, -180, 180)
-    || !numberIn(data.seed, 0, 0xffffffff) || !Number.isInteger(data.seed)
-    || typeof data.keepFill !== 'boolean'
-    || ![data.ink, data.paper].every(value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))) {
+  if (!record(data) || data.version !== 1 || !isProjectName(data.name)
+    || !isHatch(data, artboard.width, artboard.height)
+    || [data.custom, data.boundary].some(shape => shape && (shape.bounds.width > 1800 || shape.bounds.height > 1240))) {
     throw new Error('Choose a valid Hatch Studio project file.')
   }
   return data as Project

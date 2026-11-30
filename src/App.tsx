@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  Check, Circle, Download, FolderOpen, Maximize, Minus, MousePointer2, PenTool, Plus, Redo2,
+  Check, Circle, Download, FilePlus2, FolderOpen, Maximize, Minus, MousePointer2, PenTool, Plus, Redo2,
   RotateCcw, Save, Shuffle, SlidersHorizontal, Square, Undo2, Waves,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,14 +11,36 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import Drawing, { type Tool } from './Drawing'
+import Artwork from './Artwork'
+import Layers from './Layers'
+import ArtboardSettings from './ArtboardSettings'
+import ArrangePanel from './ArrangePanel'
+import ColorPicker from './ColorPicker'
+import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from './arrange'
 import {
-  artboard, clamp, defaultProject, exportArtwork, generateHatch, getMotif, modes, motifBoard, motifs,
-  motifTransform, parseProject, type Mode, type Project, type Shape, type Variation,
+  createShape, duplicateItem, emptyDocument, exportDocument, groupItems, parseDocument,
+  reorderItems, replaceStack, resetHatch, sampleDocument, siblingsContaining, translateItem, ungroupItem, updateItem,
+  type Item, type ShapeItem, type StudioDocument,
+} from './document'
+
+async function loadGeometry() {
+  return (await import('./pathkit-browser')).loadPathKit()
+}
+const newId = () => crypto.randomUUID()
+import {
+  clamp, defaultProject, generateHatch, getMotif, modes, motifBoard, motifs,
+  motifTransform, type Hatch, type Mode, type Shape, type Variation,
 } from './hatch'
 
 type View = 'Preview' | 'Motif' | 'Boundary'
-type History = { past: Project[]; current: Project; future: Project[] }
-const storageKey = 'hatch-studio.project.v1'
+type Snapshot = { document: StudioDocument; selection: string[] }
+type History = { past: Snapshot[]; current: Snapshot; future: Snapshot[] }
+const storageKey = 'hatch-studio.project.v2'
+const legacyStorageKey = 'hatch-studio.project.v1'
+
+function snapshot(document: StudioDocument): Snapshot {
+  return { document, selection: document.items.length ? [document.items[document.items.length - 1].id] : [] }
+}
 const tools = [
   { id: 'select', name: 'Pointer', shortcut: 'V', icon: MousePointer2 },
   { id: 'pen', name: 'Pen', shortcut: 'P', icon: PenTool },
@@ -28,12 +50,12 @@ const tools = [
 
 function load() {
   try {
-    const saved = localStorage.getItem(storageKey)
-    if (saved) return parseProject(saved)
+    const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
+    if (saved) return parseDocument(saved)
   } catch {
     // Start with the sample if the stored project cannot be read.
   }
-  return defaultProject
+  return sampleDocument
 }
 
 function download(contents: string, filename: string, type: string) {
@@ -84,58 +106,46 @@ function MotifIcon({ shape }: { shape: Shape }) {
   )
 }
 
-function Artwork({ project, motif, copies }: {
-  project: Project
-  motif: Shape
-  copies: ReturnType<typeof generateHatch>
-}) {
-  return (
-    <svg className="artwork" viewBox={`0 0 ${artboard.width} ${artboard.height}`} role="img" aria-label="Live hatch artwork">
-      <defs>
-        <clipPath id="art-boundary"><path d={project.boundary.path} clipRule="evenodd" /></clipPath>
-        <path id="art-motif" d={motif.path} transform={motifTransform(motif)} fill={motif.filled ? project.ink : 'none'}
-          stroke={project.ink} strokeWidth={project.thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36}
-          strokeLinecap="round" strokeLinejoin="round" />
-      </defs>
-      {project.keepFill && <path d={project.boundary.path} fill={project.paper} fillRule="evenodd" />}
-      <g clipPath="url(#art-boundary)">
-        {copies.map(copy => <use key={copy.id} href="#art-motif" transform={copy.transform} />)}
-      </g>
-    </svg>
-  )
-}
-
 const initialName = 'Violet Current'
 const storageNameKey = 'hatch-studio.name'
 function loadName() {
-  try { return localStorage.getItem(storageNameKey) || initialName } catch { return initialName }
+  try { return localStorage.getItem(storageNameKey)?.slice(0, 65) || initialName } catch { return initialName }
 }
 
-export default function App() {
-  const [history, setHistory] = useState<History>(() => ({ past: [], current: load(), future: [] }))
+export default function App({ getGeometry = loadGeometry }: { getGeometry?: typeof loadGeometry } = {}) {
+  const [history, setHistory] = useState<History>(() => ({ past: [], current: snapshot(load()), future: [] }))
   const [name, setName] = useState(loadName)
   const [view, setView] = useState<View>('Preview')
   const [tool, setTool] = useState<Tool>('select')
   const [zoom, setZoom] = useState(100)
   const [notice, setNotice] = useState('')
   const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
   const sliderGesture = useRef({ active: false, recorded: false })
   const fileInput = useRef<HTMLInputElement>(null)
   const drawingKeys = useRef<((key: string) => boolean) | null>(null)
-  const project = history.current
+  const { document, selection } = history.current
+  const stack = selection.length ? siblingsContaining(document.items, selection[0]) : undefined
+  const selectedIds = new Set(selection)
+  const chosen = stack?.filter(item => selectedIds.has(item.id)) ?? []
+  const selectedItem = chosen.length === 1 ? chosen[0] : undefined
+  const selectedShape = selectedItem?.kind === 'shape' ? selectedItem : undefined
+  const selectedHatch = selectedShape?.hatch
+  const project = selectedHatch ?? defaultProject
+  const activeView = selectedShape ? view : 'Preview'
   const motif = getMotif(project)
-  const copies = useMemo(() => generateHatch(project), [project])
+  const instanceCount = useMemo(() => selectedHatch && selectedHatch.enabled !== false ? generateHatch(selectedHatch).length : 0, [selectedHatch])
   const filename = (name.trim() || 'Untitled').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase()
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(project))
+      localStorage.setItem(storageKey, JSON.stringify(document))
       localStorage.setItem(storageNameKey, name)
       setSaved(true)
     } catch {
       setSaved(false)
     }
-  }, [project, name])
+  }, [document, name])
 
   useEffect(() => {
     if (!notice) return
@@ -153,18 +163,111 @@ export default function App() {
     }
   }, [])
 
-  function update(makeNext: (current: Project) => Project, fromSlider = false) {
+  function update(makeNext: (current: StudioDocument) => StudioDocument, fromSlider = false, nextSelection?: string[]) {
     const gesture = sliderGesture.current
     const grouped = fromSlider && gesture.active && gesture.recorded
     if (fromSlider && gesture.active) gesture.recorded = true
-    setHistory(previous => ({
-      past: grouped ? previous.past : [...previous.past.slice(-49), previous.current],
-      current: makeNext(previous.current), future: [],
+    setHistory(previous => {
+      const next = makeNext(previous.current.document)
+      if (next === previous.current.document) return previous
+      return {
+        past: grouped ? previous.past : [...previous.past.slice(-49), previous.current],
+        current: { document: next, selection: nextSelection ?? previous.current.selection }, future: [],
+      }
+    })
+  }
+
+  function patchShape(change: (item: ShapeItem) => ShapeItem, fromSlider = false) {
+    if (!selectedShape) return
+    update(current => ({
+      ...current,
+      items: updateItem(current.items, selectedShape.id, item => item.kind === 'shape' ? change(item) : item),
+    }), fromSlider)
+  }
+
+  function patch(changes: Partial<Hatch>, fromSlider = false) {
+    patchShape(item => ({ ...item, hatch: { ...item.hatch, ...changes } }), fromSlider)
+  }
+
+  function changeStack(change: (items: Item[]) => Item[], nextSelection?: string[]) {
+    if (!stack) return
+    update(current => {
+      if (current !== document) return current
+      const items = replaceStack(current.items, stack, change)
+      return items === current.items ? current : { ...current, items }
+    }, false, nextSelection)
+  }
+
+  function select(id: string | null, extend: boolean) {
+    const next = !id ? [] : !extend || (stack && !stack.some(item => item.id === id)) ? [id]
+      : selectedIds.has(id) ? selection.filter(key => key !== id) : [...selection, id]
+    setHistory(previous => ({ ...previous, current: { ...previous.current, selection: next } }))
+  }
+
+  function move(ids: string[], dx: number, dy: number) {
+    update(current => ({
+      ...current,
+      items: ids.reduce((items, id) => updateItem(items, id, item => translateItem(item, dx, dy)), current.items),
     }))
   }
 
-  function patch(changes: Partial<Project>) {
-    update(current => ({ ...current, ...changes }))
+  function duplicate() {
+    const copies = new Map(chosen.map(item => [item.id, duplicateItem(item, newId)]))
+    changeStack(items => items.flatMap(item => {
+      const copy = copies.get(item.id)
+      return copy ? [item, copy] : [item]
+    }), [...copies.values()].map(item => item.id))
+  }
+
+  function remove() {
+    changeStack(items => items.filter(item => !selectedIds.has(item.id)), [])
+  }
+
+  function group() {
+    if (chosen.length < 2) return
+    const id = newId()
+    changeStack(items => groupItems(items, selectedIds, id), [id])
+  }
+
+  function ungroup() {
+    if (selectedItem?.kind !== 'group') return
+    changeStack(items => ungroupItem(items, selectedItem.id), selectedItem.children.map(item => item.id))
+  }
+
+  const visibleChosen = chosen.filter(item => !item.hidden)
+  const shapesForBoolean = chosen.filter((item): item is ShapeItem => item.kind === 'shape' && !item.hidden)
+  const booleanCandidates = shapesForBoolean.length === chosen.length ? shapesForBoolean : []
+
+  async function arrange(command: (kit: Awaited<ReturnType<typeof loadGeometry>>) => void) {
+    if (busy) return
+    setBusy(true)
+    try {
+      command(await getGeometry())
+    } catch {
+      setNotice('Unable to complete the vector operation.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function applyLayout(items: Item[]) {
+    const changes = new Map(items.map(item => [item.id, item]))
+    changeStack(siblings => {
+      const next = siblings.map(item => changes.get(item.id) ?? item)
+      return next.some((item, index) => item !== siblings[index]) ? next : siblings
+    })
+  }
+
+  function combine(operation: BooleanOperation) {
+    void arrange(kit => {
+      const result = booleanItems(booleanCandidates, operation, kit, newId)
+      if (!result) {
+        setNotice('The operation produced no area. The original shapes are still selected.')
+        return
+      }
+      const top = booleanCandidates[booleanCandidates.length - 1]
+      changeStack(items => items.flatMap(item => item === top ? [result] : selectedIds.has(item.id) ? [] : [item]), [result.id])
+    })
   }
 
   function undo() {
@@ -190,28 +293,36 @@ export default function App() {
   }
 
   function chooseTool(next: Tool) {
-    if (view === 'Preview' && next !== 'select') {
-      setView('Motif')
-      setZoom(100)
-    }
     setTool(next)
   }
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
-      const element = event.target as HTMLElement
+      const element = event.target as Element
       const key = event.key.toLowerCase()
       if ((event.metaKey || event.ctrlKey) && (key === 'z' || key === 'y')) {
-        if (element.closest('input, textarea, [contenteditable]')) return
+        if (element?.closest?.('input, textarea, [contenteditable]')) return
         event.preventDefault()
         if (key === 'y' || event.shiftKey) redo()
         else undo()
         return
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (element.closest('input, textarea, button, select, [contenteditable], [role="slider"], [role="option"]')) return
-      if (view !== 'Preview' && drawingKeys.current?.(event.key)) {
+      if (element?.closest?.('input, textarea, button, select, [contenteditable], [role="slider"], [role="option"]')) return
+      if ((activeView !== 'Preview' || tool !== 'select') && drawingKeys.current?.(event.key)) {
         event.preventDefault()
+        return
+      }
+      if (selection.length && (key === 'backspace' || key === 'delete')) {
+        event.preventDefault()
+        remove()
+        return
+      }
+      const direction = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key]
+      if (activeView === 'Preview' && tool === 'select' && selection.length && direction) {
+        event.preventDefault()
+        const step = event.shiftKey ? 10 : 1
+        move(selection, direction[0] * step, direction[1] * step)
         return
       }
       const item = tools.find(item => item.shortcut.toLowerCase() === key)
@@ -223,9 +334,9 @@ export default function App() {
 
   async function openProject(file: File) {
     try {
-      const opened = parseProject(await file.text())
-      setHistory({ past: [], current: opened, future: [] })
-      setName(opened.name ?? (file.name.replace(/(?:\.hatch)?\.json$/i, '').replaceAll('-', ' ') || 'Untitled'))
+      const opened = parseDocument(await file.text())
+      setHistory({ past: [], current: snapshot(opened), future: [] })
+      setName(opened.name ?? (file.name.replace(/(?:\.hatch)?\.json$/i, '').replaceAll('-', ' ').slice(0, 65) || 'Untitled'))
       switchView('Preview')
       setNotice('Project opened')
     } catch (error) {
@@ -234,8 +345,26 @@ export default function App() {
   }
 
   function draw(shape: Shape) {
-    if (view === 'Motif') patch({ motif: 'Custom', custom: shape })
-    if (view === 'Boundary') patch({ boundary: shape })
+    if (activeView === 'Motif') {
+      patch({ motif: 'Custom', custom: shape })
+    } else if (activeView === 'Boundary') {
+      patchShape(item => ({ ...item, position: { x: 0, y: 0 }, hatch: { ...item.hatch, boundary: shape } }))
+    } else {
+      const id = newId()
+      update(current => {
+        const names = new Set<string>()
+        function collect(items: Item[]) {
+          for (const item of items) {
+            names.add(item.name)
+            if (item.kind === 'group') collect(item.children)
+          }
+        }
+        collect(current.items)
+        let index = 1
+        while (names.has(`Shape ${index}`)) index++
+        return { ...current, items: [...current.items, createShape(id, `Shape ${index}`, shape)] }
+      }, false, [id])
+    }
   }
 
   const rangeEvents = {
@@ -245,13 +374,13 @@ export default function App() {
 
   function parameter(key: 'density' | 'dispersion' | 'direction' | 'thickness', label: string, options: {
     min?: number; max?: number; unit?: string; step?: number
-  } = {}) {
+  }) {
     return <Range label={label} value={project[key]} {...options} {...rangeEvents}
-      onChange={value => update(current => ({ ...current, [key]: value }), true)} />
+      onChange={value => patch({ [key]: value }, true)} />
   }
 
   function vary(key: 'scale' | 'rotation', changes: Partial<Variation>, fromSlider = false) {
-    update(current => ({ ...current, [key]: { ...current[key], ...changes } }), fromSlider)
+    patch({ [key]: { ...project[key], ...changes } }, fromSlider)
   }
 
   function variation(key: 'scale' | 'rotation', label: string) {
@@ -275,11 +404,12 @@ export default function App() {
     )
   }
 
-  const frame = view === 'Motif' ? motifBoard : artboard
-  const help = view === 'Preview' ? 'SVG artboard'
-    : tool === 'pen' ? 'Click for corners, drag for curves. Enter or click the first point to finish.'
+  const frame = activeView === 'Motif' ? motifBoard : document.frame
+  const help = tool === 'pen' ? 'Click for corners, drag for curves. Enter to finish.'
     : tool === 'rectangle' || tool === 'ellipse' ? 'Drag on the artboard to draw.'
-    : `Choose a drawing tool to replace the ${view.toLowerCase()}.`
+    : activeView === 'Preview' ? 'Drag to move. Shift-click to select more.'
+    : `Choose a drawing tool to replace the ${activeView.toLowerCase()}.`
+
 
   return (
     <div className="studio">
@@ -291,27 +421,32 @@ export default function App() {
           <span className="save-state" title={saved ? 'Saved in this browser' : 'Local autosave unavailable'}>{saved && <Check size={13} />}{saved ? 'Saved locally' : 'Autosave unavailable'}</span>
         </div>
         <div className="header-actions">
+          <Button variant="ghost" size="sm" aria-label="New project" title="New project" onClick={() => {
+            update(() => emptyDocument, false, [])
+            setName('Untitled')
+            switchView('Preview')
+          }}><FilePlus2 /><span className="action-text">New</span></Button>
           <input type="file" accept=".json,application/json" hidden ref={fileInput}
             onChange={event => { const file = event.target.files?.[0]; if (file) void openProject(file); event.target.value = '' }} />
           <Button variant="ghost" size="sm" aria-label="Open project" onClick={() => fileInput.current?.click()}>
             <FolderOpen /> <span className="action-text">Open</span>
           </Button>
           <Button variant="ghost" size="sm" aria-label="Save project" onClick={() => {
-            download(JSON.stringify({ ...project, name }, null, 2), `${filename}.hatch.json`, 'application/json')
+            download(JSON.stringify({ ...document, name }, null, 2), `${filename}.hatch.json`, 'application/json')
             setNotice('Project file downloaded')
           }}><Save /> <span className="action-text">Save project</span></Button>
           <Button size="sm" onClick={() => {
-            download(exportArtwork(project), `${filename}.svg`, 'image/svg+xml')
+            download(exportDocument(document), `${filename}.svg`, 'image/svg+xml')
             setNotice('SVG downloaded')
           }}><Download /> Export SVG</Button>
         </div>
       </header>
 
       <main className="editor">
-        <Tabs className="workspace" aria-label="Workspace" value={view} onValueChange={next => switchView(next as View)}>
+        <Tabs className="workspace" aria-label="Workspace" value={activeView} onValueChange={next => switchView(next as View)}>
           <div className="workspace-header">
             <TabsList aria-label="Artboard view">
-              {(['Preview', 'Motif', 'Boundary'] as const).map(tab => <TabsTrigger key={tab} value={tab}>{tab}</TabsTrigger>)}
+              {(['Preview', 'Motif', 'Boundary'] as const).map(tab => <TabsTrigger key={tab} value={tab} disabled={tab !== 'Preview' && !selectedShape}>{tab === 'Preview' ? 'Artboard' : tab}</TabsTrigger>)}
             </TabsList>
             <div className="history-actions">
               <Button variant="ghost" size="icon" title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 /></Button>
@@ -319,7 +454,7 @@ export default function App() {
             </div>
           </div>
 
-          <TabsContent className="work-area" value={view} key={view}>
+          <TabsContent className="work-area" value={activeView} key={activeView}>
             <div className="tool-rail" aria-label="Drawing tools">
               {tools.map(({ id, name, shortcut, icon: Icon }) => (
                 <Button key={id} size="icon" variant="ghost" className="tool-button" aria-label={name}
@@ -330,19 +465,25 @@ export default function App() {
             </div>
             <div className="viewport">
               <div className="stage">
-                <div className={cn('artboard', view === 'Motif' && 'motif-board')} style={{
-                  '--zoom': zoom / 100, aspectRatio: `${frame.width} / ${frame.height}`,
+                <div className={cn('artboard', activeView === 'Motif' && 'motif-board')} style={{
+                  '--zoom': zoom / 100, '--ratio': frame.width / frame.height, aspectRatio: `${frame.width} / ${frame.height}`,
                 } as React.CSSProperties}>
-                  {view === 'Preview' ? <Artwork project={project} motif={motif} copies={copies} />
-                    : <Drawing key={`${view}-${tool}`} tool={tool} frame={frame} role={view}
-                      shape={view === 'Motif' ? motif : project.boundary} onDraw={draw} keyboard={drawingKeys} />}
+                  {activeView === 'Preview' ? <>
+                    <Artwork frame={frame} items={document.items} selection={selection} interactive={tool === 'select'}
+                      onSelect={select} onMove={move} />
+                    {tool !== 'select' && <Drawing key={tool} tool={tool} frame={frame} role="Artboard"
+                      onDraw={draw} keyboard={drawingKeys} />}
+                  </> : <Drawing key={`${activeView}-${tool}-${selectedShape?.id}`} tool={tool} frame={frame} role={activeView}
+                    shape={activeView === 'Motif' ? motif : selectedShape?.hatch.boundary}
+                    position={activeView === 'Boundary' ? selectedShape?.position : undefined}
+                    onDraw={draw} keyboard={drawingKeys} />}
                 </div>
               </div>
             </div>
           </TabsContent>
 
           <div className="workspace-footer">
-            <span className="canvas-help">{view === 'Preview' && <span className="live-dot" />}{help}</span>
+            <span className="canvas-help">{activeView === 'Preview' && <span className="live-dot" />}{help}</span>
             <div className="zoom-actions">
               <Button variant="ghost" size="icon" aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(clamp(zoom - 25, 50, 200))}><Minus /></Button>
               <span>{zoom}%</span>
@@ -352,49 +493,84 @@ export default function App() {
           </div>
         </Tabs>
 
-        <aside className="inspector" aria-label="Hatch settings">
-          <div className="inspector-heading">
-            <div className="inspector-heading-icon"><SlidersHorizontal size={18} /></div>
-            <div><h1>Hatch effects</h1><p>{copies.length.toLocaleString()} instances generated</p></div>
-            <Button variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={() => {
-              patch({ ...defaultProject, boundary: project.boundary, motif: project.motif, custom: project.custom })
-              setNotice('Sample settings restored')
-            }}><RotateCcw /></Button>
-          </div>
-
-          <Panel title="Source motif">
-            <div className="motif-options">
-              {Object.entries(motifs).map(([label, shape]) => (
-                <Button key={label} variant="outline" className="motif-option" aria-pressed={project.motif === label}
-                  onClick={() => patch({ motif: label as keyof typeof motifs })}>
-                  <MotifIcon shape={shape} /><span>{label}</span>
-                </Button>
-              ))}
+        <aside className="inspector" aria-label="Inspector">
+          <ArtboardSettings frame={document.frame} onResize={frame => update(current => (
+            frame.width === current.frame.width && frame.height === current.frame.height ? current : { ...current, frame }
+          ))} />
+          <Layers items={document.items} selected={selection} onSelect={select}
+            onVisibility={id => update(current => ({ ...current, items: updateItem(current.items, id, item => ({ ...item, hidden: !item.hidden })) }))}
+            onDuplicate={duplicate} onDelete={remove} onGroup={group} onUngroup={ungroup}
+            onOrder={direction => changeStack(items => reorderItems(items, selectedIds, direction))}
+            canGroup={chosen.length > 1} canUngroup={selectedItem?.kind === 'group'}
+            canRaise={Boolean(stack && reorderItems(stack, selectedIds, 1) !== stack)}
+            canLower={Boolean(stack && reorderItems(stack, selectedIds, -1) !== stack)} />
+          {selectedItem && <label className="layer-name">Layer name
+            <Input key={selectedItem.id + selectedItem.name} aria-label="Layer name" defaultValue={selectedItem.name} maxLength={65}
+              onBlur={event => {
+                const name = event.target.value.trim()
+                if (!name) event.target.value = selectedItem.name
+                else if (name !== selectedItem.name) update(current => ({
+                  ...current, items: updateItem(current.items, selectedItem.id, item => ({ ...item, name })),
+                }))
+              }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
+          </label>}
+          <ArrangePanel count={visibleChosen.length} shapeCount={booleanCandidates.length} busy={busy}
+            onAlign={(axis: Axis, alignment: Alignment, toArtboard: boolean) => void arrange(kit =>
+              applyLayout(alignItems(visibleChosen, axis, alignment, toArtboard ? document.frame : null, kit)))}
+            onDistribute={(axis, mode) => void arrange(kit => applyLayout(distributeItems(visibleChosen, axis, mode, kit)))}
+            onBoolean={combine}
+            onStack={direction => changeStack(items => {
+              const rest = items.filter(item => !selectedIds.has(item.id))
+              const next = direction === 'front' ? [...rest, ...chosen] : [...chosen, ...rest]
+              return next.some((item, index) => item !== items[index]) ? next : items
+            })} />
+          {selectedShape ? <div aria-label="Hatch settings">
+            <div className="inspector-heading">
+              <div className="inspector-heading-icon"><SlidersHorizontal size={18} /></div>
+              <div><h1>Hatch effects</h1><p>{instanceCount.toLocaleString()} instances generated</p></div>
+              <Button variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={() => {
+                patchShape(item => ({ ...item, hatch: resetHatch(item.hatch) }))
+                setNotice('Sample settings restored')
+              }}><RotateCcw /></Button>
             </div>
-            {project.custom && <Button variant="outline" className="custom-motif" aria-pressed={project.motif === 'Custom'}
-              onClick={() => patch({ motif: 'Custom' })}><MotifIcon shape={project.custom} /> Custom motif</Button>}
-          </Panel>
 
-          <Panel title="Distribution" action={<Button variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
-            onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></Button>}>
-            {parameter('density', 'Density', { unit: '%' })}
-            {parameter('dispersion', 'Dispersion', { unit: '%' })}
-          </Panel>
+            <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
+              onCheckedChange={enabled => patch({ enabled })} /></label>
 
-          <Panel title="Transform">
-            {variation('scale', 'Scale')}
-            {variation('rotation', 'Rotation')}
-            {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant') && parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
-          </Panel>
+            <Panel title="Source motif">
+              <div className="motif-options">
+                {Object.entries(motifs).map(([label, shape]) => (
+                  <Button key={label} variant="outline" className="motif-option" aria-pressed={project.motif === label}
+                    onClick={() => patch({ motif: label as keyof typeof motifs })}>
+                    <MotifIcon shape={shape} /><span>{label}</span>
+                  </Button>
+                ))}
+              </div>
+              {project.custom && <Button variant="outline" className="custom-motif" aria-pressed={project.motif === 'Custom'}
+                onClick={() => patch({ motif: 'Custom' })}><MotifIcon shape={project.custom} /> Custom motif</Button>}
+            </Panel>
 
-          <Panel title="Appearance">
-            {parameter('thickness', 'Stroke weight', { min: 0.25, max: 6, step: 0.25, unit: ' px' })}
-            <div className="color-controls">
-              <label>Ink <input type="color" value={project.ink} onChange={event => patch({ ink: event.target.value })} /></label>
-              <label>Fill <input type="color" value={project.paper} disabled={!project.keepFill} onChange={event => patch({ paper: event.target.value })} /></label>
-            </div>
-            <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
-          </Panel>
+            <Panel title="Distribution" action={<Button variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
+              onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></Button>}>
+              {parameter('density', 'Density', { unit: '%' })}
+              {parameter('dispersion', 'Dispersion', { unit: '%' })}
+            </Panel>
+
+            <Panel title="Transform">
+              {variation('scale', 'Scale')}
+              {variation('rotation', 'Rotation')}
+              {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant') && parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
+            </Panel>
+
+            <Panel title="Appearance">
+              {parameter('thickness', 'Stroke weight', { min: 0.25, max: 6, step: 0.25, unit: ' px' })}
+              <div className="color-controls">
+                <ColorPicker key={selectedShape.id + '-ink'} label="Ink" value={project.ink} onChange={ink => patch({ ink })} />
+                <ColorPicker key={selectedShape.id + '-fill'} label="Fill" value={project.paper} disabled={!project.keepFill} onChange={paper => patch({ paper })} />
+              </div>
+              <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
+            </Panel>
+          </div> : <p className="inspector-empty">Select a shape to edit its hatch effects.</p>}
         </aside>
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}

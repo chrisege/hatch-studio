@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '../src/App'
-import { defaultProject, exportArtwork, generateHatch, motifs, parseProject, type Project } from '../src/hatch'
+import { defaultProject, generateHatch, motifs, type Project } from '../src/hatch'
+import { exportDocument, parseDocument, type ShapeItem } from '../src/document'
+import PathKitInit from 'pathkit-wasm'
 import { dragPointer, drawPoint, prepareDrawing } from './drawing-gestures'
 
 const projectKey = 'hatch-studio.project.v1'
+const documentKey = 'hatch-studio.project.v2'
 const nameKey = 'hatch-studio.name'
 const lightProject = { ...defaultProject, density: 20 }
 
@@ -16,8 +19,14 @@ afterEach(() => {
   localStorage.clear()
 })
 
-function savedProject() {
-  return parseProject(localStorage.getItem(projectKey)!)
+function savedDocument() {
+  return parseDocument(localStorage.getItem(documentKey)!)
+}
+
+function savedProject(): Project {
+  const { items, name } = savedDocument()
+  const hatch = (items[0] as ShapeItem).hatch
+  return name === undefined ? { ...hatch, version: 1 } : { ...hatch, version: 1, name }
 }
 
 function button(name: string) {
@@ -40,7 +49,7 @@ function projectName() {
   return screen.getByRole('textbox', { name: 'Project name' }) as HTMLInputElement
 }
 
-function switchTo(name: 'Motif' | 'Boundary' | 'Preview') {
+function switchTo(name: 'Motif' | 'Boundary' | 'Artboard') {
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0, ctrlKey: false })
   expect(screen.getByRole('tabpanel', { name })).toBeTruthy()
 }
@@ -88,7 +97,7 @@ test('updates live density and supports undo, redo, keyboard history, and a fres
   fireEvent.keyDown(slider('Density'), { key: 'z', ctrlKey: true })
   click('Dash')
   expect(savedProject().motif).toBe('Dash')
-  expect(artwork().querySelector('#art-motif')?.getAttribute('d')).toBe(motifs.Dash.path)
+  expect(artwork().querySelector('defs path[id$="-motif"]')?.getAttribute('d')).toBe(motifs.Dash.path)
   expect(button('Redo').disabled).toBe(true)
 })
 
@@ -140,7 +149,7 @@ test('adjusts independent transform settings and hides controls that constant mo
 test('changes ink, fill, stroke, dispersion, and seed, then restores settings without replacing the motif', () => {
   render(<App />)
   click('Dot')
-  const motif = () => artwork().querySelector('#art-motif')!
+  const motif = () => artwork().querySelector('defs path[id$="-motif"]')!
   fireEvent.input(screen.getByLabelText('Ink'), { target: { value: '#102030' } })
   fireEvent.input(screen.getByLabelText('Fill'), { target: { value: '#abcdef' } })
   fireEvent.keyDown(slider('Stroke weight'), { key: 'ArrowRight' })
@@ -170,6 +179,7 @@ test('draws custom source and boundary shapes through the editor and reuses the 
   expect(artwork()).toBeTruthy()
   fireEvent.keyDown(document.body, { key: 'p', altKey: true })
   expect(artwork()).toBeTruthy()
+  switchTo('Motif')
   fireEvent.keyDown(document.body, { key: 'p' })
   let svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
   drawPoint(svg, 40, 40)
@@ -187,9 +197,9 @@ test('draws custom source and boundary shapes through the editor and reuses the 
   click('Rectangle')
   svg = prepareDrawing('Boundary drawing area', screen.getByLabelText)
   dragPointer(svg, [100, 100], [360, 260])
-  switchTo('Preview')
+  switchTo('Artboard')
   expect(artwork().querySelector('clipPath path')?.getAttribute('d')).toBe('M 100 100 H 360 V 260 H 100 Z')
-  expect(artwork().querySelector('#art-motif')?.getAttribute('d')).toBe(custom.path)
+  expect(artwork().querySelector('defs path[id$="-motif"]')?.getAttribute('d')).toBe(custom.path)
   click('Restore sample settings')
   expect(savedProject().boundary.path).toBe('M 100 100 H 360 V 260 H 100 Z')
   expect(savedProject().custom).toEqual(custom)
@@ -220,7 +230,7 @@ test('autorestores edits and the title on remount, and falls back safely when st
   expect(projectName().value).toBe('Étude One')
   expect(button('Cross').getAttribute('aria-pressed')).toBe('true')
   reopened.unmount()
-  localStorage.setItem(projectKey, '{broken')
+  localStorage.setItem(documentKey, '{broken')
   render(<App />)
   expect(savedProject()).toEqual(defaultProject)
 })
@@ -284,13 +294,193 @@ test('downloads the current project and equivalent SVG with the correct filename
     expect(files).toEqual(['ink-study.hatch.json', 'ink-study.svg'])
     const [projectFile, svgFile] = urls.mock.calls.map(([blob]) => blob as Blob)
     expect(projectFile.type).toBe('application/json')
-    expect(parseProject(await projectFile.text())).toEqual({ ...lightProject, motif: 'Cross', name: 'Ink Study' })
+    const savedFile = parseDocument(await projectFile.text())
+    expect(savedFile).toEqual({ ...savedDocument(), name: 'Ink Study' })
+    expect(savedFile.items[0]).toMatchObject({ hatch: { motif: 'Cross' } })
     expect(svgFile.type).toBe('image/svg+xml')
-    expect(await svgFile.text()).toBe(exportArtwork({ ...lightProject, motif: 'Cross' }))
+    expect(await svgFile.text()).toBe(exportDocument(savedFile))
     await waitFor(() => expect(revoked).toHaveBeenCalledTimes(2), { timeout: 2000 })
   } finally {
     urls.mockRestore()
     revoked.mockRestore()
     clicks.mockRestore()
   }
+})
+
+function drawRectangle(from: [number, number], to: [number, number]) {
+  click('Rectangle')
+  dragPointer(prepareDrawing('Artboard drawing area', screen.getByLabelText), from, to)
+  click('Pointer')
+}
+
+test('starts a blank project, sizes the artboard, and gives each new shape independent hatching', () => {
+  render(<App />)
+  click('New project')
+  expect(savedDocument().items).toEqual([])
+  const settings = screen.getByText('Artboard', { selector: 'summary span' }).closest('details')!
+  settings.open = true
+  fireEvent.change(screen.getByLabelText('Width'), { target: { value: '800' } })
+  fireEvent.change(screen.getByLabelText('Height'), { target: { value: '500' } })
+  fireEvent.submit(settings.querySelector('form')!)
+  expect(artwork().getAttribute('viewBox')).toBe('0 0 800 500')
+  click('16:9')
+  expect(savedDocument().frame).toEqual({ width: 800, height: 450 })
+  drawRectangle([20, 30], [160, 180])
+  click('Dot')
+  drawRectangle([75, 80], [245, 210])
+  click('Dash')
+  fireEvent.keyDown(slider('Density'), { key: 'Home' })
+
+  const scene = savedDocument()
+  expect(scene.items).toHaveLength(2)
+  expect(scene.items[0]).toMatchObject({ name: 'Shape 1', hatch: { motif: 'Dot', density: 83 } })
+  expect(scene.items[1]).toMatchObject({ name: 'Shape 2', hatch: { motif: 'Dash', density: 0 } })
+  expect(artwork().querySelectorAll('clipPath')).toHaveLength(2)
+  expect(new Set([...artwork().querySelectorAll('[id]')].map(node => node.id)).size).toBe(4)
+  const saved = exportDocument(scene)
+  expect(saved).toContain('viewBox="0 0 800 450"')
+  expect(saved).toContain('url(#boundary-0)')
+  expect(saved).toContain('url(#boundary-1)')
+})
+
+test('duplicates, reorders, groups, hides, and deletes layers while retaining undo history', () => {
+  render(<App />)
+  click('Duplicate selection')
+  expect(savedDocument().items.map(item => item.name)).toEqual(['Shape 1', 'Shape 1 copy'])
+  expect(savedDocument().items[1]).toMatchObject({ position: { x: 20, y: 20 } })
+  click('Send backward')
+  expect(savedDocument().items.map(item => item.name)).toEqual(['Shape 1 copy', 'Shape 1'])
+  click('Bring forward')
+  expect(savedDocument().items.map(item => item.name)).toEqual(['Shape 1', 'Shape 1 copy'])
+  fireEvent.click(button('Shape 1'), { shiftKey: true })
+  click('Group selection')
+  expect(savedDocument().items).toMatchObject([{ kind: 'group', children: [{ name: 'Shape 1' }, { name: 'Shape 1 copy' }] }])
+  const name = screen.getByRole('textbox', { name: 'Layer name' })
+  fireEvent.change(name, { target: { value: 'Pair' } })
+  fireEvent.blur(name)
+  click('Hide Pair')
+  expect(artwork().querySelectorAll('clipPath')).toHaveLength(0)
+  expect(exportDocument(savedDocument())).not.toContain('clipPath')
+  click('Show Pair')
+  click('Ungroup selection')
+  expect(savedDocument().items.map(item => item.name)).toEqual(['Shape 1', 'Shape 1 copy'])
+  click('Delete selection')
+  expect(savedDocument().items).toEqual([])
+  click('Undo')
+  expect(artwork().querySelectorAll('clipPath')).toHaveLength(2)
+  click('Undo')
+  expect(savedDocument().items[0]).toMatchObject({ kind: 'group', name: 'Pair' })
+})
+
+test('moves selected shapes with pointer capture and keyboard nudges', () => {
+  render(<App />)
+  const svg = artwork() as unknown as SVGSVGElement
+  Object.defineProperty(svg, 'getScreenCTM', { value: () => new DOMMatrix() })
+  const hit = svg.querySelector('[data-hit]')!
+  fireEvent.pointerDown(hit, { pointerId: 6, button: 0, clientX: 200, clientY: 250 })
+  fireEvent.pointerMove(svg, { pointerId: 6, clientX: 221, clientY: 282 })
+  expect(savedDocument().items[0]).toMatchObject({ position: { x: 0, y: 0 } })
+  fireEvent.pointerUp(svg, { pointerId: 6, clientX: 221, clientY: 282 })
+  expect(savedDocument().items[0]).toMatchObject({ position: { x: 21, y: 32 } })
+  fireEvent.keyDown(svg, { key: 'ArrowLeft', shiftKey: true })
+  expect(savedDocument().items[0]).toMatchObject({ position: { x: 11, y: 32 } })
+  click('Undo')
+  expect(savedDocument().items[0]).toMatchObject({ position: { x: 21, y: 32 } })
+  fireEvent.pointerDown(hit, { pointerId: 7, button: 0, clientX: 200, clientY: 250 })
+  fireEvent.pointerMove(svg, { pointerId: 7, clientX: 230, clientY: 281 })
+  fireEvent.pointerCancel(svg, { pointerId: 7 })
+  expect(savedDocument().items[0]).toMatchObject({ position: { x: 21, y: 32 } })
+  fireEvent.pointerDown(svg, { button: 0 })
+  expect(screen.getByText('Select a shape to edit its hatch effects.')).toBeTruthy()
+})
+
+test('applies swatches and commits valid hexadecimal colors for the selected shape', () => {
+  render(<App />)
+  click('Set ink to #005f73')
+  expect(savedProject().ink).toBe('#005f73')
+  click('Set ink to #005f73')
+  const hex = screen.getByRole('textbox', { name: 'Ink hex' }) as HTMLInputElement
+  fireEvent.change(hex, { target: { value: 'FF44AA' } })
+  fireEvent.keyDown(hex, { key: 'Enter' })
+  expect(savedProject().ink).toBe('#ff44aa')
+  fireEvent.change(hex, { target: { value: 'bad' } })
+  fireEvent.blur(hex)
+  expect(hex.value).toBe('#ff44aa')
+  fireEvent.change(hex, { target: { value: '#aa7700' } })
+  fireEvent.keyDown(hex, { key: 'Escape' })
+  expect(hex.value).toBe('#ff44aa')
+  expect(savedProject().ink).toBe('#ff44aa')
+})
+
+test('aligns layers and intersects selected artboard shapes through the arrange controls', async () => {
+  const binary = await Bun.file(new URL('../node_modules/pathkit-wasm/bin/pathkit.wasm', import.meta.url)).arrayBuffer()
+  const geometry = await PathKitInit({ wasmBinary: binary })
+  render(<App getGeometry={async () => geometry} />)
+  click('New project')
+  drawRectangle([20, 30], [160, 180])
+  drawRectangle([75, 80], [245, 210])
+  screen.getByText('Arrange and combine').closest('details')!.open = true
+  const arrange = screen.getByText('Arrange and combine').closest('details')!
+  fireEvent.click([...arrange.querySelectorAll('button')].find(button => button.textContent === 'Artboard')!)
+  click('Align left')
+  await waitFor(() => expect(savedDocument().items[1]).toMatchObject({ position: { x: -75, y: 0 } }))
+  fireEvent.click(button('Shape 1'), { shiftKey: true })
+  click('Intersect')
+  await waitFor(() => expect(savedDocument().items).toHaveLength(1))
+  expect(savedDocument().items[0]).toMatchObject({
+    kind: 'shape', name: 'Intersect', position: { x: 20, y: 80 },
+    hatch: { boundary: { bounds: { width: 140, height: 100 } } },
+  })
+  click('Undo')
+  expect(savedDocument().items).toHaveLength(2)
+})
+
+test('brings selected layers to front or back and distributes the selection', async () => {
+  const binary = await Bun.file(new URL('../node_modules/pathkit-wasm/bin/pathkit.wasm', import.meta.url)).arrayBuffer()
+  const geometry = await PathKitInit({ wasmBinary: binary })
+  render(<App getGeometry={async () => geometry} />)
+  click('New project')
+  drawRectangle([0, 0], [30, 30])
+  drawRectangle([35, 0], [65, 30])
+  drawRectangle([150, 0], [180, 30])
+  const arrange = screen.getByText('Arrange and combine').closest('details')!
+  arrange.open = true
+  click('Send to back')
+  expect(savedDocument().items.map(item => item.name)).toEqual(['Shape 3', 'Shape 1', 'Shape 2'])
+  click('Bring to front')
+  expect(savedDocument().items.map(item => item.name)).toEqual(['Shape 1', 'Shape 2', 'Shape 3'])
+  fireEvent.click(button('Shape 1'), { ctrlKey: true })
+  fireEvent.click(button('Shape 2'), { shiftKey: true })
+  click('Horizontal gaps')
+  await waitFor(() => expect(savedDocument().items[1]).toMatchObject({ position: { x: 40, y: 0 } }))
+  click('Intersect')
+  await waitFor(() => expect(screen.getByText(/produced no area/)).toBeTruthy())
+  expect(savedDocument().items).toHaveLength(3)
+})
+
+test('keeps editing available when the geometry engine is unavailable', async () => {
+  render(<App getGeometry={async () => { throw new Error('Could not load geometry engine') }} />)
+  const arrange = screen.getByText('Arrange and combine').closest('details')!
+  arrange.open = true
+  fireEvent.click([...arrange.querySelectorAll('button')].find(button => button.textContent === 'Artboard')!)
+  click('Align left')
+  await waitFor(() => expect(screen.getByText('Unable to complete the vector operation.')).toBeTruthy())
+  expect(button('Align left').disabled).toBe(false)
+  expect(savedProject()).toEqual(lightProject)
+})
+
+test('toggles the hatch independently of the shape fill and retains the selected hatch settings', () => {
+  render(<App />)
+  click('Dot')
+  fireEvent.click(screen.getByRole('switch', { name: 'Show hatch' }))
+  const exported = exportDocument(savedDocument())
+  expect(artwork().querySelectorAll('use')).toHaveLength(0)
+  expect(exported).not.toContain('<use')
+  expect(exported).toContain(`fill="${lightProject.paper}"`)
+  expect(savedProject()).toMatchObject({ motif: 'Dot', enabled: false })
+  click('Restore sample settings')
+  expect(savedProject().enabled).toBe(false)
+  fireEvent.click(screen.getByRole('switch', { name: 'Show hatch' }))
+  expect(artwork().querySelectorAll('use').length).toBeGreaterThan(0)
+  expect(savedProject().motif).toBe('Dot')
 })

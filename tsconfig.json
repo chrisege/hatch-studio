@@ -16,7 +16,11 @@
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "types": [
+      "vite/client",
+      "bun"
+    ]
   },
   "include": [
     "src",

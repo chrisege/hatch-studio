@@ -1,0 +1,162 @@
+import {
+  artboard, clamp, defaultProject, isHatch, isProjectName, parseProject, round, svgDocument, svgHatch,
+  type Hatch, type Point, type Project, type Shape,
+} from './hatch'
+
+export type Frame = { width: number; height: number }
+type ItemBase = { id: string; name: string; hidden: boolean }
+export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch }
+export type Group = ItemBase & { kind: 'group'; children: Item[] }
+export type Item = ShapeItem | Group
+export type StudioDocument = { version: 2; name?: string; frame: Frame; items: Item[] }
+
+function fromLegacy(project: Project): StudioDocument {
+  const { version: _version, name, ...hatch } = project
+  return {
+    version: 2, name, frame: artboard,
+    items: [{ id: 'sample', kind: 'shape', name: 'Shape 1', position: { x: 0, y: 0 }, hatch, hidden: false }],
+  }
+}
+
+export const sampleDocument = fromLegacy(defaultProject)
+const sampleHatch = (sampleDocument.items[0] as ShapeItem).hatch
+export const emptyDocument: StudioDocument = { version: 2, frame: artboard, items: [] }
+
+export const maxArtboardSize = 4096
+export const aspectRatios = ['1:1', '4:3', '3:2', '16:9', '9:16'] as const
+
+export function artboardDimension(value: number) {
+  return clamp(Math.round(value), 1, maxArtboardSize)
+}
+
+export function withAspectRatio(frame: Frame, ratio: typeof aspectRatios[number]): Frame {
+  const [across, down] = ratio.split(':').map(Number)
+  const width = Math.min(frame.width, Math.floor(maxArtboardSize * across / down))
+  return { width, height: artboardDimension(width * down / across) }
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function validDimension(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= maxArtboardSize
+}
+
+function validPoint(value: unknown): value is Point {
+  return object(value) && typeof value.x === 'number' && Number.isFinite(value.x)
+    && typeof value.y === 'number' && Number.isFinite(value.y)
+}
+
+export function parseDocument(source: string): StudioDocument {
+  const data: unknown = JSON.parse(source)
+  if (object(data) && data.version === 1) return fromLegacy(parseProject(source))
+  const ids = new Set<string>()
+
+  function validItem(value: unknown): value is Item {
+    if (!object(value) || typeof value.id !== 'string' || !value.id || ids.has(value.id)
+      || typeof value.name !== 'string' || !value.name.trim() || typeof value.hidden !== 'boolean') return false
+    ids.add(value.id)
+    return value.kind === 'group' ? Array.isArray(value.children) && value.children.every(validItem)
+      : value.kind === 'shape' && validPoint(value.position) && isHatch(value.hatch)
+  }
+
+  if (!object(data) || data.version !== 2 || !isProjectName(data.name)
+    || !object(data.frame) || !validDimension(data.frame.width) || !validDimension(data.frame.height)
+    || !Array.isArray(data.items) || !data.items.every(validItem)) {
+    throw new Error('Choose a valid Hatch Studio project file.')
+  }
+  return data as StudioDocument
+}
+
+export function siblingsContaining(items: Item[], id: string): Item[] | undefined {
+  if (items.some(item => item.id === id)) return items
+  for (const item of items) {
+    if (item.kind === 'group') {
+      const siblings = siblingsContaining(item.children, id)
+      if (siblings) return siblings
+    }
+  }
+}
+
+export function updateItem(items: Item[], id: string, change: (item: Item) => Item): Item[] {
+  const siblings = siblingsContaining(items, id)
+  return siblings ? replaceStack(items, siblings, stack => stack.map(item => item.id === id ? change(item) : item)) : items
+}
+
+export function replaceStack(items: Item[], stack: Item[], change: (stack: Item[]) => Item[]): Item[] {
+  if (items === stack) return change(stack)
+  const next = items.map(item => {
+    if (item.kind === 'shape') return item
+    const children = replaceStack(item.children, stack, change)
+    return children === item.children ? item : { ...item, children }
+  })
+  return next.some((item, index) => item !== items[index]) ? next : items
+}
+
+export function createShape(id: string, name: string, boundary: Shape): ShapeItem {
+  return { id, name, kind: 'shape', hidden: false, position: { x: 0, y: 0 }, hatch: { ...sampleHatch, boundary } }
+}
+
+export function resetHatch(hatch: Hatch): Hatch {
+  const settings = { ...sampleHatch, boundary: hatch.boundary, motif: hatch.motif, custom: hatch.custom }
+  return hatch.enabled === undefined ? settings : { ...settings, enabled: hatch.enabled }
+}
+
+export function translateItem(item: Item, dx: number, dy: number): Item {
+  if (item.kind === 'group') {
+    return { ...item, children: item.children.map(child => translateItem(child, dx, dy)) }
+  }
+  return { ...item, position: { x: round(item.position.x + dx), y: round(item.position.y + dy) } }
+}
+
+export function duplicateItem(item: Item, nextId: () => string): Item {
+  function copy(source: Item): Item {
+    const id = nextId()
+    return source.kind === 'group' ? { ...source, id, children: source.children.map(copy) } : { ...source, id }
+  }
+  return translateItem({ ...copy(item), name: `${item.name} copy` }, 20, 20)
+}
+
+export function groupItems(stack: Item[], selected: Set<string>, id: string): Item[] {
+  const children = stack.filter(item => selected.has(item.id))
+  if (children.length < 2) return stack
+  const top = children[children.length - 1]
+  const group: Group = { id, name: 'Group', kind: 'group', hidden: false, children }
+  return stack.flatMap(item => item === top ? [group] : selected.has(item.id) ? [] : [item])
+}
+
+export function ungroupItem(stack: Item[], id: string): Item[] {
+  return stack.flatMap(item => item.id === id && item.kind === 'group'
+    ? item.children.map(child => item.hidden ? { ...child, hidden: true } : child)
+    : [item])
+}
+
+export function reorderItems(stack: Item[], selected: Set<string>, direction: -1 | 1): Item[] {
+  const next = [...stack]
+  let changed = false
+  for (let index = direction === 1 ? next.length - 2 : 1; index >= 0 && index < next.length; index -= direction) {
+    if (selected.has(next[index].id) && !selected.has(next[index + direction].id)) {
+      const item = next[index]
+      next[index] = next[index + direction]
+      next[index + direction] = item
+      changed = true
+    }
+  }
+  return changed ? next : stack
+}
+
+export function exportDocument(document: StudioDocument) {
+  let index = 0
+  function renderItems(items: Item[]): string {
+    return items.filter(item => !item.hidden).map(item => {
+      if (item.kind === 'group') return `<g>\n${renderItems(item.children)}\n</g>`
+      const key = index++
+      return `<g transform="translate(${item.position.x} ${item.position.y})">
+  ${svgHatch(item.hatch, `motif-${key}`, `boundary-${key}`)}
+</g>`
+    }).join('\n')
+  }
+
+  return svgDocument(document.frame, renderItems(document.items))
+}
