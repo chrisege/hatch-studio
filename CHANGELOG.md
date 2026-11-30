@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Prepare GitHub Pages publishing
+
+Added a manual GitHub Actions workflow that runs the tests, builds for the Pages URL, and deploys the static site. Documented how to enable Pages and publish an update.
+
 ## Record changes by commit
 
 Rewrote the changelog as short commit summaries and backfilled the history to the initial prototype. Added the format to the contribution guide.

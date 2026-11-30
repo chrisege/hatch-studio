@@ -47,3 +47,11 @@ Select an object in the editor to save its boundary or custom motif to **My shap
 | `bun run test:coverage` | Enforce the Bun coverage thresholds and write `coverage/lcov.info` |
 | `bun run build` | Type-check the app and tests, then build the static site into `dist/` |
 | `bun run preview` | Serve the production build locally after building |
+
+## Publish to GitHub Pages
+
+1. In the GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Open **Actions → Publish to GitHub Pages**, select `main`, and click **Run workflow**.
+3. Open the deployment URL shown in the completed run. For this repository, the default URL is [chrisege.github.io/hatch-studio](https://chrisege.github.io/hatch-studio/).
+
+Run the workflow again to publish an update. It runs the tests and uses the Pages base path when building the site. A private repository needs an eligible GitHub plan, and the published site is public. See [GitHub’s Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
