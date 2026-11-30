@@ -17,6 +17,7 @@ export type Hatch = {
   enabled?: boolean
   motif: Preset
   custom: Shape | null
+  customId?: string
   boundary: Shape
   density: number
   dispersion: number
@@ -196,6 +197,7 @@ export function isHatch(data: unknown, width = 100_000, height = 100_000): data 
   return record(data)
     && (data.enabled === undefined || typeof data.enabled === 'boolean')
     && ([...Object.keys(motifs), 'Custom']).includes(data.motif as string)
+    && (data.customId === undefined || (typeof data.customId === 'string' && data.customId.length > 0))
     && (data.custom === null || isShape(data.custom, artboard.width, artboard.height))
     && (data.motif !== 'Custom' || data.custom !== null)
     && isShape(data.boundary, width, height)

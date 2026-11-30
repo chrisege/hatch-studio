@@ -323,3 +323,10 @@ button:not(:disabled), select, [role="switch"], input[type="color"]:enabled { cu
 .geometry-preview { fill: #9873e82a; stroke: #4e2fb4; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 .stroke-variation { margin-top: 10px; }
+
+.project-motifs { margin-top: 12px; }
+.project-motif-list { display: grid; gap: 4px; max-height: 160px; overflow: auto; margin-block: 7px 3px; padding: 1px; }
+.project-motif-list .custom-motif { justify-content: start; min-width: 0; margin: 0; }
+.project-motif-list .custom-motif span { overflow: hidden; text-overflow: ellipsis; }
+.project-motif-name { margin-top: 7px; }
+.project-motif-name input { min-width: 0; flex: 1; height: 30px; font-size: 13px; }

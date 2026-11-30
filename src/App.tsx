@@ -23,8 +23,8 @@ import { useColorLibrary } from './color-library'
 import ShapeLibrary from './ShapeLibrary'
 import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from './arrange'
 import {
-  createShape, duplicateItem, emptyDocument, exportDocument, groupItems, itemIsVisible, parseDocument,
-  reorderItems, replaceStack, resetHatch, sampleDocument, siblingsContaining, translateItem, ungroupItem, updateItem,
+  createShape, duplicateItem, emptyDocument, exportDocument, groupItems, itemIsVisible, nextMotifName, parseDocument,
+  reorderItems, replaceStack, resetHatch, sameMotifShape, sampleDocument, siblingsContaining, translateItem, ungroupItem, updateItem,
   type Item, type ShapeItem, type StudioDocument,
 } from './document'
 
@@ -165,10 +165,12 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
   const chosen = stack?.filter(item => selectedIds.has(item.id)) ?? []
   const selectedItem = chosen.length === 1 ? chosen[0] : undefined
   const selectedShape = selectedItem?.kind === 'shape' ? selectedItem : undefined
+  const customMotifs = document.customMotifs ?? []
   const editableShape = selectedShape && itemIsVisible(document.items, selectedShape.id) ? selectedShape : undefined
   const selectedHatch = selectedShape?.hatch
   const project = selectedHatch ?? defaultProject
   const activeView = selectedShape ? view : 'Preview'
+  const activeMotif = project.motif === 'Custom' ? customMotifs.find(entry => entry.id === project.customId) : undefined
   const motif = getMotif(project)
   const strokeVariation = project.strokeVariation ?? { mode: 'Constant', amount: 0 }
   const instanceCount = useMemo(() => selectedHatch && selectedHatch.enabled !== false ? generateHatch(selectedHatch).length : 0, [selectedHatch])
@@ -404,9 +406,25 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
     }
   }
 
+  function registerMotif(shape: Shape, libraryName?: string) {
+    if (!selectedShape) return
+    const selectedId = selectedShape.id
+    const id = newId()
+    update(current => {
+      const collection = current.customMotifs ?? []
+      const reused = libraryName && collection.find(entry => sameMotifShape(entry.shape, shape))
+      const entry = reused || { id, name: libraryName || nextMotifName(collection), shape }
+      const items = updateItem(current.items, selectedId, item => item.kind === 'shape'
+        ? { ...item, hatch: { ...item.hatch, motif: 'Custom', custom: entry.shape, customId: entry.id } } : item)
+      return items === current.items ? current : {
+        ...current, items, customMotifs: reused ? collection : [...collection, entry],
+      }
+    })
+  }
+
   function draw(shape: Shape) {
     if (activeView === 'Motif') {
-      patch({ motif: 'Custom', custom: shape })
+      registerMotif(shape)
     } else if (activeView === 'Boundary') {
       patchShape(item => ({ ...item, position: { x: 0, y: 0 }, hatch: { ...item.hatch, boundary: shape } }))
     } else {
@@ -469,7 +487,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
     : tool === 'rectangle' || tool === 'ellipse' ? 'Drag to draw. Hold Shift to constrain.'
     : tool === 'edit' ? 'Drag a point or curve handle. Esc returns to Pointer.'
     : activeView === 'Preview' ? 'Double-click to edit points. Drag handles to resize or rotate.'
-    : `Choose a drawing tool to replace the ${activeView.toLowerCase()}.`
+    : activeView === 'Motif' ? 'Choose a drawing tool to create a new motif.'
+    : 'Choose a drawing tool to replace the boundary.'
 
 
   return (
@@ -518,7 +537,7 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
                   }), false, [id])
                   switchView('Preview')
                 }}
-                onUse={shape => patch({ motif: 'Custom', custom: shape })} />
+                onUse={entry => registerMotif(entry.shape, entry.name)} />
               <TooltipButton variant="ghost" size="icon" title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 /></TooltipButton>
               <TooltipButton variant="ghost" size="icon" title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 /></TooltipButton>
             </div>
@@ -619,8 +638,33 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
                   </Button>
                 ))}
               </div>
-              {project.custom && <Button variant="outline" className="custom-motif" aria-pressed={project.motif === 'Custom'}
-                onClick={() => patch({ motif: 'Custom' })}><MotifIcon shape={project.custom} /> Custom motif</Button>}
+              <div className="project-motifs">
+                <div className="field-line">
+                  <span>Custom motifs</span>
+                  <Button size="xs" variant="outline" onClick={() => { switchView('Motif'); setTool('pen') }}>
+                    <Plus /> Draw motif
+                  </Button>
+                </div>
+                {customMotifs.length > 0 && <div className="project-motif-list">
+                  {customMotifs.map(entry => <Button key={entry.id} variant="outline" className="custom-motif"
+                    aria-pressed={activeMotif?.id === entry.id} title={entry.name}
+                    onClick={() => patch({ motif: 'Custom', custom: entry.shape, customId: entry.id })}>
+                    <MotifIcon shape={entry.shape} /><span>{entry.name}</span>
+                  </Button>)}
+                </div>}
+                {activeMotif && <label className="field-line project-motif-name">
+                  <span>Motif name</span>
+                  <Input key={activeMotif.id + activeMotif.name} aria-label="Motif name" defaultValue={activeMotif.name} maxLength={65}
+                    onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                    onBlur={event => {
+                      const name = event.target.value.trim()
+                      event.target.value = name || activeMotif.name
+                      if (name && name !== activeMotif.name) update(current => ({
+                        ...current, customMotifs: current.customMotifs?.map(entry => entry.id === activeMotif.id ? { ...entry, name } : entry),
+                      }))
+                    }} />
+                </label>}
+              </div>
             </Panel>
 
             <Panel title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"

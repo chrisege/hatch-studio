@@ -113,3 +113,34 @@ describe('layer operations', () => {
     expect(reset).toMatchObject({ boundary, motif: 'Dot', ink: defaultProject.ink })
   })
 })
+
+test('recovers legacy custom motifs across nested shapes without duplicating their artwork', () => {
+  const oldHatch = { ...a.hatch, motif: 'Custom' as const, custom: boundary }
+  const legacy = parseDocument(JSON.stringify({ ...defaultProject, motif: 'Custom', custom: boundary }))
+  expect(legacy.customMotifs).toHaveLength(1)
+  expect(legacy.items[0]).toMatchObject({ hatch: { customId: legacy.customMotifs![0].id, custom: boundary } })
+  const child = { ...a, hatch: oldHatch }
+  const group: Group = { id: 'g', kind: 'group', name: 'Nested', hidden: false, children: [child] }
+  const project = { ...emptyDocument, items: [group, { ...b, hatch: { ...oldHatch, motif: 'Cross' } }] }
+  const migrated = parseDocument(JSON.stringify(project))
+  const [preset] = migrated.customMotifs!
+  expect(preset.name).toBe('Motif 1')
+  expect(migrated.items).toMatchObject([
+    { children: [{ hatch: { customId: preset.id, motif: 'Custom' } }] },
+    { hatch: { customId: preset.id, motif: 'Cross' } },
+  ])
+  expect(parseDocument(JSON.stringify(migrated))).toEqual(migrated)
+})
+
+test('validates the motif collection and resolves a missing reference from the embedded artwork', () => {
+  const present = { id: 'recovered-1', name: 'Motif 1', shape: boundary }
+  const alternate = { ...boundary, path: 'M 0 0 H 30 L 15 20 Z' }
+  const item = { ...a, hatch: { ...a.hatch, custom: alternate, customId: 'missing' } }
+  const doc = { ...emptyDocument, items: [item], customMotifs: [present] }
+  const recovered = parseDocument(JSON.stringify(doc))
+  expect(recovered.customMotifs).toEqual([present, { id: 'recovered-2', name: 'Motif 2', shape: alternate }])
+  expect(recovered.items[0]).toMatchObject({ hatch: { custom: alternate, customId: 'recovered-2' } })
+  for (const invalid of [null, [present, present], [{ ...present, name: ' ' }], [{ ...present, shape: null }]]) {
+    expect(() => parseDocument(JSON.stringify({ ...doc, customMotifs: invalid }))).toThrow()
+  }
+})

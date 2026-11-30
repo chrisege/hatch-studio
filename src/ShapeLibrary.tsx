@@ -26,7 +26,7 @@ export default function ShapeLibrary({ selected, frame, getGeometry, onPlace, on
   frame: Frame
   getGeometry: () => Promise<PathKit>
   onPlace: (entry: LibraryShape, position: { x: number; y: number }) => void
-  onUse: (shape: Shape) => void
+  onUse: (entry: LibraryShape) => void
 }) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState('starter')
@@ -126,7 +126,7 @@ export default function ShapeLibrary({ selected, frame, getGeometry, onPlace, on
           {active && <div className="library-actions">
             <Button size="sm" disabled={busy || !active.shape.filled} onClick={() => void place(active)}><Plus /> Place on artboard</Button>
             <Button size="sm" variant="outline" disabled={!selected || busy} onClick={() => {
-              onUse(active.shape)
+              onUse(active)
               setOpen(false)
             }}><Waves /> Use as motif</Button>
             {tab === 'saved' && <TooltipButton size="icon-sm" variant="ghost" disabled={busy}

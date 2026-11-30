@@ -192,7 +192,7 @@ test('draws custom source and boundary shapes through the editor and reuses the 
   const custom = savedProject().custom!
   expect(custom.path).toBe('M 40 40 C 40 40 105 90 120 100')
   click('Cross')
-  click('Custom motif')
+  click('Motif 1')
   expect(savedProject().custom).toEqual(custom)
 
   switchTo('Boundary')
@@ -850,4 +850,66 @@ test('edits, previews, and exports independent stroke variation for the selected
   click('Undo')
   expect(artwork().querySelector('use')?.getAttribute('stroke-width')).toBeNull()
   expect(savedProject().strokeVariation).toEqual({ mode: 'Linear', amount: 0 })
+})
+
+test('names two drawn motifs and makes them selectable on every shape after reopening the project', async () => {
+  const mounted = render(<App />)
+  click('Draw motif')
+  click('Rectangle')
+  let svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
+  dragPointer(svg, [20, 35], [150, 100])
+  click('Ellipse')
+  svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
+  dragPointer(svg, [40, 20], [180, 180])
+  function renameMotif(name: string) {
+    const input = screen.getByRole('textbox', { name: 'Motif name' })
+    fireEvent.change(input, { target: { value: name } })
+    fireEvent.blur(input)
+  }
+  renameMotif('Oval mark')
+  click('Motif 1')
+  renameMotif('Block mark')
+  const [block, oval] = savedDocument().customMotifs!
+  expect([block.name, oval.name]).toEqual(['Block mark', 'Oval mark'])
+
+  switchTo('Artboard')
+  drawRectangle([100, 120], [250, 200])
+  expect(button('Block mark').getAttribute('aria-pressed')).toBe('false')
+  click('Oval mark')
+  expect(savedDocument().items).toMatchObject([
+    { hatch: { motif: 'Custom', customId: block.id, custom: block.shape } },
+    { hatch: { motif: 'Custom', customId: oval.id, custom: oval.shape } },
+  ])
+  click('Shape 1')
+  click('Oval mark')
+  expect(savedDocument().items[0]).toMatchObject({ hatch: { customId: oval.id } })
+  click('Undo')
+  expect(savedDocument().items[0]).toMatchObject({ hatch: { customId: block.id } })
+
+  const file = JSON.stringify({ ...savedDocument(), name: 'Motif study' })
+  mounted.unmount()
+  render(<App />)
+  openFile('study.hatch.json', file)
+  await waitFor(() => expect(projectName().value).toBe('Motif study'))
+  expect(button('Oval mark').getAttribute('aria-pressed')).toBe('true')
+  click('Block mark')
+  expect(savedDocument().items[1]).toMatchObject({ hatch: { customId: block.id } })
+  expect(exportDocument(savedDocument())).toContain(block.shape.path)
+})
+
+test('reuses a named Shape Library motif when applying it again to a different shape', () => {
+  render(<App />)
+  openLibrary()
+  click('Star')
+  click('Use as motif')
+  const motif = savedDocument().customMotifs![0]
+  expect(motif.name).toBe('Star')
+  drawRectangle([110, 130], [270, 210])
+  openLibrary()
+  click('Star')
+  click('Use as motif')
+  expect(savedDocument().customMotifs).toEqual([motif])
+  expect(savedDocument().items.map(item => (item as ShapeItem).hatch.customId)).toEqual([motif.id, motif.id])
+  click('Restore sample settings')
+  expect(button('Star').getAttribute('aria-pressed')).toBe('true')
 })

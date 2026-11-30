@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added named custom motifs shared by every shape in a project, with migration of existing custom motifs.
 - Added independent stroke weight variation for each hatch repeat.
 - Added double-click point editing, Bézier handles, and resize and rotation handles for placed shapes.
 - Added hover and keyboard-focus tooltips for editor icons.

@@ -1,5 +1,5 @@
 import {
-  artboard, clamp, defaultProject, isHatch, isProjectName, parseProject, round, svgDocument, svgHatch,
+  artboard, clamp, defaultProject, isHatch, isProjectName, isShape, parseProject, round, svgDocument, svgHatch,
   type Hatch, type Point, type Project, type Shape,
 } from './hatch'
 
@@ -8,7 +8,8 @@ type ItemBase = { id: string; name: string; hidden: boolean }
 export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch }
 export type Group = ItemBase & { kind: 'group'; children: Item[] }
 export type Item = ShapeItem | Group
-export type StudioDocument = { version: 2; name?: string; frame: Frame; items: Item[] }
+export type NamedMotif = { id: string; name: string; shape: Shape }
+export type StudioDocument = { version: 2; name?: string; frame: Frame; items: Item[]; customMotifs?: NamedMotif[] }
 
 function fromLegacy(project: Project): StudioDocument {
   const { version: _version, name, ...hatch } = project
@@ -48,9 +49,53 @@ function validPoint(value: unknown): value is Point {
     && typeof value.y === 'number' && Number.isFinite(value.y)
 }
 
+export function nextMotifName(motifs: NamedMotif[]) {
+  const used = new Set(motifs.map(motif => motif.name))
+  let index = 1
+  while (used.has(`Motif ${index}`)) index++
+  return `Motif ${index}`
+}
+
+export function sameMotifShape(a: Shape, b: Shape) {
+  return a.path === b.path && a.filled === b.filled
+    && a.bounds.x === b.bounds.x && a.bounds.y === b.bounds.y
+    && a.bounds.width === b.bounds.width && a.bounds.height === b.bounds.height
+}
+
+function recoverMotifs(document: StudioDocument): StudioDocument {
+  const customMotifs = [...(document.customMotifs ?? [])]
+  const knownIds = new Set(customMotifs.map(motif => motif.id))
+  let sequence = 0
+
+  function recover(items: Item[]): Item[] {
+    const next = items.map(item => {
+      if (item.kind === 'group') {
+        const children = recover(item.children)
+        return children === item.children ? item : { ...item, children }
+      }
+
+      const { custom, customId } = item.hatch
+      if (!custom || (customId && knownIds.has(customId))) return item
+      let motif = customMotifs.find(entry => sameMotifShape(entry.shape, custom))
+      if (!motif) {
+        let id: string
+        do { id = `recovered-${++sequence}` } while (knownIds.has(id))
+        motif = { id, name: nextMotifName(customMotifs), shape: custom }
+        customMotifs.push(motif)
+        knownIds.add(id)
+      }
+      return { ...item, hatch: { ...item.hatch, customId: motif.id } }
+    })
+    return next.some((item, index) => item !== items[index]) ? next : items
+  }
+
+  const items = recover(document.items)
+  return items === document.items ? document : { ...document, items, customMotifs }
+}
+
 export function parseDocument(source: string): StudioDocument {
   const data: unknown = JSON.parse(source)
-  if (object(data) && data.version === 1) return fromLegacy(parseProject(source))
+  if (object(data) && data.version === 1) return recoverMotifs(fromLegacy(parseProject(source)))
   const ids = new Set<string>()
 
   function validItem(value: unknown): value is Item {
@@ -61,12 +106,25 @@ export function parseDocument(source: string): StudioDocument {
       : value.kind === 'shape' && validPoint(value.position) && isHatch(value.hatch)
   }
 
-  if (!object(data) || data.version !== 2 || !isProjectName(data.name)
+  function validMotifs(value: unknown) {
+    if (value === undefined) return true
+    if (!Array.isArray(value)) return false
+    const ids = new Set<string>()
+    return value.every(entry => {
+      if (!object(entry) || typeof entry.id !== 'string' || !entry.id || ids.has(entry.id)
+        || typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 65
+        || !isShape(entry.shape, artboard.width, artboard.height)) return false
+      ids.add(entry.id)
+      return true
+    })
+  }
+
+  if (!object(data) || data.version !== 2 || !isProjectName(data.name) || !validMotifs(data.customMotifs)
     || !object(data.frame) || !validDimension(data.frame.width) || !validDimension(data.frame.height)
     || !Array.isArray(data.items) || !data.items.every(validItem)) {
     throw new Error('Choose a valid Hatch Studio project file.')
   }
-  return data as StudioDocument
+  return recoverMotifs(data as StudioDocument)
 }
 
 export function siblingsContaining(items: Item[], id: string): Item[] | undefined {
@@ -103,7 +161,7 @@ export function createShape(id: string, name: string, boundary: Shape): ShapeIte
 }
 
 export function resetHatch(hatch: Hatch): Hatch {
-  const settings = { ...sampleHatch, boundary: hatch.boundary, motif: hatch.motif, custom: hatch.custom }
+  const settings = { ...sampleHatch, boundary: hatch.boundary, motif: hatch.motif, custom: hatch.custom, ...(hatch.customId && { customId: hatch.customId }) }
   return hatch.enabled === undefined ? settings : { ...settings, enabled: hatch.enabled }
 }
 
