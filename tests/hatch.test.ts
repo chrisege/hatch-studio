@@ -1,0 +1,187 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  defaultProject, exportArtwork, generateHatch, getMotif, modes, motifs, motifTransform, parseProject,
+  type Mode, type Project, type Shape,
+} from '../src/hatch'
+
+const boundary: Shape = {
+  path: 'M 0 0 H 206 V 176 H 0 Z M 20 20 H 40 V 40 H 20 Z',
+  bounds: { x: 0, y: 0, width: 206, height: 176 },
+  filled: true,
+}
+const custom: Shape = {
+  path: 'M 12 8 L 48 8 L 30 26 Z',
+  bounds: { x: 12, y: 8, width: 36, height: 18 },
+  filled: true,
+}
+const grid: Project = {
+  ...defaultProject, boundary, density: 0, dispersion: 0, direction: 0,
+  scale: { mode: 'Constant', base: 100, amount: 0 },
+  rotation: { mode: 'Constant', base: 20, amount: 30 },
+}
+
+function transforms(project: Project) {
+  return generateHatch(project).map(({ id, transform }) => {
+    const match = /^translate\((\S+) (\S+)\) rotate\((\S+)\) scale\((\S+)\)$/.exec(transform)
+    if (!match) throw new Error(`Invalid transform: ${transform}`)
+    const [x, y, rotation, scale] = match.slice(1).map(Number)
+    return { id, x, y, rotation, scale }
+  })
+}
+
+describe('hatch generation', () => {
+  test('covers the boundary with a staggered lattice and unique copy IDs', () => {
+    const copies = transforms(grid)
+    expect(new Set(copies.map(copy => copy.id)).size).toBe(copies.length)
+    expect(copies.find(copy => copy.id === '1,0')).toEqual({ id: '1,0', x: 103, y: 0, rotation: 20, scale: 1 })
+    expect(copies.find(copy => copy.id === '1,1')).toEqual({ id: '1,1', x: 154.5, y: 88.58, rotation: 20, scale: 1 })
+    expect(Math.min(...copies.map(copy => copy.x))).toBeLessThan(0)
+    expect(Math.max(...copies.map(copy => copy.x))).toBeGreaterThan(boundary.bounds.width)
+  })
+
+  test('increases instance count and decreases spacing with density', () => {
+    const sparse = transforms(grid)
+    const dense = transforms({ ...grid, density: 100 })
+    expect(dense.length).toBeGreaterThan(sparse.length)
+    expect(dense.find(copy => copy.id === '1,0')?.x).toBe(12)
+  })
+
+  test('keeps seeded scatter and transforms repeatable after reopening', () => {
+    const project: Project = {
+      ...grid, dispersion: 70, scale: { mode: 'Random', base: 100, amount: 40 },
+      rotation: { ...grid.rotation, mode: 'Random' },
+    }
+    const copies = transforms(project)
+    expect(transforms(parseProject(JSON.stringify(project)))).toEqual(copies)
+    expect(transforms({ ...project, seed: project.seed + 1 })).not.toEqual(copies)
+    for (const copy of copies) {
+      expect(copy.rotation).toBeGreaterThanOrEqual(-10)
+      expect(copy.rotation).toBeLessThanOrEqual(50)
+      expect(copy.scale).toBeGreaterThanOrEqual(0.6)
+      expect(copy.scale).toBeLessThanOrEqual(1.4)
+    }
+    expect(transforms({ ...grid, seed: 0 })).toEqual(transforms(grid))
+    const scattered = copies.find(copy => copy.id === '1,1')!
+    expect(Math.abs(scattered.x - 154.5)).toBeLessThanOrEqual(103 * 0.35)
+    expect(Math.abs(scattered.y - 88.58)).toBeLessThanOrEqual(88.58 * 0.35)
+  })
+
+  const directionalCases: [Mode, number[]][] = [
+    ['Constant', [20, 20, 20, 20]],
+    ['Linear', [-10, 20, 35, 50]],
+    ['Reflect', [50, -10, 20, 50]],
+    ['Symmetric', [50, 50, -10, 50]],
+  ]
+  test.each(directionalCases)('%s applies its own directional profile', (mode, expected) => {
+    const copies = transforms({ ...grid, rotation: { ...grid.rotation, mode } })
+    expect(['0,0', '1,0', '1,1', '2,0'].map(id => copies.find(copy => copy.id === id)?.rotation)).toEqual(expected)
+  })
+
+  test('changing the rotation direction preserves positions and clamps tiny scales', () => {
+    const project: Project = {
+      ...grid,
+      rotation: { ...grid.rotation, mode: 'Linear' },
+      scale: { mode: 'Linear', base: 40, amount: 200 },
+    }
+    const rotated = transforms({ ...project, direction: 180 })
+    const forward = transforms(project)
+    expect(rotated.map(({ x, y }) => [x, y])).toEqual(forward.map(({ x, y }) => [x, y]))
+    expect(forward.find(copy => copy.id === '0,0')).toMatchObject({ rotation: -10, scale: 0.1 })
+    expect(rotated.find(copy => copy.id === '0,0')).toMatchObject({ rotation: 50, scale: 2.4 })
+  })
+
+  test('changing rotation alone leaves scatter and scale intact', () => {
+    const project = { ...defaultProject, boundary }
+    const before = transforms(project)
+    const after = transforms({ ...project, rotation: { mode: 'Random', base: 0, amount: 70 } })
+    expect(after.map(({ id, x, y, scale }) => ({ id, x, y, scale })))
+      .toEqual(before.map(({ id, x, y, scale }) => ({ id, x, y, scale })))
+    expect(after.map(copy => copy.rotation)).not.toEqual(before.map(copy => copy.rotation))
+  })
+})
+
+describe('motifs and SVG export', () => {
+  test('resolves each preset and centers custom artwork in the repeat cell', () => {
+    for (const name of Object.keys(motifs) as (keyof typeof motifs)[]) {
+      expect(getMotif({ ...grid, motif: name })).toBe(motifs[name])
+    }
+    expect(getMotif({ ...grid, motif: 'Custom', custom })).toBe(custom)
+    expect(getMotif({ ...grid, motif: 'Custom' })).toBe(motifs.Ripple)
+    expect(motifTransform(custom)).toBe('scale(1) translate(-30 -17)')
+  })
+
+  test('exports a self-contained, even-odd-clipped SVG using the preview transforms', () => {
+    const project: Project = { ...grid, motif: 'Custom', custom, thickness: 2 }
+    const svg = exportArtwork(project)
+    expect(svg).toStartWith('<svg xmlns="http://www.w3.org/2000/svg"')
+    expect(svg).toContain('viewBox="0 0 900 620" width="900" height="620"')
+    expect(svg).toContain(`<clipPath id="boundary"><path d="${boundary.path}" clip-rule="evenodd"/></clipPath>`)
+    expect(svg).toContain(`<path d="${boundary.path}" fill="${project.paper}" fill-rule="evenodd"/>`)
+    expect(svg).toContain('<g clip-path="url(#boundary)">')
+    expect(svg).toContain(`<path id="motif" d="${custom.path}" transform="scale(1) translate(-30 -17)" fill="${project.ink}" stroke="${project.ink}" stroke-width="2"`)
+    expect([...svg.matchAll(/<use href="#motif" xlink:href="#motif" transform="([^"]+)"\/>/g)].map(match => match[1]))
+      .toEqual(generateHatch(project).map(copy => copy.transform))
+  })
+
+  test('omits the boundary fill independently from an unfilled motif', () => {
+    const svg = exportArtwork({ ...grid, keepFill: false })
+    expect(svg).not.toContain(grid.paper)
+    expect(svg).toContain('fill="none"')
+    expect(svg).toContain('clip-path="url(#boundary)"')
+  })
+})
+
+describe('editable project files', () => {
+  test('reopens older unnamed files and preserves optional names, custom artwork, and extremal settings', () => {
+    expect(parseProject(JSON.stringify(defaultProject))).toEqual(defaultProject)
+    const file: Project = {
+      ...grid, motif: 'Custom', custom, name: 'Étude / 01', density: 100, dispersion: 100,
+      direction: 360, thickness: 0.25, seed: 0xffffffff, keepFill: false, ink: '#AABBCC',
+    }
+    for (const mode of modes) {
+      const project = { ...file, rotation: { ...file.rotation, mode } }
+      expect(parseProject(JSON.stringify(project))).toEqual(project)
+    }
+    expect(parseProject(JSON.stringify({ ...file, motif: 'Dot' })).custom).toEqual(custom)
+  })
+
+  test('rejects corrupted JSON and non-project roots', () => {
+    expect(() => parseProject('{ broken')).toThrow(SyntaxError)
+    for (const root of [null, false, [], {}, 'hatch']) {
+      expect(() => parseProject(JSON.stringify(root))).toThrow('Choose a valid Hatch Studio project file.')
+    }
+  })
+
+  const invalid: [string, object][] = [
+    ['unknown version', { version: 2 }],
+    ['numeric name', { name: 5 }],
+    ['long name', { name: 'x'.repeat(66) }],
+    ['unknown motif', { motif: 'Star' }],
+    ['missing custom motif', { motif: 'Custom', custom: null }],
+    ['malformed custom shape', { custom: [] }],
+    ['missing custom property', { custom: undefined }],
+    ['missing boundary bounds', { boundary: { ...boundary, bounds: null } }],
+    ['markup in a path', { boundary: { ...boundary, path: 'M 0 0" onload="x()' } }],
+    ['oversized path', { boundary: { ...boundary, path: 'M ' + '0 '.repeat(25000) } }],
+    ['invalid fill flag on shape', { boundary: { ...boundary, filled: 'yes' } }],
+    ['invalid drawing bounds', { boundary: { ...boundary, bounds: { ...boundary.bounds, x: -901 } } }],
+    ['zero-width bounds', { boundary: { ...boundary, bounds: { ...boundary.bounds, width: 0 } } }],
+    ['oversized bounds', { boundary: { ...boundary, bounds: { ...boundary.bounds, height: 1241 } } }],
+    ['excess density', { density: 101 }],
+    ['negative dispersion', { dispersion: -1 }],
+    ['out-of-range direction', { direction: 361 }],
+    ['nonfinite thickness', { thickness: Infinity }],
+    ['low thickness', { thickness: 0 }],
+    ['unknown scale mode', { scale: { ...grid.scale, mode: 'Other' } }],
+    ['low scale', { scale: { ...grid.scale, base: 0 } }],
+    ['bad rotation amount', { rotation: { ...grid.rotation, amount: -1 } }],
+    ['fractional seed', { seed: 1.5 }],
+    ['out-of-range seed', { seed: 0x100000000 }],
+    ['nonboolean boundary fill', { keepFill: 1 }],
+    ['shorthand ink', { ink: '#123' }],
+    ['external fill', { paper: 'url(https://example.com)' }],
+  ]
+  test.each(invalid)('rejects %s', (_name, patch) => {
+    expect(() => parseProject(JSON.stringify({ ...grid, ...patch }))).toThrow('Choose a valid Hatch Studio project file.')
+  })
+})
