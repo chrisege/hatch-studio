@@ -4,14 +4,15 @@ Hatch Studio is a client-side React and TypeScript app built with Vite. Use Bun 
 
 ## Source layout
 
-- `src/hatch.ts` owns per-shape hatch settings, the original project format, motif presets, deterministic copy transforms, and SVG hatch markup.
-- `src/document.ts` owns the artboard and layer tree, version 2 project validation and migration, and document SVG export.
-- `src/arrange.ts` owns alignment, distribution, and path operations using Skia PathKit. The browser loads its WebAssembly through `src/pathkit-browser.ts` when needed.
-- `src/App.tsx` owns editor state, history, autosave, file actions, and the inspector. `src/Artwork.tsx` renders the live SVG and handles selection and dragging.
-- `src/shape-library.ts` owns the starter shapes, library storage format, and shape fitting. `src/ShapeLibrary.tsx` owns the library dialog. Library shapes used in artwork are embedded in the project.
-- `src/Drawing.tsx` converts pointer gestures into SVG paths for the motif or boundary.
-- `src/components/ui/` contains the shadcn/ui primitives. App theme tokens and editor styles are in `src/styles.css`.
-- `tests/` covers hatch generation, document migration, vector geometry, drawing gestures, and editor workflows.
+- `src/App.tsx` mounts the editor and its shared providers. `src/editor/` composes the workspace, inspector, and project controls, with hooks for document history, arrangement, shortcuts, and file actions.
+- `src/canvas/` renders the live SVG and handles drawing, selection, and shape editing.
+- `src/hatch/` owns hatch settings, presets, deterministic repeat transforms, SVG hatch markup, and the hatch inspector.
+- `src/document/` owns the artboard and layer tree, project validation and migration, clipboard data, and SVG export.
+- `src/geometry/` owns alignment, distribution, and path operations. The browser loads PathKit WebAssembly on demand.
+- `src/library/` owns the shape and color libraries and their controls. Shapes used in artwork are embedded in the project.
+- `src/components/ui/` contains the generated shadcn/ui primitives. App theme tokens and editor styles are in `src/styles.css`.
+
+Put each app component in its own file. Place unit and integration suites in a `tests/` folder beside the code they cover, such as `src/canvas/tests/`. Shared test setup lives in `src/tests/`.
 
 ## Behavior to preserve
 

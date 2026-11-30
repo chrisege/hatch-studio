@@ -1,0 +1,69 @@
+import { afterEach, beforeEach, expect } from 'bun:test'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { defaultProject, type Project } from '@/hatch/hatch'
+import { parseDocument, type ShapeItem } from '@/document/document'
+import { dragPointer, prepareDrawing } from '@/canvas/tests/drawing-gestures'
+
+const projectKey = 'hatch-studio.project.v1'
+export const documentKey = 'hatch-studio.project.v2'
+export const lightProject = { ...defaultProject, density: 20 }
+
+export function registerEditorTestHooks() {
+  beforeEach(() => {
+    localStorage.setItem(projectKey, JSON.stringify(lightProject))
+  })
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+  })
+}
+
+export function savedDocument() {
+  return parseDocument(localStorage.getItem(documentKey)!)
+}
+
+export function savedProject(): Project {
+  const { items, name } = savedDocument()
+  const hatch = (items[0] as ShapeItem).hatch
+  return name === undefined ? { ...hatch, version: 1 } : { ...hatch, version: 1, name }
+}
+
+export function button(name: string) {
+  return screen.getByRole('button', { name }) as HTMLButtonElement
+}
+
+export function click(name: string) {
+  fireEvent.click(button(name))
+}
+
+export function artwork() {
+  return screen.getByRole('img', { name: 'Live hatch artwork' })
+}
+
+export function slider(name: string) {
+  return screen.getByRole('slider', { name })
+}
+
+export function projectName() {
+  return screen.getByRole('textbox', { name: 'Project name' }) as HTMLInputElement
+}
+
+export function switchTo(name: 'Motif' | 'Boundary' | 'Artboard') {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0, ctrlKey: false })
+  expect(screen.getByRole('tabpanel', { name })).toBeTruthy()
+}
+
+export function fileInput() {
+  return document.querySelector<HTMLInputElement>('input[type="file"]')!
+}
+
+export function openFile(filename: string, data: string) {
+  const file = new File([data], filename, { type: 'application/json' })
+  fireEvent.change(fileInput(), { target: { files: [file] } })
+}
+
+export function drawRectangle(from: [number, number], to: [number, number]) {
+  click('Rectangle')
+  dragPointer(prepareDrawing('Artboard drawing area', screen.getByLabelText), from, to)
+  click('Pointer')
+}

@@ -1,0 +1,85 @@
+import { useMemo } from 'react'
+import { RotateCcw, Shuffle, SlidersHorizontal } from 'lucide-react'
+import TooltipButton from '@/components/TooltipButton'
+import { Switch } from '@/components/ui/switch'
+import type { NamedMotif, ShapeItem } from '@/document/document'
+import ColorPicker from '@/library/ColorPicker'
+import type { useColorLibrary } from '@/library/color-library'
+import { generateHatch, variationLimits, type Hatch } from './hatch'
+import MotifPicker from './MotifPicker'
+import Panel from './Panel'
+import Range, { type RangeGesture } from './Range'
+import VariationControls from './VariationControls'
+
+export default function HatchInspector({ shape, customMotifs, colorLibrary, patch, reset, drawMotif, renameMotif, gesture }: {
+  shape: ShapeItem
+  customMotifs: NamedMotif[]
+  colorLibrary: ReturnType<typeof useColorLibrary>
+  patch: (changes: Partial<Hatch>, fromSlider?: boolean) => void
+  reset: () => void
+  drawMotif: () => void
+  renameMotif: (id: string, name: string) => void
+  gesture: RangeGesture
+}) {
+  const project = shape.hatch
+  const strokeVariation = project.strokeVariation ?? { mode: 'Constant', amount: 0 }
+  const instanceCount = useMemo(() => project.enabled !== false ? generateHatch(project).length : 0, [project])
+
+  function parameter(key: 'density' | 'dispersion' | 'direction' | 'thickness', label: string, options: {
+    min?: number; max?: number; unit?: string; step?: number
+  }) {
+    return <Range label={label} value={project[key]} {...options} {...gesture}
+      onChange={(value, fromSlider) => patch({ [key]: value }, fromSlider)} />
+  }
+
+  return (
+    <div aria-label="Hatch settings">
+      <div className="inspector-heading">
+        <div className="inspector-heading-icon"><SlidersHorizontal size={18} /></div>
+        <div><h1>Hatch effects</h1><p>{instanceCount.toLocaleString()} instances generated</p></div>
+        <TooltipButton variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={reset}><RotateCcw /></TooltipButton>
+      </div>
+
+      <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
+        onCheckedChange={enabled => patch({ enabled })} /></label>
+
+      <MotifPicker project={project} customMotifs={customMotifs} patch={patch} drawMotif={drawMotif} renameMotif={renameMotif} />
+
+      <Panel title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
+        onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
+        {parameter('density', 'Density', { unit: '%' })}
+        {parameter('dispersion', 'Dispersion', { unit: '%' })}
+      </Panel>
+
+      <Panel title="Transform">
+        {(['scale', 'rotation'] as const).map(key => {
+          const label = key === 'scale' ? 'Scale' : 'Rotation'
+          const unit = key === 'scale' ? '%' : '°'
+          const setting = project[key]
+          const { min, max, maxAmount } = variationLimits[key]
+          return (
+            <VariationControls key={key} label={label} setting={setting} maxAmount={maxAmount} unit={unit} gesture={gesture}
+              onChange={(changes, fromSlider) => patch({ [key]: { ...setting, ...changes } }, fromSlider)}>
+              <Range label={`${label} base`} value={setting.base} min={min} max={max} unit={unit} {...gesture}
+                onChange={(base, fromSlider) => patch({ [key]: { ...setting, base } }, fromSlider)} />
+            </VariationControls>
+          )
+        })}
+        {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant' || strokeVariation.mode !== 'Constant') &&
+          parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
+      </Panel>
+
+      <Panel title="Appearance">
+        {parameter('thickness', 'Stroke weight', { ...variationLimits.stroke, step: 0.25, unit: ' px' })}
+        <VariationControls label="Stroke" setting={strokeVariation} maxAmount={variationLimits.stroke.maxAmount}
+          unit="px" step={0.25} className="variation stroke-variation" gesture={gesture}
+          onChange={(changes, fromSlider) => patch({ strokeVariation: { ...strokeVariation, ...changes } }, fromSlider)} />
+        <div className="color-controls">
+          <ColorPicker label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
+          <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!project.keepFill} onChange={paper => patch({ paper })} />
+        </div>
+        <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
+      </Panel>
+    </div>
+  )
+}

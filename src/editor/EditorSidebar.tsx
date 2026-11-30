@@ -1,0 +1,45 @@
+import { Input } from '@/components/ui/input'
+import HatchInspector from '@/hatch/HatchInspector'
+import { resetHatch } from '@/document/document'
+import { useColorLibrary } from '@/library/color-library'
+import ArtboardSettings from './ArtboardSettings'
+import Layers from './Layers'
+import ArrangePanel from './ArrangePanel'
+import type useEditorDocument from './useEditorDocument'
+import type useArrangement from './useArrangement'
+
+export default function EditorSidebar({ editor, arrangement, drawMotif, notify }: {
+  editor: ReturnType<typeof useEditorDocument>
+  arrangement: ReturnType<typeof useArrangement>
+  drawMotif: () => void
+  notify: (message: string) => void
+}) {
+  const colorLibrary = useColorLibrary()
+  const { document, selection, selectedItem, selectedShape, chosen, customMotifs, canRaise, canLower,
+    select, duplicate, remove, group, ungroup, reorder, resizeArtboard, changeItem, patch, patchShape, renameMotif, rangeEvents } = editor
+
+  return (
+    <aside className="inspector" aria-label="Inspector">
+      <ArtboardSettings frame={document.frame} onResize={resizeArtboard} />
+      <Layers items={document.items} selected={selection} onSelect={select}
+        onVisibility={id => changeItem(id, item => ({ ...item, hidden: !item.hidden }))}
+        onDuplicate={duplicate} onDelete={remove} onGroup={group} onUngroup={ungroup} onOrder={reorder}
+        canGroup={chosen.length > 1} canUngroup={selectedItem?.kind === 'group'} canRaise={canRaise} canLower={canLower} />
+      {selectedItem && <label className="layer-name">Layer name
+        <Input key={selectedItem.id + selectedItem.name} aria-label="Layer name" defaultValue={selectedItem.name} maxLength={65}
+          onBlur={event => {
+            const name = event.target.value.trim()
+            if (!name) event.target.value = selectedItem.name
+            else if (name !== selectedItem.name) changeItem(selectedItem.id, item => ({ ...item, name }))
+          }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
+      </label>}
+      <ArrangePanel {...arrangement} />
+      {selectedShape ? <HatchInspector key={selectedShape.id} shape={selectedShape} customMotifs={customMotifs}
+        colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} renameMotif={renameMotif}
+        reset={() => {
+          patchShape(item => ({ ...item, hatch: resetHatch(item.hatch) }))
+          notify('Sample settings restored')
+        }} /> : <p className="inspector-empty">Select a shape to edit its hatch effects.</p>}
+    </aside>
+  )
+}

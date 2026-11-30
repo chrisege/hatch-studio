@@ -1,0 +1,78 @@
+import { expect, test } from 'bun:test'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import App from '@/App'
+import { defaultProject, generateHatch } from '@/hatch/hatch'
+import { exportDocument } from '@/document/document'
+import { artwork, button, click, drawRectangle, projectName, registerEditorTestHooks, savedDocument, savedProject, slider, switchTo } from '@/editor/tests/editor-fixtures'
+
+registerEditorTestHooks()
+
+test('starts with the sample and renders the hatch as one shared motif clipped to the boundary', () => {
+  localStorage.clear()
+  render(<App />)
+  expect(projectName().value).toBe('Violet Current')
+  expect(screen.getByText('Saved locally')).toBeTruthy()
+  expect(savedProject()).toEqual(defaultProject)
+  expect(artwork().getAttribute('viewBox')).toBe('0 0 900 620')
+  expect(artwork().querySelector('clipPath path')?.getAttribute('clip-rule')).toBe('evenodd')
+  expect(artwork().querySelector('clipPath path')?.getAttribute('d')).toBe(defaultProject.boundary.path)
+  expect(artwork().querySelectorAll('use')).toHaveLength(generateHatch(defaultProject).length)
+  expect(artwork().querySelector('use')?.getAttribute('transform')).toBe(generateHatch(defaultProject)[0].transform)
+  expect(button('Undo').disabled).toBe(true)
+  expect(button('Redo').disabled).toBe(true)
+})
+
+test('zooms within bounds and resets the fit when switching artboards', () => {
+  render(<App />)
+  for (let n = 0; n < 4; n++) click('Zoom in')
+  expect(button('Zoom in').disabled).toBe(true)
+  expect(screen.getByText('200%')).toBeTruthy()
+  click('Fit artboard')
+  expect(screen.getByText('100%')).toBeTruthy()
+  click('Zoom out')
+  click('Zoom out')
+  expect(button('Zoom out').disabled).toBe(true)
+  expect(screen.getByText('50%')).toBeTruthy()
+  switchTo('Motif')
+  expect(screen.getByText('100%')).toBeTruthy()
+  expect(button('Pointer').getAttribute('aria-pressed')).toBe('true')
+})
+
+test('starts a blank project, sizes the artboard, and gives each new shape independent hatching', () => {
+  render(<App />)
+  click('New project')
+  expect(savedDocument().items).toEqual([])
+  const settings = screen.getByText('Artboard', { selector: 'summary span' }).closest('details')!
+  settings.open = true
+  fireEvent.change(screen.getByLabelText('Width'), { target: { value: '800' } })
+  fireEvent.change(screen.getByLabelText('Height'), { target: { value: '500' } })
+  fireEvent.submit(settings.querySelector('form')!)
+  expect(artwork().getAttribute('viewBox')).toBe('0 0 800 500')
+  click('16:9')
+  expect(savedDocument().frame).toEqual({ width: 800, height: 450 })
+  drawRectangle([20, 30], [160, 180])
+  click('Dot')
+  drawRectangle([75, 80], [245, 210])
+  click('Dash')
+  fireEvent.keyDown(slider('Density'), { key: 'Home' })
+
+  const scene = savedDocument()
+  expect(scene.items).toHaveLength(2)
+  expect(scene.items[0]).toMatchObject({ name: 'Shape 1', hatch: { motif: 'Dot', density: 83 } })
+  expect(scene.items[1]).toMatchObject({ name: 'Shape 2', hatch: { motif: 'Dash', density: 0 } })
+  expect(artwork().querySelectorAll('clipPath')).toHaveLength(2)
+  expect(new Set([...artwork().querySelectorAll('[id]')].map(node => node.id)).size).toBe(4)
+  const saved = exportDocument(scene)
+  expect(saved).toContain('viewBox="0 0 800 450"')
+  expect(saved).toContain('url(#boundary-0)')
+  expect(saved).toContain('url(#boundary-1)')
+})
+
+test('shows the drawing tool tooltip on keyboard focus', async () => {
+  render(<App />)
+  const pen = button('Pen')
+  fireEvent.focus(pen)
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Pen (P)')
+  fireEvent.blur(pen)
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+})

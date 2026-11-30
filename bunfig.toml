@@ -1,6 +1,6 @@
 [test]
-preload = ["./tests/setup.ts"]
+preload = ["./src/tests/setup.ts"]
 coverageSkipTestFiles = true
 coverageReporter = ["text", "lcov"]
 coverageThreshold = { lines = 0.9, functions = 0.9 }
-coveragePathIgnorePatterns = ["tests/**", "src/components/ui/**"]
+coveragePathIgnorePatterns = ["**/tests/**", "src/components/ui/**"]

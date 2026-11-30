@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Split the editor into feature modules with one app component per file and tests beside the code they cover.
 - Added standard copy and paste shortcuts for shapes and groups, including their hatch settings and custom motifs.
 - Added independent 0–255 seeds for random scale, rotation, and stroke variation.
 - Added named custom motifs shared by every shape in a project, with migration of existing custom motifs.
