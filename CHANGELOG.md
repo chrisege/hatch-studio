@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an Ink and Fill color wheel with saturation, lightness, and selectable color harmony palettes.
 - Split the editor into feature modules with one app component per file and tests beside the code they cover.
 - Added standard copy and paste shortcuts for shapes and groups, including their hatch settings and custom motifs.
 - Added independent 0–255 seeds for random scale, rotation, and stroke variation.

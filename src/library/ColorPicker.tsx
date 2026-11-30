@@ -4,6 +4,7 @@ import { Popover } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import TooltipButton from '@/components/TooltipButton'
 import { Input } from '@/components/ui/input'
+import HarmonyColorPicker from './HarmonyColorPicker'
 import { colorNameLimit, normalizeHex, type useColorLibrary } from './color-library'
 
 const palette = ['#231e30', '#593ac5', '#7858da', '#e2dafa', '#005f73', '#23885f', '#d3534b', '#fffefa']
@@ -29,10 +30,10 @@ export default function ColorPicker({ label, value, disabled, onChange, library 
   return (
     <div className="color-picker" role="group" aria-label={`${label} color`}>
       <div className="color-picker-main">
-        <label>{label} <input type="color" value={value} disabled={disabled} onChange={event => {
+        <HarmonyColorPicker label={label} value={currentHex} disabled={disabled} onChange={color => {
           setDraft(null)
-          onChange(event.target.value)
-        }} /></label>
+          onChange(color)
+        }} />
         <Input aria-label={`${label} hex`} value={draft ?? value} maxLength={7} disabled={disabled}
           onChange={event => setDraft(event.target.value)} onBlur={commit}
           onKeyDown={event => {

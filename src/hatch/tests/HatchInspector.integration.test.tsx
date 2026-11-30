@@ -79,8 +79,11 @@ test('changes ink, fill, stroke, dispersion, and seed, then restores settings wi
   render(<App />)
   click('Dot')
   const motif = () => artwork().querySelector('defs path[id$="-motif"]')!
-  fireEvent.input(screen.getByLabelText('Ink'), { target: { value: '#102030' } })
-  fireEvent.input(screen.getByLabelText('Fill'), { target: { value: '#abcdef' } })
+  for (const [name, value] of [['Ink hex', '#102030'], ['Fill hex', '#abcdef']]) {
+    const field = screen.getByRole('textbox', { name })
+    fireEvent.change(field, { target: { value } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+  }
   fireEvent.keyDown(slider('Stroke weight'), { key: 'ArrowRight' })
   fireEvent.keyDown(slider('Dispersion'), { key: 'ArrowRight' })
   const seed = spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
@@ -96,7 +99,7 @@ test('changes ink, fill, stroke, dispersion, and seed, then restores settings wi
   fireEvent.click(screen.getByRole('switch', { name: 'Show boundary fill' }))
   expect(savedProject().keepFill).toBe(false)
   expect(artwork().querySelector('path[fill="#abcdef"]')).toBeNull()
-  expect((screen.getByLabelText('Fill') as HTMLInputElement).disabled).toBe(true)
+  expect(button('Choose fill color').disabled).toBe(true)
   click('Restore sample settings')
   expect(document.querySelector('[role="status"]')?.textContent).toBe('Sample settings restored')
   expect(savedProject()).toEqual({ ...defaultProject, motif: 'Dot' })
