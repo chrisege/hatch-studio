@@ -2,13 +2,15 @@ import { useEffect, type RefObject } from 'react'
 import type { Tool } from '@/canvas/Drawing'
 import { artworkMimeType, copyArtwork, pasteArtwork, readArtwork } from '@/document/clipboard'
 import type useEditorDocument from './useEditorDocument'
+import type useMotifEditor from './useMotifEditor'
 import { tools, type EditorView } from './tools'
 
 const newId = () => crypto.randomUUID()
 
 export default function useEditorInput(
   { document, selection, stack, chosen, undo, redo, move, remove, update }: ReturnType<typeof useEditorDocument>,
-  { activeView, tool, chooseTool, switchView, drawingKeys }: {
+  { activeView, tool, chooseTool, switchView, drawingKeys, motif }: {
+    motif: ReturnType<typeof useMotifEditor>
     activeView: EditorView
     tool: Tool
     chooseTool: (tool: Tool) => void
@@ -28,8 +30,9 @@ export default function useEditorInput(
         return
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (element?.closest?.('input, textarea, button, select, [contenteditable], [role="slider"], [role="option"]')) return
-      if (tool !== 'edit' && (activeView !== 'Preview' || tool !== 'select') && drawingKeys.current?.(event.key)) {
+      if (element?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="slider"], [role="option"]')) return
+      if (element?.closest?.('button') && key !== 'escape') return
+      if (tool !== 'edit' && tool !== 'select' && drawingKeys.current?.(event.key)) {
         event.preventDefault()
         return
       }
@@ -37,16 +40,18 @@ export default function useEditorInput(
         chooseTool('select')
         return
       }
-      if (tool !== 'edit' && selection.length && (key === 'backspace' || key === 'delete')) {
+      if (activeView === 'Preview' && tool !== 'edit' && selection.length && (key === 'backspace' || key === 'delete')) {
         event.preventDefault()
         remove()
         return
       }
       const direction = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key]
-      if (activeView === 'Preview' && tool === 'select' && selection.length && direction) {
+      if (tool === 'select' && direction && (activeView === 'Motif' ? motif.selected : selection.length > 0)) {
         event.preventDefault()
         const step = event.shiftKey ? 10 : 1
-        move(selection, direction[0] * step, direction[1] * step)
+        const [x, y] = direction
+        if (activeView === 'Motif') void motif.move(x * step, y * step)
+        else move(selection, x * step, y * step)
         return
       }
       const item = tools.find(item => item.shortcut.toLowerCase() === key)
@@ -61,6 +66,8 @@ export default function useEditorInput(
       const target = event.target as Element | null
       return event.defaultPrevented || target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')
     }
+
+    if (activeView === 'Motif') return
 
     function copy(event: ClipboardEvent) {
       if (nativeClipboard(event) || !chosen.length || !event.clipboardData || window.getSelection()?.toString()) return

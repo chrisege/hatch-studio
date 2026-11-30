@@ -3,12 +3,14 @@ import type { PathKit } from 'pathkit-wasm'
 import type { Tool } from '@/canvas/Drawing'
 import type { Shape } from '@/hatch/hatch'
 import EditorSidebar from './EditorSidebar'
+import MotifInspector from './MotifInspector'
 import ProjectHeader from './ProjectHeader'
 import Workspace from './Workspace'
 import useArrangement from './useArrangement'
 import useEditorDocument from './useEditorDocument'
 import useEditorInput from './useEditorInput'
 import useProjectFiles from './useProjectFiles'
+import useMotifEditor from './useMotifEditor'
 import type { EditorView } from './tools'
 
 async function loadGeometry() {
@@ -25,9 +27,10 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
   const [notice, setNotice] = useState('')
   const drawingKeys = useRef<((key: string) => boolean) | null>(null)
   const activeView = editor.selectedShape ? view : 'Preview'
+  const motif = useMotifEditor(editor, getGeometry, setNotice)
   const files = useProjectFiles(editor.document, editor.replace, editor.update, () => switchView('Preview'), setNotice)
   const arrangement = useArrangement(editor, getGeometry, setNotice)
-  useEditorInput(editor, { activeView, tool, chooseTool, switchView, drawingKeys })
+  useEditorInput(editor, { activeView, tool, chooseTool, switchView, drawingKeys, motif })
 
   useEffect(() => {
     if (!notice) return
@@ -36,21 +39,21 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
   }, [notice])
 
   function switchView(next: EditorView) {
+    motif.select(true)
+    motif.setDraft(null)
     setView(next)
     setTool('select')
     setZoom(100)
   }
 
   function chooseTool(next: Tool) {
-    if (next === 'edit') {
-      if (!editor.editableShape) return
-      setView('Preview')
-    }
+    if (next === 'edit' && !(activeView === 'Motif' ? motif.selected : editor.editableShape)) return
     setTool(next)
   }
 
   function editShape(id: string) {
-    editor.select(id, false)
+    if (activeView === 'Motif') motif.select(true)
+    else editor.select(id, false)
     setTool('edit')
   }
 
@@ -59,15 +62,23 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
     else editor.addShape(shape)
   }
 
+  function drawMotif() {
+    switchView('Motif')
+    setTool('pen')
+  }
+
   return (
     <div className="studio">
       <ProjectHeader {...files} />
       <main className="editor">
-        <Workspace editor={editor} activeView={activeView} tool={tool} zoom={zoom} setZoom={setZoom}
+        <Workspace editor={editor} motif={motif} activeView={activeView} tool={tool} zoom={zoom} setZoom={setZoom}
           switchView={switchView} chooseTool={chooseTool} editShape={editShape} draw={draw}
           drawingKeys={drawingKeys} getGeometry={getGeometry} setNotice={setNotice} />
-        <EditorSidebar editor={editor} arrangement={arrangement} notify={setNotice}
-          drawMotif={() => { switchView('Motif'); setTool('pen') }} />
+        {activeView === 'Motif' && editor.selectedShape ?
+          <MotifInspector layer={editor.selectedShape} editor={editor} drawMotif={drawMotif}
+            centerMotif={motif.center} onPick={() => { motif.select(true); setTool('select') }} /> :
+          <EditorSidebar editor={editor} arrangement={arrangement} notify={setNotice}
+            drawMotif={drawMotif} editMotif={() => switchView('Motif')} />}
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}
     </div>

@@ -89,6 +89,7 @@ test('fits starter shapes to a small artboard and keeps open drawings available 
   expect(screen.getByText('Open paths can be used as motifs.')).toBeTruthy()
   click('Use as motif')
   expect(savedProject().custom?.filled).toBe(false)
+  switchTo('Artboard')
   const sizing = screen.getByText('Artboard', { selector: 'summary span' }).closest('details')!
   sizing.open = true
   fireEvent.change(screen.getByLabelText('Width'), { target: { value: '70' } })

@@ -1,21 +1,26 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import type { Point } from '@/hatch/hatch'
+import type { Point, Shape } from '@/hatch/hatch'
 import { HatchGraphic } from './HatchGraphic'
 import type { Frame, Item } from '@/document/document'
 
 
 type Gesture = { pointer: number; start: Point; ids: string[] }
 
-export default function Artwork({ frame, items, selection, interactive, movable, onSelect, onMove, onEdit }: {
-  frame: Frame
-  items: Item[]
+type MotifArtwork = { id: string; shape: Shape; ink: string }
+
+type CanvasInteraction = {
   selection: string[]
-  interactive: boolean
   movable: boolean
   onSelect: (id: string | null, extend: boolean) => void
   onMove: (ids: string[], dx: number, dy: number) => void
   onEdit: (id: string) => void
-}) {
+}
+
+export default function Artwork({ frame, items, motif, interaction }: {
+  frame: Frame
+  interaction?: CanvasInteraction
+} & ({ items: Item[]; motif?: never } | { items?: never; motif: MotifArtwork })) {
+  const selection = interaction?.selection ?? []
   const gesture = useRef<Gesture | null>(null)
   const [offset, setOffset] = useState<Point | null>(null)
 
@@ -24,14 +29,14 @@ export default function Artwork({ frame, items, selection, interactive, movable,
   }
 
   function start(event: PointerEvent<SVGSVGElement>) {
-    if (!interactive || event.button !== 0 || gesture.current) return
+    if (!interaction || event.button !== 0 || gesture.current) return
     const hit = (event.target as Element).closest('[data-hit]')
     const id = hit?.getAttribute('data-hit') ?? null
     const extend = event.shiftKey || event.metaKey || event.ctrlKey
     event.preventDefault()
     event.currentTarget.focus({ preventScroll: true })
-    if (!id || extend || !selection.includes(id)) onSelect(id, extend)
-    if (id && !extend && movable) {
+    if (!id || extend || !selection.includes(id)) interaction.onSelect(id, extend)
+    if (id && !extend && interaction.movable) {
       gesture.current = { pointer: event.pointerId, start: point(event), ids: selection.includes(id) ? selection : [id] }
       hit?.setPointerCapture(event.pointerId)
     }
@@ -53,7 +58,7 @@ export default function Artwork({ frame, items, selection, interactive, movable,
       const current = point(event)
       const dx = current.x - active.start.x
       const dy = current.y - active.start.y
-      if (Math.hypot(dx, dy) >= 0.5) onMove(active.ids, dx, dy)
+      if (Math.hypot(dx, dy) >= 0.5) interaction?.onMove(active.ids, dx, dy)
     }
   }
 
@@ -71,9 +76,9 @@ export default function Artwork({ frame, items, selection, interactive, movable,
         <g key={item.id} transform={shift}>
           <g transform={`translate(${item.position.x} ${item.position.y})`}>
             <g pointerEvents="none"><HatchGraphic hatch={item.hatch} /></g>
-            {interactive && <path className="shape-hit" d={item.hatch.boundary.path} fill="transparent" fillRule="evenodd"
+            {interaction && <path className="shape-hit" d={item.hatch.boundary.path} fill="transparent" fillRule="evenodd"
               data-hit={selected ?? chain[0]} data-shape-id={item.id} />}
-            {selected && interactive && <path className="shape-selection" d={item.hatch.boundary.path}
+            {selected && interaction && <path className="shape-selection" d={item.hatch.boundary.path}
               vectorEffect="non-scaling-stroke" fill="none" pointerEvents="none" />}
           </g>
         </g>
@@ -81,14 +86,22 @@ export default function Artwork({ frame, items, selection, interactive, movable,
     })
   }
 
+  const motifOffset = motif && offset && gesture.current?.ids.includes(motif.id) ? offset : null
+
   return (
-    <svg className="artwork" viewBox={`0 0 ${frame.width} ${frame.height}`} role="img" aria-label="Live hatch artwork"
-      tabIndex={-1} onDoubleClick={event => {
+    <svg className="artwork" viewBox={`0 0 ${frame.width} ${frame.height}`} role="img" aria-label={motif ? "Motif artwork" : "Live hatch artwork"}
+      tabIndex={interaction ? -1 : undefined} onDoubleClick={event => {
         const id = (event.target as Element).closest('[data-shape-id]')?.getAttribute('data-shape-id')
-        if (interactive && id) onEdit(id)
+        if (id) interaction?.onEdit(id)
       }} onPointerDown={start} onPointerMove={move} onPointerUp={event => finish(event)}
       onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
-      {renderItems(items)}
+      {motif ? <g transform={motifOffset ? `translate(${motifOffset.x} ${motifOffset.y})` : undefined}>
+        <path d={motif.shape.path} fill={motif.shape.filled ? motif.ink : 'none'} stroke={motif.ink}
+          strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd" pointerEvents="none" />
+        {interaction && <path className="shape-hit" d={motif.shape.path} fill="transparent" fillRule="evenodd"
+          stroke="transparent" strokeWidth={12} pointerEvents={motif.shape.filled ? 'painted' : 'stroke'}
+          data-hit={motif.id} data-shape-id={motif.id} />}
+      </g> : renderItems(items)}
     </svg>
   )
 }

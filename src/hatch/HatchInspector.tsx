@@ -11,13 +11,14 @@ import Panel from './Panel'
 import Range, { type RangeGesture } from './Range'
 import VariationControls from './VariationControls'
 
-export default function HatchInspector({ shape, customMotifs, colorLibrary, patch, reset, drawMotif, renameMotif, gesture }: {
+export default function HatchInspector({ shape, customMotifs, colorLibrary, patch, reset, drawMotif, editMotif, renameMotif, gesture }: {
   shape: ShapeItem
   customMotifs: NamedMotif[]
   colorLibrary: ReturnType<typeof useColorLibrary>
   patch: (changes: Partial<Hatch>, fromSlider?: boolean) => void
   reset: () => void
   drawMotif: () => void
+  editMotif: () => void
   renameMotif: (id: string, name: string) => void
   gesture: RangeGesture
 }) {
@@ -43,7 +44,7 @@ export default function HatchInspector({ shape, customMotifs, colorLibrary, patc
       <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
         onCheckedChange={enabled => patch({ enabled })} /></label>
 
-      <MotifPicker project={project} customMotifs={customMotifs} patch={patch} drawMotif={drawMotif} renameMotif={renameMotif} />
+      <MotifPicker project={project} customMotifs={customMotifs} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif} />
 
       <Panel title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
         onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>

@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { PenTool, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { NamedMotif } from '@/document/document'
@@ -6,16 +6,19 @@ import { motifs, type Hatch } from './hatch'
 import MotifIcon from './MotifIcon'
 import Panel from './Panel'
 
-export default function MotifPicker({ project, customMotifs, patch, drawMotif, renameMotif }: {
+export default function MotifPicker({ project, customMotifs, patch, drawMotif, editMotif, renameMotif }: {
   project: Hatch
   customMotifs: NamedMotif[]
   patch: (changes: Partial<Hatch>) => void
   drawMotif: () => void
+  editMotif?: () => void
   renameMotif: (id: string, name: string) => void
 }) {
   const activeMotif = project.motif === 'Custom' ? customMotifs.find(entry => entry.id === project.customId) : undefined
   return (
-    <Panel title="Source motif">
+    <Panel title="Source motif" action={editMotif && <Button size="xs" variant="outline" onClick={editMotif}>
+      <PenTool /> Edit motif
+    </Button>}>
       <div className="motif-options">
         {Object.entries(motifs).map(([label, shape]) => (
           <Button key={label} variant="outline" className="motif-option" aria-pressed={project.motif === label}

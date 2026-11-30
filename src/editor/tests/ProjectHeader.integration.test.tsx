@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Project } from '@/hatch/hatch'
 
 import App from '@/App'
+import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
 import { defaultProject } from '@/hatch/hatch'
 import { exportDocument, parseDocument } from '@/document/document'
 import { artwork, button, click, documentKey, fileInput, lightProject, openFile, projectName, registerEditorTestHooks, savedDocument, savedProject, switchTo } from '@/editor/tests/editor-fixtures'
@@ -41,7 +42,7 @@ test('keeps the editor usable when browser storage is blocked', () => {
 })
 
 test('opens named and older files, resets history on open, and rejects corrupt project files', async () => {
-  render(<App />)
+  render(<App getGeometry={loadTestGeometry} />)
   const open = spyOn(fileInput(), 'click')
   click('Open project')
   expect(open).toHaveBeenCalledTimes(1)

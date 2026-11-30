@@ -8,10 +8,11 @@ import ArrangePanel from './ArrangePanel'
 import type useEditorDocument from './useEditorDocument'
 import type useArrangement from './useArrangement'
 
-export default function EditorSidebar({ editor, arrangement, drawMotif, notify }: {
+export default function EditorSidebar({ editor, arrangement, drawMotif, editMotif, notify }: {
   editor: ReturnType<typeof useEditorDocument>
   arrangement: ReturnType<typeof useArrangement>
   drawMotif: () => void
+  editMotif: () => void
   notify: (message: string) => void
 }) {
   const colorLibrary = useColorLibrary()
@@ -35,7 +36,7 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, notify }
       </label>}
       <ArrangePanel {...arrangement} />
       {selectedShape ? <HatchInspector key={selectedShape.id} shape={selectedShape} customMotifs={customMotifs}
-        colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} renameMotif={renameMotif}
+        colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif}
         reset={() => {
           patchShape(item => ({ ...item, hatch: resetHatch(item.hatch) }))
           notify('Sample settings restored')

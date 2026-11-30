@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { PathKit } from 'pathkit-wasm'
-import type { Frame, ShapeItem } from '@/document/document'
+import type { Frame } from '@/document/document'
 import type { Point, Shape } from '@/hatch/hatch'
 import {
   cornerPosition, moveNode, readNodes, resizeMatrix, rotationMatrix, shapeFromNodes, writeNodes,
@@ -8,7 +8,7 @@ import {
 } from './edit-shape'
 
 type Handle = { kind: 'node'; target: NodeTarget } | { kind: 'resize'; corner: Corner } | { kind: 'rotate' }
-type Gesture = { pointer: number; start: Point; handle: Handle }
+type Gesture = { pointer: number; start: Point; handle: Handle; source: Shape }
 type Preview = { nodes: EditablePath; matrix?: never } | { matrix: Matrix; nodes?: never }
 
 const corners = ['nw', 'ne', 'se', 'sw'] as const
@@ -16,13 +16,15 @@ const cornerNames = { nw: 'top left', ne: 'top right', se: 'bottom right', sw: '
 const arrows: Record<string, Point> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
   ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
 
-export default function ShapeEditor({ item, frame, editing, getGeometry, onCommit, onError }: {
-  item: ShapeItem
+export default function ShapeEditor({ shape, position, frame, editing, getGeometry, onCommit, onError, onPreview }: {
+  shape: Shape
+  position: Point
   frame: Frame
   editing: boolean
   getGeometry: () => Promise<PathKit>
-  onCommit: (previous: ShapeItem, next: Shape) => void
+  onCommit: (next: Shape) => void
   onError: (message: string) => void
+  onPreview?: (draft: { source: Shape; shape: Shape } | null) => void
 }) {
   const svg = useRef<SVGSVGElement>(null)
   const pending = useRef(false)
@@ -31,8 +33,8 @@ export default function ShapeEditor({ item, frame, editing, getGeometry, onCommi
   const [loaded, setLoaded] = useState<{ shape: Shape; nodes: EditablePath; kit: PathKit } | null>(null)
   const [activeNode, setActiveNode] = useState<NodeTarget | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
-  const shape = item.hatch.boundary
   const bounds = shape.bounds
+  const loadForPreview = Boolean(onPreview)
   const data = loaded?.shape === shape ? loaded : null
   const handleSize = Math.min(frame.width, frame.height) / 130
   const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
@@ -44,19 +46,21 @@ export default function ShapeEditor({ item, frame, editing, getGeometry, onCommi
   }, [])
 
   useEffect(() => {
-    if (!editing) return
+    if (!editing && !loadForPreview) return
     let cancelled = false
     void getGeometry().then(kit => {
       if (!cancelled) setLoaded({ shape, nodes: readNodes(shape, kit), kit })
     }).catch(() => {
-      if (!cancelled) onError('This shape could not be opened for point editing.')
+      if (!cancelled && editing) onError('This shape could not be opened for point editing.')
     })
     return () => { cancelled = true }
-  }, [editing, shape, getGeometry, onError])
+  }, [editing, loadForPreview, shape, getGeometry, onError])
+
+  useEffect(() => () => onPreview?.(null), [onPreview])
 
   function local(event: PointerEvent<SVGElement>): Point {
     const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.current!.getScreenCTM()?.inverse())
-    return { x: p.x - item.position.x, y: p.y - item.position.y }
+    return { x: p.x - position.x, y: p.y - position.y }
   }
 
   function start(event: PointerEvent<SVGElement>, handle: Handle) {
@@ -65,7 +69,7 @@ export default function ShapeEditor({ item, frame, editing, getGeometry, onCommi
     event.stopPropagation()
     event.currentTarget.focus({ preventScroll: true })
     if (handle.kind === 'node') setActiveNode(handle.target)
-    gesture.current = { pointer: event.pointerId, start: local(event), handle }
+    gesture.current = { pointer: event.pointerId, start: local(event), handle, source: shape }
     svg.current!.setPointerCapture(event.pointerId)
   }
 
@@ -76,30 +80,43 @@ export default function ShapeEditor({ item, frame, editing, getGeometry, onCommi
     return { matrix: rotationMatrix(bounds, start, end, shift) }
   }
 
+  function shapeFor(next: Preview, kit: PathKit) {
+    return shapeFromNodes(shape, next.nodes ?? data?.nodes ?? readNodes(shape, kit), kit, next.matrix)
+  }
+
   async function apply(next: Preview) {
     if (pending.current) return
     if (next.matrix?.every((value, index) => Math.abs(value - (index === 0 || index === 3 ? 1 : 0)) < 0.000001)) {
       setPreview(null)
+      onPreview?.(null)
       return
     }
     pending.current = true
     try {
       const kit = data?.kit ?? await getGeometry()
       if (!mounted.current) return
-      const updated = shapeFromNodes(shape, next.nodes ?? data?.nodes ?? readNodes(shape, kit), kit, next.matrix)
+      const updated = shapeFor(next, kit)
       if (editing) setLoaded({ shape: updated, nodes: readNodes(updated, kit), kit })
-      onCommit(item, updated)
+      onCommit(updated)
     } catch (error) {
       if (mounted.current) onError(error instanceof Error ? error.message : 'This shape edit could not be applied.')
     } finally {
       pending.current = false
-      if (mounted.current) setPreview(null)
+      if (mounted.current) {
+        setPreview(null)
+        onPreview?.(null)
+      }
     }
   }
 
   function move(event: PointerEvent<SVGSVGElement>) {
     const active = gesture.current
-    if (active?.pointer === event.pointerId) setPreview(draft(active.handle, active.start, local(event), event.shiftKey))
+    if (active?.pointer !== event.pointerId || active.source !== shape) return
+    const next = draft(active.handle, active.start, local(event), event.shiftKey)
+    setPreview(next)
+    if (onPreview && data) {
+      try { onPreview({ source: shape, shape: shapeFor(next, data.kit) }) } catch { onPreview(null) }
+    }
   }
 
   function finish(event: PointerEvent<SVGSVGElement>, cancel = false) {
@@ -107,8 +124,9 @@ export default function ShapeEditor({ item, frame, editing, getGeometry, onCommi
     if (active?.pointer !== event.pointerId) return
     gesture.current = null
     const end = local(event)
-    if (cancel || Math.hypot(end.x - active.start.x, end.y - active.start.y) < 0.1) {
+    if (cancel || active.source !== shape || Math.hypot(end.x - active.start.x, end.y - active.start.y) < 0.1) {
       setPreview(null)
+      onPreview?.(null)
       return
     }
     void apply(draft(active.handle, active.start, end, event.shiftKey))
@@ -146,9 +164,10 @@ export default function ShapeEditor({ item, frame, editing, getGeometry, onCommi
           event.stopPropagation()
           gesture.current = null
           setPreview(null)
+          onPreview?.(null)
         }
       }}>
-      <g transform={`translate(${item.position.x} ${item.position.y})`}>
+      <g transform={`translate(${position.x} ${position.y})`}>
         {editing ? (preview?.nodes ?? data?.nodes)?.map(({ anchors }, contour) =>
           anchors.map((node, anchor) => {
             const selected = activeNode?.contour === contour && activeNode?.anchor === anchor

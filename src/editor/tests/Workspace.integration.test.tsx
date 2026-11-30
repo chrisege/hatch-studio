@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'
+import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
 import { defaultProject, generateHatch } from '@/hatch/hatch'
 import { exportDocument } from '@/document/document'
 import { artwork, button, click, drawRectangle, projectName, registerEditorTestHooks, savedDocument, savedProject, slider, switchTo } from '@/editor/tests/editor-fixtures'
@@ -11,7 +12,7 @@ test('starts with the sample and renders the hatch as one shared motif clipped t
   localStorage.clear()
   render(<App />)
   expect(projectName().value).toBe('Violet Current')
-  expect(screen.queryByRole('tab', { name: 'Boundary' })).toBeNull()
+  expect(screen.queryByRole('tablist', { name: 'Artboard view' })).toBeNull()
   expect(screen.getByText('Saved locally')).toBeTruthy()
   expect(savedProject()).toEqual(defaultProject)
   expect(artwork().getAttribute('viewBox')).toBe('0 0 900 620')
@@ -23,8 +24,8 @@ test('starts with the sample and renders the hatch as one shared motif clipped t
   expect(button('Redo').disabled).toBe(true)
 })
 
-test('zooms within bounds and resets the fit when switching artboards', () => {
-  render(<App />)
+test('zooms within bounds and resets the fit when opening the motif editor', () => {
+  render(<App getGeometry={loadTestGeometry} />)
   for (let n = 0; n < 4; n++) click('Zoom in')
   expect(button('Zoom in').disabled).toBe(true)
   expect(screen.getByText('200%')).toBeTruthy()

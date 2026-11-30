@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replaced the Motif tab with a split workspace for editing motif geometry alongside a live artboard preview.
+- Added motif duplication and centering, and made shared motif edits update every layer that uses the motif.
 - Removed the Boundary tab. Edit shape outlines directly on the artboard.
 - Added an Ink and Fill color wheel with saturation, lightness, and selectable color harmony palettes.
 - Split the editor into feature modules with one app component per file and tests beside the code they cover.

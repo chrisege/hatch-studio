@@ -4,7 +4,8 @@ import {
   sameMotifShape, siblingsContaining, translateItem, ungroupItem, updateItem,
   type Frame, type Item, type ShapeItem, type StudioDocument,
 } from '@/document/document'
-import type { Hatch, Point, Shape } from '@/hatch/hatch'
+import { applyMotif, editMotif, motifCopyName } from '@/document/motifs'
+import { artboard, getMotif, isShape, type Hatch, type Point, type Shape } from '@/hatch/hatch'
 import { loadProject } from './useProjectFiles'
 
 const newId = () => crypto.randomUUID()
@@ -134,20 +135,33 @@ export default function useEditorDocument() {
     })
   }
 
-  function registerMotif(shape: Shape, libraryName?: string) {
+  function registerMotif(shape: Shape, name?: string, reuse = true) {
     if (!selectedShape) return
     const selectedId = selectedShape.id
     const id = newId()
     update(current => {
       const collection = current.customMotifs ?? []
-      const reused = libraryName && collection.find(entry => sameMotifShape(entry.shape, shape))
-      const entry = reused || { id, name: libraryName || nextMotifName(collection), shape }
+      const reused = reuse && name && collection.find(entry => sameMotifShape(entry.shape, shape))
+      const entry = reused || { id, name: name || nextMotifName(collection), shape }
       const items = updateItem(current.items, selectedId, item => item.kind === 'shape'
-        ? { ...item, hatch: { ...item.hatch, motif: 'Custom', custom: entry.shape, customId: entry.id } } : item)
+        ? { ...item, hatch: applyMotif(item.hatch, entry) } : item)
       return items === current.items ? current : {
         ...current, items, customMotifs: reused ? collection : [...collection, entry],
       }
     })
+  }
+
+  function commitMotif(layer: ShapeItem, shape: Shape) {
+    if (!isShape(shape, artboard.width, artboard.height)) throw new Error('This edit exceeds the supported motif bounds.')
+    const id = newId()
+    update(current => editMotif(current, layer.id, layer.hatch, shape, id))
+  }
+
+  function duplicateMotif() {
+    if (!selectedShape) return
+    const hatch = selectedShape.hatch
+    const name = customMotifs.find(entry => hatch.motif === 'Custom' && entry.id === hatch.customId)?.name ?? hatch.motif
+    registerMotif(getMotif(hatch), motifCopyName(name, customMotifs), false)
   }
 
   function addShape(shape: Shape, placement?: { name: string; position: Point }) {
@@ -193,7 +207,7 @@ export default function useEditorDocument() {
       ...current, customMotifs: current.customMotifs?.map(entry => entry.id === id ? { ...entry, name } : entry),
     })),
     patchShape, patch, changeStack, select, move, duplicate, remove, group, ungroup, undo, redo,
-    commitShape, registerMotif, addShape, resizeArtboard, changeItem,
+    commitShape, registerMotif, commitMotif, duplicateMotif, addShape, resizeArtboard, changeItem,
     reorder: (direction: -1 | 1) => changeStack(items => reorderItems(items, selectedIds, direction)),
   }
 }

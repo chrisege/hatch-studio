@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect } from 'bun:test'
+import { afterEach, beforeEach } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { defaultProject, type Project } from '@/hatch/hatch'
 import { parseDocument, type ShapeItem } from '@/document/document'
@@ -49,8 +49,7 @@ export function projectName() {
 }
 
 export function switchTo(name: 'Motif' | 'Artboard') {
-  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0, ctrlKey: false })
-  expect(screen.getByRole('tabpanel', { name })).toBeTruthy()
+  click(name === 'Motif' ? 'Edit motif' : 'Back to artboard')
 }
 
 export function fileInput() {

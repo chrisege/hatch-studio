@@ -107,6 +107,11 @@ export function shapeFromNodes(shape: Shape, nodes: EditablePath, kit: PathKit, 
   }
 }
 
+export function translateShape(shape: Shape, dx: number, dy: number, kit: PathKit): Shape {
+  const path = writeNodes(readNodes(shape, kit), [1, 0, 0, 1, dx, dy])
+  return { ...shape, path, bounds: { ...shape.bounds, x: round(shape.bounds.x + dx), y: round(shape.bounds.y + dy) } }
+}
+
 export type Corner = 'nw' | 'ne' | 'se' | 'sw'
 
 export function cornerPosition(bounds: Bounds, corner: Corner): Point {

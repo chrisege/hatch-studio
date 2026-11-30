@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'
+import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
 import { motifs } from '@/hatch/hatch'
 import { exportDocument } from '@/document/document'
 import { dragPointer, drawPoint, prepareDrawing } from '@/canvas/tests/drawing-gestures'
@@ -9,7 +10,7 @@ import { artwork, button, click, drawRectangle, lightProject, openFile, projectN
 registerEditorTestHooks()
 
 test('draws a custom source motif and reuses it after switching presets', () => {
-  render(<App />)
+  render(<App getGeometry={loadTestGeometry} />)
   fireEvent.keyDown(projectName(), { key: 'p' })
   expect(artwork()).toBeTruthy()
   fireEvent.keyDown(document.body, { key: 'p', altKey: true })
@@ -37,7 +38,7 @@ test('draws a custom source motif and reuses it after switching presets', () => 
 })
 
 test('names two drawn motifs and makes them selectable on every shape after reopening the project', async () => {
-  const mounted = render(<App />)
+  const mounted = render(<App getGeometry={loadTestGeometry} />)
   click('Draw motif')
   click('Rectangle')
   let svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
@@ -73,7 +74,7 @@ test('names two drawn motifs and makes them selectable on every shape after reop
 
   const file = JSON.stringify({ ...savedDocument(), name: 'Motif study' })
   mounted.unmount()
-  render(<App />)
+  render(<App getGeometry={loadTestGeometry} />)
   openFile('study.hatch.json', file)
   await waitFor(() => expect(projectName().value).toBe('Motif study'))
   expect(button('Oval mark').getAttribute('aria-pressed')).toBe('true')
