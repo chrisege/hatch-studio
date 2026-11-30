@@ -1,6 +1,6 @@
 import { Circle, MousePointer2, PenTool, Spline, Square } from 'lucide-react'
 
-export type EditorView = 'Preview' | 'Motif' | 'Boundary'
+export type EditorView = 'Preview' | 'Motif'
 
 export const tools = [
   { id: 'select', name: 'Pointer', shortcut: 'V', icon: MousePointer2 },

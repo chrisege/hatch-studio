@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/react'
 
-export function prepareDrawing(label: 'Motif drawing area' | 'Boundary drawing area' | 'Artboard drawing area', getByLabel: (label: string) => HTMLElement) {
+export function prepareDrawing(label: 'Motif drawing area' | 'Artboard drawing area', getByLabel: (label: string) => HTMLElement) {
   const svg = getByLabel(label) as unknown as SVGSVGElement
   // The DOM test environment has no rendered SVG coordinate system.
   Object.defineProperty(svg, 'getScreenCTM', { value: () => new DOMMatrix() })

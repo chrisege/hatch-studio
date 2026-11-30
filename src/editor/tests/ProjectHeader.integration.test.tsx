@@ -46,7 +46,7 @@ test('opens named and older files, resets history on open, and rejects corrupt p
   click('Open project')
   expect(open).toHaveBeenCalledTimes(1)
   click('Cross')
-  switchTo('Boundary')
+  switchTo('Motif')
   const named: Project = { ...lightProject, name: 'Named work', motif: 'Dot' }
   openFile('ignored.hatch.json', JSON.stringify(named))
   await waitFor(() => expect(projectName().value).toBe('Named work'))

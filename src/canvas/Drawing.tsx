@@ -67,12 +67,11 @@ function dragShape(drag: Drag, tool: Tool, frame: Frame): Shape {
   return { path, bounds: { x, y, width, height }, filled: true }
 }
 
-export default function Drawing({ tool, frame, role, shape, position, onDraw, keyboard }: {
+export default function Drawing({ tool, frame, role, shape, onDraw, keyboard }: {
   tool: Tool
   frame: Frame
-  role: 'Motif' | 'Boundary' | 'Artboard'
+  role: 'Motif' | 'Artboard'
   shape?: Shape
-  position?: Point
   onDraw: (shape: Shape) => void
   keyboard: RefObject<((key: string) => boolean) | null>
 }) {
@@ -192,7 +191,7 @@ export default function Drawing({ tool, frame, role, shape, position, onDraw, ke
       onPointerUp={up}
       onPointerCancel={event => up(event, true)}
     >
-      {shape && <path transform={position && `translate(${position.x} ${position.y})`} d={shape.path} fill={shape.filled ? '#ded6fb' : 'none'} fillRule="evenodd" stroke={draft ? '#a99ec8' : '#5133bb'} strokeWidth={role === 'Motif' ? 2.25 : 2} strokeLinejoin="round" strokeLinecap="round" opacity={draft ? 0.55 : 1} />}
+      {shape && <path d={shape.path} fill={shape.filled ? '#ded6fb' : 'none'} fillRule="evenodd" stroke={draft ? '#a99ec8' : '#5133bb'} strokeWidth={role === 'Motif' ? 2.25 : 2} strokeLinejoin="round" strokeLinecap="round" opacity={draft ? 0.55 : 1} />}
       {draft && <path d={draft.path} fill={draft.filled ? '#ded6fb' : 'none'} stroke="#593acb" strokeWidth={handleSize / 1.5} />}
       {cursor && anchors.length > 0 && <path d={`M ${xy(anchors[anchors.length - 1])}${segment(anchors[anchors.length - 1], cursor)}`} fill="none" stroke="#856fe1" strokeWidth={handleSize / 2} strokeDasharray={handleSize * 2} />}
       {anchors.map((anchor, index) => (

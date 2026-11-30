@@ -35,14 +35,13 @@ export default function Workspace({
     : tool === 'rectangle' || tool === 'ellipse' ? 'Drag to draw. Hold Shift to constrain.'
     : tool === 'edit' ? 'Drag a point or curve handle. Esc returns to Pointer.'
     : activeView === 'Preview' ? 'Double-click to edit points. Drag handles to resize or rotate.'
-    : activeView === 'Motif' ? 'Choose a drawing tool to create a new motif.'
-    : 'Choose a drawing tool to replace the boundary.'
+    : 'Choose a drawing tool to create a new motif.'
 
   return (
     <Tabs className="workspace" aria-label="Workspace" value={activeView} onValueChange={next => switchView(next as EditorView)}>
       <div className="workspace-header">
         <TabsList aria-label="Artboard view">
-          {(['Preview', 'Motif', 'Boundary'] as const).map(tab => <TabsTrigger key={tab} value={tab} disabled={tab !== 'Preview' && !selectedShape}>{tab === 'Preview' ? 'Artboard' : tab}</TabsTrigger>)}
+          {(['Preview', 'Motif'] as const).map(tab => <TabsTrigger key={tab} value={tab} disabled={tab !== 'Preview' && !selectedShape}>{tab === 'Preview' ? 'Artboard' : tab}</TabsTrigger>)}
         </TabsList>
         <div className="history-actions">
           <ShapeLibrary selected={selectedShape} frame={document.frame} getGeometry={getGeometry}
@@ -79,9 +78,7 @@ export default function Workspace({
                 {tool !== 'select' && tool !== 'edit' && <Drawing key={tool} tool={tool} frame={frame} role="Artboard"
                   onDraw={draw} keyboard={drawingKeys} />}
               </> : <Drawing key={`${activeView}-${tool}-${selectedShape?.id}`} tool={tool} frame={frame} role={activeView}
-                shape={activeView === 'Motif' ? motif : selectedShape?.hatch.boundary}
-                position={activeView === 'Boundary' ? selectedShape?.position : undefined}
-                onDraw={draw} keyboard={drawingKeys} />}
+                shape={motif} onDraw={draw} keyboard={drawingKeys} />}
             </div>
           </div>
         </div>

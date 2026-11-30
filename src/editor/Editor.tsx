@@ -56,9 +56,7 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
 
   function draw(shape: Shape) {
     if (activeView === 'Motif') editor.registerMotif(shape)
-    else if (activeView === 'Boundary') {
-      editor.patchShape(item => ({ ...item, position: { x: 0, y: 0 }, hatch: { ...item.hatch, boundary: shape } }))
-    } else editor.addShape(shape)
+    else editor.addShape(shape)
   }
 
   return (

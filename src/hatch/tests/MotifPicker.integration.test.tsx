@@ -4,11 +4,11 @@ import App from '@/App'
 import { motifs } from '@/hatch/hatch'
 import { exportDocument } from '@/document/document'
 import { dragPointer, drawPoint, prepareDrawing } from '@/canvas/tests/drawing-gestures'
-import { artwork, button, click, drawRectangle, openFile, projectName, registerEditorTestHooks, savedDocument, savedProject, switchTo } from '@/editor/tests/editor-fixtures'
+import { artwork, button, click, drawRectangle, lightProject, openFile, projectName, registerEditorTestHooks, savedDocument, savedProject, switchTo } from '@/editor/tests/editor-fixtures'
 
 registerEditorTestHooks()
 
-test('draws custom source and boundary shapes through the editor and reuses the source after switching presets', () => {
+test('draws a custom source motif and reuses it after switching presets', () => {
   render(<App />)
   fireEvent.keyDown(projectName(), { key: 'p' })
   expect(artwork()).toBeTruthy()
@@ -16,7 +16,7 @@ test('draws custom source and boundary shapes through the editor and reuses the 
   expect(artwork()).toBeTruthy()
   switchTo('Motif')
   fireEvent.keyDown(document.body, { key: 'p' })
-  let svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
+  const svg = prepareDrawing('Motif drawing area', screen.getByLabelText)
   drawPoint(svg, 40, 40)
   dragPointer(svg, [120, 100], [135, 110])
   expect(document.activeElement).toBe(svg)
@@ -28,15 +28,11 @@ test('draws custom source and boundary shapes through the editor and reuses the 
   click('Motif 1')
   expect(savedProject().custom).toEqual(custom)
 
-  switchTo('Boundary')
-  click('Rectangle')
-  svg = prepareDrawing('Boundary drawing area', screen.getByLabelText)
-  dragPointer(svg, [100, 100], [360, 260])
   switchTo('Artboard')
-  expect(artwork().querySelector('clipPath path')?.getAttribute('d')).toBe('M 100 100 H 360 V 260 H 100 Z')
+  expect(artwork().querySelector('clipPath path')?.getAttribute('d')).toBe(lightProject.boundary.path)
   expect(artwork().querySelector('defs path[id$="-motif"]')?.getAttribute('d')).toBe(custom.path)
   click('Restore sample settings')
-  expect(savedProject().boundary.path).toBe('M 100 100 H 360 V 260 H 100 Z')
+  expect(savedProject().boundary.path).toBe(lightProject.boundary.path)
   expect(savedProject().custom).toEqual(custom)
 })
 

@@ -11,6 +11,7 @@ test('starts with the sample and renders the hatch as one shared motif clipped t
   localStorage.clear()
   render(<App />)
   expect(projectName().value).toBe('Violet Current')
+  expect(screen.queryByRole('tab', { name: 'Boundary' })).toBeNull()
   expect(screen.getByText('Saved locally')).toBeTruthy()
   expect(savedProject()).toEqual(defaultProject)
   expect(artwork().getAttribute('viewBox')).toBe('0 0 900 620')

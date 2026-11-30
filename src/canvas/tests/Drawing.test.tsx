@@ -6,7 +6,7 @@ import { dragPointer, drawPoint, prepareDrawing } from './drawing-gestures'
 
 afterEach(cleanup)
 
-function setup(tool: Tool, role: 'Motif' | 'Boundary' = 'Motif') {
+function setup(tool: Tool, role: 'Motif' | 'Artboard' = 'Motif') {
   const onDraw = mock((_shape: Shape) => {})
   const keyboard: { current: ((key: string) => boolean) | null } = { current: null }
   render(<Drawing tool={tool} role={role} frame={role === 'Motif' ? motifBoard : artboard}
@@ -31,7 +31,7 @@ test('draws a filled rectangle in either drag direction and clips coordinates to
 })
 
 test('draws a filled ellipse with the expected center, radii, and bounds', () => {
-  const { svg, onDraw } = setup('ellipse', 'Boundary')
+  const { svg, onDraw } = setup('ellipse', 'Artboard')
   dragPointer(svg, [100, 50], [300, 150])
   expect(onDraw).toHaveBeenCalledWith({
     path: 'M 200 50 A 100 50 0 1 1 200 150 A 100 50 0 1 1 200 50 Z',
@@ -91,7 +91,7 @@ test('closes a motif by clicking its first point without adding a duplicate anch
 })
 
 test('requires three boundary anchors and closes the outline when finished with Enter', () => {
-  const { svg, onDraw, press } = setup('pen', 'Boundary')
+  const { svg, onDraw, press } = setup('pen', 'Artboard')
   drawPoint(svg, 20, 20)
   drawPoint(svg, 90, 20)
   expect(press('Enter')).toBe(false)

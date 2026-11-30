@@ -48,7 +48,7 @@ export function projectName() {
   return screen.getByRole('textbox', { name: 'Project name' }) as HTMLInputElement
 }
 
-export function switchTo(name: 'Motif' | 'Boundary' | 'Artboard') {
+export function switchTo(name: 'Motif' | 'Artboard') {
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0, ctrlKey: false })
   expect(screen.getByRole('tabpanel', { name })).toBeTruthy()
 }
