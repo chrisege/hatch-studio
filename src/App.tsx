@@ -21,6 +21,7 @@ import ArrangePanel from './ArrangePanel'
 import ColorPicker from './ColorPicker'
 import { useColorLibrary } from './color-library'
 import ShapeLibrary from './ShapeLibrary'
+import { artworkMimeType, copyArtwork, pasteArtwork, readArtwork } from './clipboard'
 import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from './arrange'
 import {
   createShape, duplicateItem, emptyDocument, exportDocument, groupItems, itemIsVisible, nextMotifName, parseDocument,
@@ -392,6 +393,39 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
     }
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
+  })
+
+  useEffect(() => {
+    function nativeClipboard(event: ClipboardEvent) {
+      const target = event.target as Element | null
+      return event.defaultPrevented || target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')
+    }
+
+    function copy(event: ClipboardEvent) {
+      if (nativeClipboard(event) || !chosen.length || !event.clipboardData || window.getSelection()?.toString()) return
+      const payload = copyArtwork(document, chosen)
+      event.clipboardData.setData('text/plain', payload)
+      event.clipboardData.setData(artworkMimeType, payload)
+      event.preventDefault()
+    }
+
+    function paste(event: ClipboardEvent) {
+      if (nativeClipboard(event) || !event.clipboardData) return
+      const source = readArtwork(event.clipboardData.getData(artworkMimeType))
+        ?? readArtwork(event.clipboardData.getData('text/plain'))
+      if (!source) return
+      const result = pasteArtwork(document, source, stack ?? document.items, newId)
+      event.preventDefault()
+      update(current => current === document ? result.document : current, false, result.selection)
+      switchView('Preview')
+    }
+
+    window.addEventListener('copy', copy)
+    window.addEventListener('paste', paste)
+    return () => {
+      window.removeEventListener('copy', copy)
+      window.removeEventListener('paste', paste)
+    }
   })
 
   async function openProject(file: File) {

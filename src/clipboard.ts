@@ -1,0 +1,65 @@
+import { duplicateItem, parseDocument, replaceStack, sameMotifShape, type Item, type StudioDocument } from './document'
+
+const clipboardType = 'hatch-studio-items'
+export const artworkMimeType = 'application/x-hatch-studio-items+json'
+
+export function copyArtwork(source: StudioDocument, items: Item[]) {
+  const usedMotifs = new Set<string>()
+  function collect(stack: Item[]) {
+    for (const item of stack) {
+      if (item.kind === 'group') collect(item.children)
+      else if (item.hatch.customId) usedMotifs.add(item.hatch.customId)
+    }
+  }
+  collect(items)
+  return JSON.stringify({
+    type: clipboardType,
+    document: {
+      version: source.version, frame: source.frame, items,
+      customMotifs: source.customMotifs?.filter(motif => usedMotifs.has(motif.id)),
+    },
+  })
+}
+
+export function readArtwork(text: string): StudioDocument | null {
+  if (!text) return null
+  try {
+    const envelope = JSON.parse(text) as { type?: unknown; document?: unknown } | null
+    if (envelope?.type !== clipboardType) return null
+    const document = parseDocument(JSON.stringify(envelope.document))
+    return document.items.length ? document : null
+  } catch {
+    return null
+  }
+}
+
+export function pasteArtwork(target: StudioDocument, source: StudioDocument, stack: Item[], nextId: () => string) {
+  const collection = [...(target.customMotifs ?? [])]
+  const motifIds = new Map<string, string>()
+  for (const motif of source.customMotifs ?? []) {
+    const existing = collection.find(entry => (entry.id === motif.id || entry.name === motif.name)
+      && sameMotifShape(entry.shape, motif.shape))
+    if (existing) {
+      motifIds.set(motif.id, existing.id)
+      continue
+    }
+    const id = collection.some(entry => entry.id === motif.id) ? nextId() : motif.id
+    collection.push({ ...motif, id })
+    motifIds.set(motif.id, id)
+  }
+
+  function remap(item: Item): Item {
+    if (item.kind === 'group') return { ...item, children: item.children.map(remap) }
+    const customId = item.hatch.customId && motifIds.get(item.hatch.customId)
+    return customId ? { ...item, hatch: { ...item.hatch, customId } } : item
+  }
+
+  const copies = source.items.map(item => remap(duplicateItem(item, nextId)))
+  return {
+    document: {
+      ...target, items: replaceStack(target.items, stack, items => [...items, ...copies]),
+      ...(collection.length > 0 && { customMotifs: collection }),
+    },
+    selection: copies.map(item => item.id),
+  }
+}
