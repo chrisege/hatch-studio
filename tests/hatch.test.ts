@@ -220,3 +220,36 @@ test('varies the stroke of each repeat independently and exports the same widths
     expect(() => parseProject(JSON.stringify({ ...linear, strokeVariation: invalid }))).toThrow()
   }
 })
+
+test('rerolls just the requested random channel and preserves the original arrangement at seed zero', () => {
+  const original: Project = {
+    ...grid, dispersion: 15, thickness: 3,
+    scale: { mode: 'Random', base: 100, amount: 30 },
+    rotation: { mode: 'Random', base: 0, amount: 60 },
+    strokeVariation: { mode: 'Random', amount: 2 },
+  }
+  const copies = generateHatch(original)
+  expect(generateHatch({ ...original, scale: { ...original.scale, randomSeed: 0 } })).toEqual(copies)
+
+  const channels = ['scale', 'rotation', 'strokeVariation'] as const
+  for (const key of channels) {
+    const next = { ...original, [key]: { ...original[key], randomSeed: 255 } }
+    const reopened = parseProject(JSON.stringify(next))
+    const rerolled = generateHatch(reopened)
+    expect(exportArtwork(reopened)).toBe(exportArtwork(next))
+    expect(rerolled).not.toEqual(copies)
+    const compare = (instance: typeof copies[number]) => [
+      instance.id,
+      instance.transform.replace(/rotate\([^)]+\)/, key === 'rotation' ? '' : '$&')
+        .replace(/scale\([^)]+\)/, key === 'scale' ? '' : '$&'),
+      key === 'strokeVariation' ? undefined : instance.strokeWidth,
+    ]
+    expect(rerolled.map(compare)).toEqual(copies.map(compare))
+  }
+  const linear: Project = { ...original, scale: { ...original.scale, mode: 'Linear' } }
+  expect(generateHatch({ ...linear, scale: { ...linear.scale, randomSeed: 1 } })).toEqual(generateHatch(linear))
+  for (const invalid of [-1, 1.5, 256, '127']) {
+    expect(() => parseProject(JSON.stringify({ ...original, rotation: { ...original.rotation, randomSeed: invalid } })))
+      .toThrow()
+  }
+})

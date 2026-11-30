@@ -5,7 +5,8 @@ export type Point = { x: number; y: number }
 export type Bounds = Point & { width: number; height: number }
 export type Shape = { path: string; bounds: Bounds; filled: boolean }
 export type Mode = 'Constant' | 'Linear' | 'Reflect' | 'Symmetric' | 'Random'
-export type VariationAmount = { mode: Mode; amount: number }
+export type VariationAmount = { mode: Mode; amount: number; randomSeed?: number }
+export const maxRandomSeed = 255
 export type Variation = VariationAmount & { base: number }
 export const variationLimits = {
   scale: { min: 10, max: 1000, maxAmount: 200 },
@@ -75,6 +76,10 @@ function noise(seed: number, col: number, row: number, channel: number) {
   return ((hash ^ (hash >>> 16)) >>> 0) / 0x100000000 * 2 - 1
 }
 
+function variationSeed(seed: number, variation: VariationAmount) {
+  return seed ^ Math.imul(variation.randomSeed ?? 0, 0x9e3779b9)
+}
+
 function valueAt(variation: Variation, position: number, random: number) {
   const weight = {
     Constant: 0,
@@ -105,6 +110,9 @@ export function generateHatch(project: Hatch) {
   const setting = project.strokeVariation
   const variation = setting && setting.mode !== 'Constant' && setting.amount > 0
     ? { ...setting, base: project.thickness } : null
+  const rotationSeed = variationSeed(seed, rotation)
+  const scaleSeed = variationSeed(seed, scale)
+  const strokeSeed = variation ? variationSeed(seed, variation) : seed
   const strokeFactor = variation ? motifStrokeWidth(getMotif(project), 1) : 0
   const radius = 36 * Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100) + project.thickness + (variation?.amount ?? 0)
   const padding = radius + spacing * dispersion / 200
@@ -119,10 +127,10 @@ export function generateHatch(project: Hatch) {
       const x = col * spacing + (Math.abs(row % 2) * 0.5 + noise(seed, col, row, 1) * dispersion / 200) * spacing
       const y = row * rowSpacing + noise(seed, col, row, 2) * rowSpacing * dispersion / 200
       const position = clamp(((x - cx) * dx + (y - cy) * dy) / extent, -1, 1)
-      const degrees = valueAt(rotation, position, noise(seed, col, row, 3))
-      const size = Math.max(0.1, valueAt(scale, position, noise(seed, col, row, 4)) / 100)
+      const degrees = valueAt(rotation, position, noise(rotationSeed, col, row, 3))
+      const size = Math.max(0.1, valueAt(scale, position, noise(scaleSeed, col, row, 4)) / 100)
       const strokeWidth = variation
-        ? round(strokeFactor * Math.max(variationLimits.stroke.min, valueAt(variation, position, noise(seed, col, row, 5))))
+        ? round(strokeFactor * Math.max(variationLimits.stroke.min, valueAt(variation, position, noise(strokeSeed, col, row, 5))))
         : undefined
       copies.push({
         id: `${col},${row}`,
@@ -187,6 +195,8 @@ export function isShape(value: unknown, widthLimit: number, heightLimit: number)
 
 function validAmount(value: unknown, maxAmount: number): value is Record<string, unknown> {
   return record(value) && modes.includes(value.mode as Mode) && numberIn(value.amount, 0, maxAmount)
+    && (value.randomSeed === undefined
+      || (numberIn(value.randomSeed, 0, maxRandomSeed) && Number.isInteger(value.randomSeed)))
 }
 
 function validVariation(value: unknown, { min, max, maxAmount }: typeof variationLimits.scale) {

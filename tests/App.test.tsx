@@ -913,3 +913,32 @@ test('reuses a named Shape Library motif when applying it again to a different s
   click('Restore sample settings')
   expect(button('Star').getAttribute('aria-pressed')).toBe('true')
 })
+
+test('shows a distinct editable 0–255 seed only for Random variation and restores it with Undo', () => {
+  render(<App />)
+  for (const name of ['Scale', 'Rotation', 'Stroke']) {
+    const label = `${name} random seed`
+    expect(screen.queryByRole('slider', { name: label })).toBeNull()
+    const mode = screen.getByRole('combobox', { name: `${name} variation` })
+    fireEvent.keyDown(mode, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('option', { name: 'Random' }))
+    const seed = screen.getByRole<HTMLInputElement>('spinbutton', { name: label })
+    expect(seed.value).toBe('0')
+    expect(slider(label).getAttribute('aria-valuemax')).toBe('255')
+    fireEvent.change(seed, { target: { value: '192' } })
+    fireEvent.keyDown(seed, { key: 'Enter' })
+    expect(slider(label).getAttribute('aria-valuenow')).toBe('192')
+    click('Undo')
+    expect(seed.value).toBe('0')
+    click('Redo')
+    expect(seed.value).toBe('192')
+  }
+  expect(savedProject()).toMatchObject({
+    scale: { randomSeed: 192 }, rotation: { randomSeed: 192 }, strokeVariation: { randomSeed: 192 },
+  })
+  const scale = screen.getByRole('combobox', { name: 'Scale variation' })
+  fireEvent.keyDown(scale, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('option', { name: 'Linear' }))
+  expect(screen.queryByRole('slider', { name: 'Scale random seed' })).toBeNull()
+  expect(savedProject().scale.randomSeed).toBe(192)
+})

@@ -33,7 +33,7 @@ async function loadGeometry() {
 }
 const newId = () => crypto.randomUUID()
 import {
-  clamp, defaultProject, generateHatch, getMotif, modes, motifBoard, motifs,
+  clamp, defaultProject, generateHatch, getMotif, maxRandomSeed, modes, motifBoard, motifs,
   motifTransform, round, variationLimits, type Hatch, type Mode, type Shape, type Variation,
 } from './hatch'
 
@@ -461,6 +461,10 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
     patch({ [key]: { ...project[key], ...changes } }, fromSlider)
   }
 
+  function randomSeedRange(label: string, value: number | undefined, onChange: (seed: number, fromSlider: boolean) => void) {
+    return <Range label={`${label} random seed`} value={value ?? 0} max={maxRandomSeed} onChange={onChange} {...rangeEvents} />
+  }
+
   function variation(key: 'scale' | 'rotation', label: string) {
     const setting = project[key]
     const { min, max, maxAmount } = variationLimits[key]
@@ -478,6 +482,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
           unit={unit} onChange={(base, fromSlider) => vary(key, { base }, fromSlider)} {...rangeEvents} />
         {setting.mode !== 'Constant' && <Range label={`${label} variation amount`} value={setting.amount}
           max={maxAmount} unit={unit} onChange={(amount, fromSlider) => vary(key, { amount }, fromSlider)} {...rangeEvents} />}
+        {setting.mode === 'Random' && randomSeedRange(label, setting.randomSeed,
+          (randomSeed, fromSlider) => vary(key, { randomSeed }, fromSlider))}
       </div>
     )
   }
@@ -695,6 +701,8 @@ export default function App({ getGeometry = loadGeometry }: { getGeometry?: type
                   max={variationLimits.stroke.maxAmount} step={0.25} unit="px"
                   onChange={(amount, fromSlider) => patch({ strokeVariation: { ...strokeVariation, amount } }, fromSlider)}
                   {...rangeEvents} />}
+                {strokeVariation.mode === 'Random' && randomSeedRange('Stroke', strokeVariation.randomSeed,
+                  (randomSeed, fromSlider) => patch({ strokeVariation: { ...strokeVariation, randomSeed } }, fromSlider))}
               </div>
               <div className="color-controls">
                 <ColorPicker key={selectedShape.id + '-ink'} label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
