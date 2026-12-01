@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Link to the published app
+
+Added a prominent link to the live Hatch Studio app near the top of the README.
+
 ## Publish GitHub Pages on pushes to main
 
 Made pushes to `main` trigger the Pages workflow, which publishes only after tests and the build pass. Kept the manual trigger.

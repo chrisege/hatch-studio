@@ -2,6 +2,8 @@
 
 Hatch Studio is a browser-based vector editor inspired by Illustrator's Hatch Effects filter. Draw vector shapes on an artboard, fill each with its own repeating motif, and vary the copies while you work. The editor uses React, TypeScript, native SVG, and shadcn/ui with Tailwind CSS. Projects and artwork are processed in the browser.
 
+**[Open Hatch Studio](https://chrisege.github.io/hatch-studio/)**
+
 ## Run locally
 
 Install [Bun](https://bun.sh/), then run these commands from the checkout.
