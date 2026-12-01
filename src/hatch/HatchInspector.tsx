@@ -32,8 +32,8 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
   const strokeVariation = project.strokeVariation ?? { mode: 'Constant', amount: 0 }
   const instanceCount = useMemo(() => {
     const style = shapePaint(shape.hatch, shape.paint, shape.strokeHatch)
-    if (stroke) return style.hatchStroke ? generateHatch(project, style.width).length : 0
-    return style.hatchFill ? generateHatch(project, style.hatchStroke && !shape.strokeHatch ? style.width : 0).length : 0
+    if (stroke) return style.hatchStroke ? generateHatch(project, style.outlineWidth).length : 0
+    return style.hatchFill ? generateHatch(project, style.hatchStroke && !shape.strokeHatch ? style.outlineWidth : 0).length : 0
   }, [project, shape, stroke])
 
   function parameter(key: 'density' | 'dispersion' | 'direction' | 'thickness', label: string, options: {

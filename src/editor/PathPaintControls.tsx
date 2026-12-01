@@ -1,6 +1,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import Range, { type RangeGesture } from '@/hatch/Range'
-import { pathStrokeLimits, type PaintMode, type FillPaint, type StrokePaint } from '@/hatch/paint'
+import type { RangeGesture } from '@/hatch/Range'
+import StrokeGeometryControls from './StrokeGeometryControls'
+import type { PaintMode, FillPaint, StrokePaint } from '@/hatch/paint'
 import ColorPicker from '@/library/ColorPicker'
 import type { useColorLibrary } from '@/library/color-library'
 
@@ -38,8 +39,8 @@ export default function PathPaintControls<M extends PaintMode>({ label, modes, f
       {modeSelect('stroke', stroke.mode, mode => onStroke({ ...stroke, mode }))}
       {stroke.mode === 'solid' && <ColorPicker label={`${label} stroke`} value={stroke.color} library={library}
         onChange={color => onStroke({ ...stroke, color })} />}
-      {stroke.mode !== 'transparent' && <Range label={`${label} stroke width`} value={stroke.width} step={0.25}
-        {...pathStrokeLimits} {...gesture} unit=" px" onChange={(width, fromSlider) => onStroke({ ...stroke, width }, fromSlider)} />}
+      {stroke.mode !== 'transparent' && <StrokeGeometryControls label={`${label} stroke`} stroke={stroke} gesture={gesture}
+        onChange={(changes, fromSlider) => onStroke({ ...stroke, ...changes }, fromSlider)} />}
     </div>
   )
 }

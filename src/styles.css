@@ -415,3 +415,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .toolbar-paint .toolbar-paint-swatch:hover, .toolbar-paint .toolbar-paint-swatch:focus-visible, .toolbar-paint-swatch[data-state=open] { z-index: 1; border-color: var(--ring); }
 .toolbar-paint .paint-swap-button { width: 28px; height: 25px; color: var(--muted-foreground); }
 .toolbar-paint-popup { display: grid; gap: 8px; }
+
+.stroke-geometry-controls { display: grid; gap: 6px; padding-top: 4px; }
+.stroke-caps { display: flex; gap: 2px; }
+.toolbar-paint-popup { max-height: var(--radix-popover-content-available-height); }

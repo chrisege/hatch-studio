@@ -99,7 +99,7 @@ export default function Artwork({ frame, items, motif, interaction }: {
       onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
       {motif ? <g transform={motifOffset ? `translate(${motifOffset.x} ${motifOffset.y})` : undefined}>
         <path d={motif.shape.path} fill={motifStyle?.fill} stroke={motifStyle?.stroke}
-          strokeWidth={motif.shape.paint?.stroke?.width ?? motifStrokeWidth(motif.shape, motif.hatch.thickness)} strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd" pointerEvents="none" />
+          strokeWidth={motif.shape.paint?.stroke?.width ?? motifStrokeWidth(motif.shape, motif.hatch.thickness)} strokeLinecap={motif.shape.paint?.stroke?.cap ?? 'round'} strokeLinejoin="round" fillRule="evenodd" pointerEvents="none" />
         {interaction && <path className="shape-hit" d={motif.shape.path} fill="transparent" fillRule="evenodd"
           stroke="transparent" strokeWidth={12} pointerEvents={motifStyle?.fill !== 'none' ? 'painted' : 'stroke'}
           data-hit={motif.id} data-shape-id={motif.id} />}

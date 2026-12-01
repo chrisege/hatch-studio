@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Popover } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -9,7 +9,7 @@ import type { useColorLibrary } from '@/library/color-library'
 
 const titles = { transparent: 'Transparent', solid: 'Solid', hatch: 'Hatch' }
 
-export default function ToolbarPaintSwatch<M extends PaintMode>({ channel, mode, color, modes, library, onMode, onColor }: {
+export default function ToolbarPaintSwatch<M extends PaintMode>({ channel, mode, color, modes, library, onMode, onColor, children }: {
   channel: HatchChannel
   mode: M
   color: string
@@ -17,6 +17,7 @@ export default function ToolbarPaintSwatch<M extends PaintMode>({ channel, mode,
   library: ReturnType<typeof useColorLibrary>
   onMode: (mode: M) => void
   onColor: (color: string) => void
+  children?: ReactNode
 }) {
   const label = channel === 'fill' ? 'Fill' : 'Stroke'
   return (
@@ -40,6 +41,7 @@ export default function ToolbarPaintSwatch<M extends PaintMode>({ channel, mode,
           </div>
           {mode !== 'transparent' && <ColorPicker label={mode === 'hatch' ? 'Hatch ink' : label}
             value={color} library={library} onChange={onColor} />}
+          {children}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

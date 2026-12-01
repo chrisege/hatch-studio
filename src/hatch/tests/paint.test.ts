@@ -10,6 +10,8 @@ test('validates standalone paint and refuses nested hatch paint on motifs', () =
   expect(isPathPaint(null, shapePaintModes)).toBe(false)
   expect(isPathPaint({ stroke: { mode: 'solid', color: '#abcdef', width: Infinity } }, shapePaintModes)).toBe(false)
   expect(isPathPaint({ fill: { mode: 'solid', color: 'url(#mask)' } }, shapePaintModes)).toBe(false)
+  expect(isPathPaint({ stroke: { mode: 'solid', color: '#abcdef', width: 8, cap: 'square' } }, motifPaintModes)).toBe(true)
+  expect(isPathPaint({ stroke: { mode: 'solid', color: '#abcdef', width: 8, cap: 'invalid' } }, shapePaintModes)).toBe(false)
 })
 
 test('keeps legacy appearance and distinguishes motifs with different paint', () => {
@@ -17,6 +19,8 @@ test('keeps legacy appearance and distinguishes motifs with different paint', ()
   expect(shapePaint({ ...defaultProject, keepFill: false, enabled: false }).fill).toBeUndefined()
   const paint: PathPaint = { stroke: { mode: 'solid', color: '#abcdef', width: 16 } }
   expect(samePathPaint(paint, { ...paint })).toBe(true)
+  expect(samePathPaint(paint, { stroke: { ...paint.stroke!, cap: 'square' } })).toBe(false)
+  expect(samePathPaint(paint, { stroke: { ...paint.stroke!, cap: 'round' } })).toBe(true)
   expect(samePathPaint(paint, { stroke: { ...paint.stroke!, width: 17 } })).toBe(false)
   expect(motifColors(motifs.Dash, '#abcdef')).toEqual({ fill: 'none', stroke: '#abcdef' })
 })

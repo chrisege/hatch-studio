@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add stroke width and ends to the toolbar
+
+Added a width slider and Round and Square ends to the stroke popout and kept the inspector in sync. Stroke ends are preserved in project files, the preview, and SVG export.
+
 ## Add toolbar fill and stroke swatches
 
 Added quick Fill and Stroke color and mode controls to the left toolbar for shapes and motifs. The swap button exchanges both paints and their hatch settings in one undo step while keeping the stroke width.

@@ -29,7 +29,7 @@ Hold **Shift** while dragging with the rectangle or ellipse tool to draw a squar
 
 ## Shape and motif appearance
 
-Use the Fill and Stroke swatches in the left toolbar to pick paint quickly, or click **Swap fill and stroke** to exchange their modes, colors, and hatch settings. Stroke width stays with the outline.
+Use the Fill and Stroke swatches in the left toolbar to pick paint quickly, or click **Swap fill and stroke** to exchange their modes, colors, and hatch settings. The Stroke popout has a width slider, numeric entry, and Round or Square ends. Width and ends stay with the outline when you swap paints.
 
 Use **Shape appearance** to set Fill and Stroke independently to Solid, Transparent, or Hatch. Solid paint has its own color, and visible strokes have their own width. When a shape has a hatched stroke, use **Fill hatch** and **Stroke hatch** to edit independent motifs, colors, density, transforms, and variation. A newly hatched stroke starts with the fill’s current settings. The Hatch appearance section controls the repeating motif’s ink and optional fill background.
 

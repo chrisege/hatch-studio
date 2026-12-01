@@ -23,10 +23,10 @@ export function changeShapePaint(item: ShapeItem, paint: PathPaint): ShapeItem {
 
 export function swapShapePaint(item: ShapeItem): ShapeItem {
   const fill = shapeFill(item)
-  const { width, ...stroke } = shapeStroke(item)
+  const { width, cap, ...stroke } = shapeStroke(item)
   return {
     ...item,
-    paint: { fill: stroke, stroke: { ...fill, width } },
+    paint: { fill: stroke, stroke: { ...fill, width, ...(cap && { cap }) } },
     hatch: hatchFor(item, 'stroke'),
     strokeHatch: withoutBoundary(item.hatch),
   }
@@ -43,6 +43,6 @@ export function motifStroke(shape: Shape, hatch: Hatch): StrokePaint<MotifPaintM
 
 export function swapMotifPaint(shape: Shape, hatch: Hatch): Shape {
   const fill = motifFill(shape, hatch)
-  const { width, ...stroke } = motifStroke(shape, hatch)
-  return { ...shape, paint: { fill: stroke, stroke: { ...fill, width } } }
+  const { width, cap, ...stroke } = motifStroke(shape, hatch)
+  return { ...shape, paint: { fill: stroke, stroke: { ...fill, width, ...(cap && { cap }) } } }
 }

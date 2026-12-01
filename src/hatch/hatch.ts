@@ -111,11 +111,14 @@ export function motifColors(motif: Shape, ink: string) {
 export function shapePaint(hatch: Hatch, paint?: PathPaint, strokeHatch?: HatchSettings) {
   const { fill, stroke } = paint ?? {}
   const useHatch = hatch.enabled !== false
+  const width = stroke?.width ?? 2
+  const cap = stroke?.cap ?? 'round'
   const hatchFill = !fill || fill.mode === 'hatch'
   return {
     fill: fill?.mode === 'solid' ? fill.color : hatchFill && hatch.keepFill ? hatch.paper : undefined,
     stroke: stroke?.mode === 'solid' ? stroke.color : undefined,
-    width: stroke?.width ?? 2,
+    width, cap,
+    outlineWidth: cap === 'square' ? width * Math.SQRT2 : width,
     hatchFill: hatchFill && useHatch,
     hatchStroke: stroke?.mode === 'hatch' && (strokeHatch ?? hatch).enabled !== false,
   }
@@ -137,7 +140,7 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
   const maxScale = Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100)
   const extraMotifRadius = motifWidth === undefined ? 0
     : motifWidth * 18 / Math.max(motif.bounds.width, motif.bounds.height, 1) * maxScale
-      * (1 + (variation?.amount ?? 0) / project.thickness)
+      * (1 + (variation?.amount ?? 0) / project.thickness) * (motifStroke?.cap === 'square' ? Math.SQRT2 : 1)
   const extraPadding = outlineWidth / 2 + extraMotifRadius
   const spanX = bounds.width + 2 * extraPadding
   const spanY = bounds.height + 2 * extraPadding
@@ -196,6 +199,7 @@ export function describePattern(hatch: Hatch, outlineWidth: number) {
     path: motif.path,
     transform: motifTransform(motif),
     ...motifColors(motif, hatch.ink),
+    cap: motif.paint?.stroke?.cap ?? 'round',
     strokeWidth: copies[0]?.strokeWidth === undefined ? motif.paint?.stroke?.width ?? motifStrokeWidth(motif, hatch.thickness) : undefined,
     copies,
   }
@@ -205,27 +209,27 @@ export function svgHatch(project: Hatch, motifId: string, boundaryId: string, pa
   const style = shapePaint(project, paint, strokeHatch)
   const path = project.boundary.path
   const fill = style.fill ? `<path d="${path}" fill="${style.fill}" fill-rule="evenodd"/>` : ''
-  const stroke = style.stroke ? `<path d="${path}" fill="none" stroke="${style.stroke}" stroke-width="${style.width}" stroke-linejoin="round" stroke-linecap="round"/>` : ''
+  const stroke = style.stroke ? `<path d="${path}" fill="none" stroke="${style.stroke}" stroke-width="${style.width}" stroke-linejoin="round" stroke-linecap="${style.cap}"/>` : ''
   if (!style.hatchFill && !style.hatchStroke) return fill + stroke
 
   function renderPattern(hatch: Hatch, id: string, outlineWidth: number) {
-    const { copies, path, transform, fill, stroke, strokeWidth } = describePattern(hatch, outlineWidth)
+    const { copies, path, transform, fill, stroke, strokeWidth, cap } = describePattern(hatch, outlineWidth)
     const widthAttribute = (width: number | undefined) => width === undefined ? '' : ` stroke-width="${width}"`
     return {
-      definition: `<path id="${id}" d="${path}" transform="${transform}" fill="${fill}" stroke="${stroke}"${widthAttribute(strokeWidth)} stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>`,
+      definition: `<path id="${id}" d="${path}" transform="${transform}" fill="${fill}" stroke="${stroke}"${widthAttribute(strokeWidth)} stroke-linecap="${cap}" stroke-linejoin="round" fill-rule="evenodd"/>`,
       uses: copies.map(copy => `<use href="#${id}" xlink:href="#${id}" transform="${copy.transform}"${widthAttribute(copy.strokeWidth)}/>`).join('\n    '),
     }
   }
 
   const maskId = `${boundaryId}-stroke`
-  const bounds = outlineBounds(project.boundary.bounds, style.width)
-  const fillPattern = style.hatchFill ? renderPattern(project, motifId, style.hatchStroke && !strokeHatch ? style.width : 0) : null
+  const bounds = outlineBounds(project.boundary.bounds, style.outlineWidth)
+  const fillPattern = style.hatchFill ? renderPattern(project, motifId, style.hatchStroke && !strokeHatch ? style.outlineWidth : 0) : null
   const strokePattern = style.hatchStroke ? renderPattern(strokeHatch ? { ...strokeHatch, boundary: project.boundary } : project,
-    fillPattern ? `stroke-${motifId}` : motifId, style.width) : null
+    fillPattern ? `stroke-${motifId}` : motifId, style.outlineWidth) : null
 
   return `<defs>
     ${fillPattern ? `<clipPath id="${boundaryId}"><path d="${path}" clip-rule="evenodd"/></clipPath>` : ''}
-    ${strokePattern ? `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}"><path d="${path}" fill="none" stroke="white" stroke-width="${style.width}" stroke-linecap="round" stroke-linejoin="round"/></mask>` : ''}
+    ${strokePattern ? `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}"><path d="${path}" fill="none" stroke="white" stroke-width="${style.width}" stroke-linecap="${style.cap}" stroke-linejoin="round"/></mask>` : ''}
     ${fillPattern?.definition ?? ''}
     ${strokePattern?.definition ?? ''}
   </defs>

@@ -3,9 +3,10 @@ import TooltipButton from '@/components/TooltipButton'
 import { changeShapePaint, motifFill, motifStroke, shapeFill, shapeStroke, swapMotifPaint, swapShapePaint } from '@/document/appearance'
 import { hatchFor, withHatch, type ShapeItem } from '@/document/document'
 import type { HatchChannel } from '@/hatch/hatch'
-import { motifPaintModes, shapePaintModes, type MotifPaintMode, type PaintMode } from '@/hatch/paint'
+import { motifPaintModes, shapePaintModes, type MotifPaintMode, type PaintMode, type StrokePaint } from '@/hatch/paint'
 import type { useColorLibrary } from '@/library/color-library'
 import ToolbarPaintSwatch from './ToolbarPaintSwatch'
+import StrokeGeometryControls from './StrokeGeometryControls'
 import type useEditorDocument from './useEditorDocument'
 import type useMotifEditor from './useMotifEditor'
 
@@ -21,13 +22,13 @@ export default function ToolbarPaint({ editor, layer, motif, library }: {
   const stroke = motifShape && motifHatch ? motifStroke(motifShape, motifHatch) : shapeStroke(layer)
   const modes = motifShape && motifHatch ? motifPaintModes : shapePaintModes
 
-  function change(channel: HatchChannel, changes: { mode?: PaintMode; color?: string }) {
+  function change(channel: HatchChannel, changes: Partial<StrokePaint>, fromSlider = false) {
     if (motifShape && motifHatch) {
-      const motifChanges = changes as { mode?: MotifPaintMode; color?: string }
+      const motifChanges = changes as Partial<StrokePaint<MotifPaintMode>>
       const paint = channel === 'fill'
         ? { fill: { ...motifFill(motifShape, motifHatch), ...motifChanges } }
         : { stroke: { ...motifStroke(motifShape, motifHatch), ...motifChanges } }
-      editor.commitMotif(layer, { ...motifShape, paint: { ...motifShape.paint, ...paint } })
+      editor.commitMotif(layer, { ...motifShape, paint: { ...motifShape.paint, ...paint } }, fromSlider)
       return
     }
 
@@ -38,7 +39,7 @@ export default function ToolbarPaint({ editor, layer, motif, library }: {
       }
       return changeShapePaint(item, channel === 'fill'
         ? { fill: { ...shapeFill(item), ...changes } } : { stroke: { ...shapeStroke(item), ...changes } })
-    })
+    }, fromSlider)
   }
 
   function swap() {
@@ -51,7 +52,10 @@ export default function ToolbarPaint({ editor, layer, motif, library }: {
       <div className="toolbar-paint-swatches">
         <ToolbarPaintSwatch channel="stroke" mode={stroke.mode} modes={modes} library={library}
           color={stroke.mode === 'hatch' ? hatchFor(layer, 'stroke').ink : stroke.color}
-          onMode={mode => change('stroke', { mode })} onColor={color => change('stroke', { color })} />
+          onMode={mode => change('stroke', { mode })} onColor={color => change('stroke', { color })}>
+          {stroke.mode !== 'transparent' && <StrokeGeometryControls label="Quick stroke" stroke={stroke} gesture={editor.rangeEvents}
+            onChange={(changes, fromSlider) => change('stroke', changes, fromSlider)} />}
+        </ToolbarPaintSwatch>
         <ToolbarPaintSwatch channel="fill" mode={fill.mode} modes={modes} library={library}
           color={fill.mode === 'hatch' ? hatchFor(layer, 'fill').ink : fill.color}
           onMode={mode => change('fill', { mode })} onColor={color => change('fill', { color })} />
