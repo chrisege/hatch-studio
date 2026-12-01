@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch'
 import type { NamedMotif, ShapeItem } from '@/document/document'
 import ColorPicker from '@/library/ColorPicker'
 import type { useColorLibrary } from '@/library/color-library'
-import { generateHatch, variationLimits, type Hatch } from './hatch'
+import { generateHatch, shapePaint, variationLimits, type Hatch } from './hatch'
 import MotifPicker from './MotifPicker'
 import Panel from './Panel'
 import Range, { type RangeGesture } from './Range'
@@ -23,8 +23,12 @@ export default function HatchInspector({ shape, customMotifs, colorLibrary, patc
   gesture: RangeGesture
 }) {
   const project = shape.hatch
+  const hasHatchBackground = !shape.paint?.fill || shape.paint.fill.mode === 'hatch'
   const strokeVariation = project.strokeVariation ?? { mode: 'Constant', amount: 0 }
-  const instanceCount = useMemo(() => project.enabled !== false ? generateHatch(project).length : 0, [project])
+  const instanceCount = useMemo(() => {
+    const style = shapePaint(project, shape.paint)
+    return style.hatchFill || style.hatchStroke ? generateHatch(project, style.hatchStroke ? style.width : 0).length : 0
+  }, [project, shape.paint])
 
   function parameter(key: 'density' | 'dispersion' | 'direction' | 'thickness', label: string, options: {
     min?: number; max?: number; unit?: string; step?: number
@@ -70,16 +74,16 @@ export default function HatchInspector({ shape, customMotifs, colorLibrary, patc
           parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
       </Panel>
 
-      <Panel title="Appearance">
+      <Panel title="Hatch appearance">
         {parameter('thickness', 'Stroke weight', { ...variationLimits.stroke, step: 0.25, unit: ' px' })}
         <VariationControls label="Stroke" setting={strokeVariation} maxAmount={variationLimits.stroke.maxAmount}
           unit="px" step={0.25} className="variation stroke-variation" gesture={gesture}
           onChange={(changes, fromSlider) => patch({ strokeVariation: { ...strokeVariation, ...changes } }, fromSlider)} />
         <div className="color-controls">
           <ColorPicker label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
-          <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!project.keepFill} onChange={paper => patch({ paper })} />
+          <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!hasHatchBackground || !project.keepFill} onChange={paper => patch({ paper })} />
         </div>
-        <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
+        <label className="field-line switch-line">Show boundary fill <Switch disabled={!hasHatchBackground} checked={hasHatchBackground && project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
       </Panel>
     </div>
   )

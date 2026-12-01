@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add independent fill and stroke paint
+
+Added independent Solid, Transparent, and Hatch modes with stroke width controls for artboard shapes. Motifs support Solid and Transparent paint, and both the editor and SVG export preserve those choices without changing the appearance of existing projects.
+
 ## Roughen shape and motif paths
 
 Added an inspector control that previews jagged or smooth path irregularities with adjustable amount, detail, and seed. Applying the preview makes an undoable geometry edit.

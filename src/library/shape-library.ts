@@ -56,7 +56,7 @@ export function fitShape(shape: Shape, frame: Frame, kit: PathKit): Shape {
     const x = (frame.width - width * scale) / 2
     const y = (frame.height - height * scale) / 2
     path.transform(scale, 0, x - fLeft * scale, 0, scale, y - fTop * scale, 0, 0, 1)
-    return { path: path.toSVGString(), filled: shape.filled, bounds: {
+    return { ...shape, path: path.toSVGString(), bounds: {
       x: round(x), y: round(y), width: Math.max(0.1, round(width * scale)), height: Math.max(0.1, round(height * scale)),
     } }
   } finally {

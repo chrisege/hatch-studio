@@ -43,7 +43,7 @@ export default function RoughenPath({ shape, getGeometry, onApply }: {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <Button variant="outline" size="xs"><Waves /> Roughen path</Button>
+        <Button variant="outline" size="xs" className="roughen-trigger"><Waves /> Roughen path</Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="color-library-popover roughen-popover" side="left" align="start" sideOffset={8}

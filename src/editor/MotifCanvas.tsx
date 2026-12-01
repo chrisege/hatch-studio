@@ -22,7 +22,7 @@ export default function MotifCanvas({ layer, motif, tool, getGeometry, onEdit, o
 
   return (
     <>
-      <Artwork frame={motifBoard} motif={{ id: layer.id, shape, ink: layer.hatch.ink }}
+      <Artwork frame={motifBoard} motif={{ id: layer.id, shape, hatch: layer.hatch }}
         interaction={{
           selection: selected ? [layer.id] : [], movable: tool === 'select',
           onSelect: id => select(id !== null), onMove: (_ids, dx, dy) => void move(dx, dy), onEdit,

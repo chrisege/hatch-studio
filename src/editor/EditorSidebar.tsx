@@ -1,6 +1,8 @@
 import type { PathKit } from 'pathkit-wasm'
 import RoughenPath from '@/canvas/RoughenPath'
 import Panel from '@/hatch/Panel'
+import { shapePaintModes, type PathPaint } from '@/hatch/paint'
+import PathPaintControls from './PathPaintControls'
 import { Input } from '@/components/ui/input'
 import HatchInspector from '@/hatch/HatchInspector'
 import { resetHatch } from '@/document/document'
@@ -23,6 +25,17 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, editMoti
   const { document, selection, selectedItem, selectedShape, chosen, customMotifs, canRaise, canLower,
     select, duplicate, remove, group, ungroup, reorder, resizeArtboard, changeItem, patch, patchShape, renameMotif, rangeEvents } = editor
 
+  function updatePaint(paint: PathPaint, fromSlider = false) {
+    patchShape(item => {
+      const enablesHatch = (paint.fill?.mode === 'hatch' && item.paint?.fill?.mode !== 'hatch')
+        || (paint.stroke?.mode === 'hatch' && item.paint?.stroke?.mode !== 'hatch')
+      return {
+        ...item, paint: { ...item.paint, ...paint },
+        hatch: enablesHatch && item.hatch.enabled === false ? { ...item.hatch, enabled: true } : item.hatch,
+      }
+    }, fromSlider)
+  }
+
   return (
     <aside className="inspector" aria-label="Inspector">
       <ArtboardSettings frame={document.frame} onResize={resizeArtboard} />
@@ -39,9 +52,13 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, editMoti
           }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
       </label>}
       <ArrangePanel {...arrangement} />
-      {selectedShape && <Panel title="Shape appearance">
-        <RoughenPath key={selectedShape.id} shape={selectedShape.hatch.boundary} getGeometry={getGeometry}
-          onApply={next => editor.commitShape(selectedShape, next)} />
+      {selectedShape && <Panel key={selectedShape.id} title="Shape appearance" action={<RoughenPath
+        shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onApply={next => editor.commitShape(selectedShape, next)} />}>
+        <PathPaintControls label="Shape" modes={shapePaintModes}
+          fill={selectedShape.paint?.fill ?? { mode: 'hatch', color: selectedShape.hatch.paper }}
+          stroke={selectedShape.paint?.stroke ?? { mode: 'transparent', color: selectedShape.hatch.ink, width: 2 }}
+          library={colorLibrary} gesture={rangeEvents}
+          onFill={fill => updatePaint({ fill })} onStroke={(stroke, fromSlider) => updatePaint({ stroke }, fromSlider)} />
       </Panel>}
       {selectedShape ? <HatchInspector key={selectedShape.id} shape={selectedShape} customMotifs={customMotifs}
         colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif}

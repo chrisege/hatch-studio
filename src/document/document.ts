@@ -2,10 +2,11 @@ import {
   artboard, clamp, defaultProject, isHatch, isProjectName, isShape, parseProject, round, svgDocument, svgHatch,
   type Hatch, type Point, type Project, type Shape,
 } from '@/hatch/hatch'
+import { isPathPaint, samePathPaint, shapePaintModes, type PathPaint } from '@/hatch/paint'
 
 export type Frame = { width: number; height: number }
 type ItemBase = { id: string; name: string; hidden: boolean }
-export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch }
+export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch; paint?: PathPaint }
 export type Group = ItemBase & { kind: 'group'; children: Item[] }
 export type Item = ShapeItem | Group
 export type NamedMotif = { id: string; name: string; shape: Shape }
@@ -57,7 +58,7 @@ export function nextMotifName(motifs: NamedMotif[]) {
 }
 
 export function sameMotifShape(a: Shape, b: Shape) {
-  return a.path === b.path && a.filled === b.filled
+  return a.path === b.path && a.filled === b.filled && samePathPaint(a.paint, b.paint)
     && a.bounds.x === b.bounds.x && a.bounds.y === b.bounds.y
     && a.bounds.width === b.bounds.width && a.bounds.height === b.bounds.height
 }
@@ -103,7 +104,7 @@ export function parseDocument(source: string): StudioDocument {
       || typeof value.name !== 'string' || !value.name.trim() || typeof value.hidden !== 'boolean') return false
     ids.add(value.id)
     return value.kind === 'group' ? Array.isArray(value.children) && value.children.every(validItem)
-      : value.kind === 'shape' && validPoint(value.position) && isHatch(value.hatch)
+      : value.kind === 'shape' && validPoint(value.position) && isHatch(value.hatch) && isPathPaint(value.paint, shapePaintModes)
   }
 
   function validMotifs(value: unknown) {
@@ -215,7 +216,7 @@ export function exportDocument(document: StudioDocument) {
       if (item.kind === 'group') return `<g>\n${renderItems(item.children)}\n</g>`
       const key = index++
       return `<g transform="translate(${item.position.x} ${item.position.y})">
-  ${svgHatch(item.hatch, `motif-${key}`, `boundary-${key}`)}
+  ${svgHatch(item.hatch, `motif-${key}`, `boundary-${key}`, item.paint)}
 </g>`
     }).join('\n')
   }

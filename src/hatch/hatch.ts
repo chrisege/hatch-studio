@@ -1,9 +1,11 @@
+import { isPathPaint, motifPaintModes, type MotifPaintMode, type PathPaint } from './paint'
+
 export const artboard = { width: 900, height: 620 }
 export const motifBoard = { width: 240, height: 240 }
 
 export type Point = { x: number; y: number }
 export type Bounds = Point & { width: number; height: number }
-export type Shape = { path: string; bounds: Bounds; filled: boolean }
+export type Shape = { path: string; bounds: Bounds; filled: boolean; paint?: PathPaint<MotifPaintMode> }
 export type Mode = 'Constant' | 'Linear' | 'Reflect' | 'Symmetric' | 'Random'
 export type VariationAmount = { mode: Mode; amount: number; randomSeed?: number }
 export const maxRandomSeed = 255
@@ -95,11 +97,50 @@ export function motifStrokeWidth(motif: Shape, thickness: number) {
   return thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36
 }
 
-export function generateHatch(project: Hatch) {
+export function motifColors(motif: Shape, ink: string) {
+  const { fill, stroke } = motif.paint ?? {}
+  return {
+    fill: fill ? (fill.mode === 'solid' ? fill.color : 'none') : motif.filled ? ink : 'none',
+    stroke: stroke ? (stroke.mode === 'solid' ? stroke.color : 'none') : ink,
+  }
+}
+
+export function shapePaint(hatch: Hatch, paint?: PathPaint) {
+  const { fill, stroke } = paint ?? {}
+  const useHatch = hatch.enabled !== false
+  const hatchFill = !fill || fill.mode === 'hatch'
+  return {
+    fill: fill?.mode === 'solid' ? fill.color : hatchFill && hatch.keepFill ? hatch.paper : undefined,
+    stroke: stroke?.mode === 'solid' ? stroke.color : undefined,
+    width: stroke?.width ?? 2,
+    hatchFill: hatchFill && useHatch,
+    hatchStroke: stroke?.mode === 'hatch' && useHatch,
+  }
+}
+
+export function outlineBounds(bounds: Bounds, width: number): Bounds {
+  const half = width / 2 + 1
+  return { x: bounds.x - half, y: bounds.y - half, width: bounds.width + half * 2, height: bounds.height + half * 2 }
+}
+
+export function generateHatch(project: Hatch, outlineWidth = 0) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project
-  const area = (bounds.width + 320) * (bounds.height + 320)
-  // Preserve the requested spacing for ordinary shapes and bound the work for oversized paths.
-  const spacing = Math.max(103 - density * 0.91, Math.sqrt(area / 9000), Math.max(bounds.width, bounds.height) / 1400)
+  const motif = getMotif(project)
+  const motifStroke = motif.paint?.stroke
+  const motifWidth = motifStroke?.mode === 'solid' ? motifStroke.width : undefined
+  const setting = project.strokeVariation
+  const variation = motifStroke?.mode !== 'transparent' && setting && setting.mode !== 'Constant' && setting.amount > 0
+    ? { ...setting, base: project.thickness } : null
+  const maxScale = Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100)
+  const extraMotifRadius = motifWidth === undefined ? 0
+    : motifWidth * 18 / Math.max(motif.bounds.width, motif.bounds.height, 1) * maxScale
+      * (1 + (variation?.amount ?? 0) / project.thickness)
+  const extraPadding = outlineWidth / 2 + extraMotifRadius
+  const spanX = bounds.width + 2 * extraPadding
+  const spanY = bounds.height + 2 * extraPadding
+  const area = (spanX + 320) * (spanY + 320)
+  // Preserve ordinary spacing while bounding the work for oversized paths and paint.
+  const spacing = Math.max(103 - density * 0.91, Math.sqrt(area / 9000), Math.max(spanX, spanY) / 1400)
   const rowSpacing = spacing * 0.86
   const angle = direction * Math.PI / 180
   const dx = Math.cos(angle)
@@ -107,15 +148,12 @@ export function generateHatch(project: Hatch) {
   const cx = bounds.x + bounds.width / 2
   const cy = bounds.y + bounds.height / 2
   const extent = (Math.abs(dx) * bounds.width + Math.abs(dy) * bounds.height) / 2 || 1
-  const setting = project.strokeVariation
-  const variation = setting && setting.mode !== 'Constant' && setting.amount > 0
-    ? { ...setting, base: project.thickness } : null
   const rotationSeed = variationSeed(seed, rotation)
   const scaleSeed = variationSeed(seed, scale)
   const strokeSeed = variation ? variationSeed(seed, variation) : seed
-  const strokeFactor = variation ? motifStrokeWidth(getMotif(project), 1) : 0
-  const radius = 36 * Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100) + project.thickness + (variation?.amount ?? 0)
-  const padding = radius + spacing * dispersion / 200
+  const strokeFactor = variation ? (motifWidth === undefined ? motifStrokeWidth(motif, 1) : motifWidth / project.thickness) : 0
+  const radius = 36 * maxScale + project.thickness + (variation?.amount ?? 0)
+  const padding = radius + spacing * dispersion / 200 + extraPadding
   const copies = []
   const firstRow = Math.floor((bounds.y - padding) / rowSpacing)
   const lastRow = Math.ceil((bounds.y + bounds.height + padding) / rowSpacing)
@@ -148,22 +186,31 @@ export function motifTransform(shape: Shape) {
   return `scale(${factor}) translate(${-x - width / 2} ${-y - height / 2})`
 }
 
-export function svgHatch(project: Hatch, motifId: string, boundaryId: string) {
-  const fill = project.keepFill ? `<path d="${project.boundary.path}" fill="${project.paper}" fill-rule="evenodd"/>` : ''
-  if (project.enabled === false) return fill
+export function svgHatch(project: Hatch, motifId: string, boundaryId: string, paint?: PathPaint) {
+  const style = shapePaint(project, paint)
+  const path = project.boundary.path
+  const fill = style.fill ? `<path d="${path}" fill="${style.fill}" fill-rule="evenodd"/>` : ''
+  const stroke = style.stroke ? `<path d="${path}" fill="none" stroke="${style.stroke}" stroke-width="${style.width}" stroke-linejoin="round" stroke-linecap="round"/>` : ''
+  if (!style.hatchFill && !style.hatchStroke) return fill + stroke
+
   const motif = getMotif(project)
-  const copies = generateHatch(project)
+  const copies = generateHatch(project, style.hatchStroke ? style.width : 0)
+  const colors = motifColors(motif, project.ink)
   const widthAttribute = (width: number | undefined) => width === undefined ? '' : ` stroke-width="${width}"`
-  const motifWidth = copies[0]?.strokeWidth === undefined ? motifStrokeWidth(motif, project.thickness) : undefined
+  const motifWidth = copies[0]?.strokeWidth === undefined ? motif.paint?.stroke?.width ?? motifStrokeWidth(motif, project.thickness) : undefined
   const uses = copies.map(copy => `<use href="#${motifId}" xlink:href="#${motifId}" transform="${copy.transform}"${widthAttribute(copy.strokeWidth)}/>`).join('\n    ')
+  const maskId = `${boundaryId}-stroke`
+  const bounds = outlineBounds(project.boundary.bounds, style.width)
+
   return `<defs>
-    <clipPath id="${boundaryId}"><path d="${project.boundary.path}" clip-rule="evenodd"/></clipPath>
-    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${motif.filled ? project.ink : 'none'}" stroke="${project.ink}"${widthAttribute(motifWidth)} stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>
+    ${style.hatchFill ? `<clipPath id="${boundaryId}"><path d="${path}" clip-rule="evenodd"/></clipPath>` : ''}
+    ${style.hatchStroke ? `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}"><path d="${path}" fill="none" stroke="white" stroke-width="${style.width}" stroke-linecap="round" stroke-linejoin="round"/></mask>` : ''}
+    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${colors.fill}" stroke="${colors.stroke}"${widthAttribute(motifWidth)} stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>
   </defs>
   ${fill}
-  <g clip-path="url(#${boundaryId})">
-    ${uses}
-  </g>`
+  ${style.hatchFill ? `<g clip-path="url(#${boundaryId})">\n    ${uses}\n  </g>` : ''}
+  ${stroke}
+  ${style.hatchStroke ? `<g mask="url(#${maskId})">\n    ${uses}\n  </g>` : ''}`
 }
 
 export function svgDocument(frame: { width: number; height: number }, content: string) {
@@ -188,7 +235,7 @@ export function isShape(value: unknown, widthLimit: number, heightLimit: number)
   if (!record(value) || !record(value.bounds)) return false
   const { x, y, width, height } = value.bounds
   return typeof value.path === 'string' && /^M[MLCQTAZHVSE0-9.,\s+-]+$/i.test(value.path)
-    && value.path.length <= 50000 && typeof value.filled === 'boolean'
+    && value.path.length <= 50000 && typeof value.filled === 'boolean' && isPathPaint(value.paint, motifPaintModes)
     && numberIn(x, -widthLimit, widthLimit) && numberIn(y, -heightLimit, heightLimit)
     && numberIn(width, 0.1, widthLimit * 3) && numberIn(height, 0.1, heightLimit * 3)
 }

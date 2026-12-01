@@ -151,10 +151,10 @@ export default function useEditorDocument() {
     })
   }
 
-  function commitMotif(layer: ShapeItem, shape: Shape) {
+  function commitMotif(layer: ShapeItem, shape: Shape, fromSlider = false) {
     if (!isShape(shape, artboard.width, artboard.height)) throw new Error('This edit exceeds the supported motif bounds.')
     const id = newId()
-    update(current => editMotif(current, layer.id, layer.hatch, shape, id))
+    update(current => editMotif(current, layer.id, layer.hatch, shape, id), fromSlider)
   }
 
   function duplicateMotif() {

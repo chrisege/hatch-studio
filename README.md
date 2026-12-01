@@ -27,6 +27,12 @@ Click the number beside any hatch slider to enter a value. When a control is set
 
 Hold **Shift** while dragging with the rectangle or ellipse tool to draw a square or circle. Double-click an artboard shape or press **A** on a selected shape to edit points and Bézier handles. Press **Esc** to return to Pointer. With Pointer, drag a corner to resize or the round handle to rotate. Hold **Shift** to preserve proportions while resizing or snap rotation to 15° increments. Tool shortcuts are **V** for pointer, **P** for pen, **R** for rectangle, and **E** for ellipse. Use arrow keys to nudge a selection by one pixel, or hold Shift for ten pixels. **Cmd/Ctrl+C** copies selected layers and **Cmd/Ctrl+V** pastes them into the current project. **Cmd/Ctrl+Z** undoes and **Cmd/Ctrl+Shift+Z** redoes.
 
+## Shape and motif appearance
+
+Use **Shape appearance** to set Fill and Stroke independently to Solid, Transparent, or Hatch. Solid paint has its own color, and visible strokes have their own width. Hatched fills and strokes use the selected shape’s hatch settings. The Hatch appearance section controls the repeating motif’s ink and optional fill background.
+
+The motif editor offers the same paint and Roughen Path controls. Motif paint supports Solid and Transparent, so motifs can be used in repeats without nesting another hatch. Explicit motif paint is shared by layers using that motif; use **Duplicate motif** for an independent variation.
+
 ## Color Library
 
 Open **My Colors** in either the **Ink** or **Fill** picker. Enter a name for the current color and save it. The collection is shared across projects in the same browser. Selecting a saved color copies its hex value into the active layer. You can rename or remove saved colors independently of the artwork.

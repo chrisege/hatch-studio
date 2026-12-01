@@ -1,12 +1,12 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import type { Point, Shape } from '@/hatch/hatch'
+import { motifColors, motifStrokeWidth, type Hatch, type Point, type Shape } from '@/hatch/hatch'
 import { HatchGraphic } from './HatchGraphic'
 import type { Frame, Item } from '@/document/document'
 
 
 type Gesture = { pointer: number; start: Point; ids: string[] }
 
-type MotifArtwork = { id: string; shape: Shape; ink: string }
+type MotifArtwork = { id: string; shape: Shape; hatch: Hatch }
 
 type CanvasInteraction = {
   selection: string[]
@@ -75,7 +75,7 @@ export default function Artwork({ frame, items, motif, interaction }: {
       return (
         <g key={item.id} transform={shift}>
           <g transform={`translate(${item.position.x} ${item.position.y})`}>
-            <g pointerEvents="none"><HatchGraphic hatch={item.hatch} /></g>
+            <g pointerEvents="none"><HatchGraphic hatch={item.hatch} paint={item.paint} /></g>
             {interaction && <path className="shape-hit" d={item.hatch.boundary.path} fill="transparent" fillRule="evenodd"
               data-hit={selected ?? chain[0]} data-shape-id={item.id} />}
             {selected && interaction && <path className="shape-selection" d={item.hatch.boundary.path}
@@ -88,6 +88,8 @@ export default function Artwork({ frame, items, motif, interaction }: {
 
   const motifOffset = motif && offset && gesture.current?.ids.includes(motif.id) ? offset : null
 
+  const motifStyle = motif && motifColors(motif.shape, motif.hatch.ink)
+
   return (
     <svg className="artwork" viewBox={`0 0 ${frame.width} ${frame.height}`} role="img" aria-label={motif ? "Motif artwork" : "Live hatch artwork"}
       tabIndex={interaction ? -1 : undefined} onDoubleClick={event => {
@@ -96,10 +98,10 @@ export default function Artwork({ frame, items, motif, interaction }: {
       }} onPointerDown={start} onPointerMove={move} onPointerUp={event => finish(event)}
       onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
       {motif ? <g transform={motifOffset ? `translate(${motifOffset.x} ${motifOffset.y})` : undefined}>
-        <path d={motif.shape.path} fill={motif.shape.filled ? motif.ink : 'none'} stroke={motif.ink}
-          strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd" pointerEvents="none" />
+        <path d={motif.shape.path} fill={motifStyle?.fill} stroke={motifStyle?.stroke}
+          strokeWidth={motif.shape.paint?.stroke?.width ?? motifStrokeWidth(motif.shape, motif.hatch.thickness)} strokeLinecap="round" strokeLinejoin="round" fillRule="evenodd" pointerEvents="none" />
         {interaction && <path className="shape-hit" d={motif.shape.path} fill="transparent" fillRule="evenodd"
-          stroke="transparent" strokeWidth={12} pointerEvents={motif.shape.filled ? 'painted' : 'stroke'}
+          stroke="transparent" strokeWidth={12} pointerEvents={motifStyle?.fill !== 'none' ? 'painted' : 'stroke'}
           data-hit={motif.id} data-shape-id={motif.id} />}
       </g> : renderItems(items)}
     </svg>
