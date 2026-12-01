@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Give hatched strokes independent settings
+
+Added separate Fill hatch and Stroke hatch settings, including independent motifs, ink, density, transforms, and variation. Existing projects keep their appearance, and both patterns are preserved in project files, clipboard data, and SVG export.
+
 ## Add independent fill and stroke paint
 
 Added independent Solid, Transparent, and Hatch modes with stroke width controls for artboard shapes. Motifs support Solid and Transparent paint, and both the editor and SVG export preserve those choices without changing the appearance of existing projects.

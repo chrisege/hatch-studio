@@ -388,3 +388,5 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .path-paint-controls { display: grid; gap: 8px; }
 .paint-mode [data-slot=select-trigger] { min-width: 112px; height: 28px; font-size: 12px; }
 .section-heading .roughen-trigger { width: auto; height: 26px; margin: 0; }
+
+.hatch-channel { display: flex; gap: 4px; padding: 8px 20px 0; }

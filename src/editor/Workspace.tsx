@@ -42,7 +42,7 @@ export default function Workspace({
     : tool === 'edit' ? 'Double-click an edge to add a point. Select a point and press Delete to remove it.'
     : 'Double-click to edit points. Drag handles to resize or rotate.'
   const previewItems = editingMotif && selectedShape && motif.draft
-    ? previewMotif(document.items, selectedShape, motif.draft) : document.items
+    ? previewMotif(document.items, selectedShape, motif.draft, editor.channel) : document.items
   const motifHeading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { motifHeading.current?.focus({ preventScroll: true }) }, [editingMotif])
   const zoomLabel = editingMotif ? 'Fit motif canvas' : 'Fit artboard'
@@ -54,7 +54,7 @@ export default function Workspace({
           <ArrowLeft /> Back to artboard
         </Button> : <h2 className="workspace-name">Artboard</h2>}
         <div className="history-actions">
-          <ShapeLibrary selected={selectedShape} frame={document.frame} getGeometry={getGeometry}
+          <ShapeLibrary selected={selectedShape && editor.selectedHatch && { ...selectedShape, hatch: editor.selectedHatch }} frame={document.frame} getGeometry={getGeometry}
             onPlace={(entry, position) => {
               addShape(entry.shape, { name: entry.name, position })
               switchView('Preview')

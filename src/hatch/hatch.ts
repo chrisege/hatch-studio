@@ -35,6 +35,9 @@ export type Hatch = {
   seed: number
 }
 
+export type HatchSettings = Omit<Hatch, 'boundary'>
+export type HatchChannel = 'fill' | 'stroke'
+
 export type Project = Hatch & { version: 1; name?: string }
 
 const motifBounds = { x: 32, y: 32, width: 176, height: 176 }
@@ -64,7 +67,7 @@ export const defaultProject: Project = {
 
 export const modes: Mode[] = ['Constant', 'Linear', 'Reflect', 'Symmetric', 'Random']
 
-export function getMotif(project: Hatch): Shape {
+export function getMotif(project: HatchSettings): Shape {
   return project.motif === 'Custom' ? project.custom ?? motifs.Ripple : motifs[project.motif]
 }
 
@@ -105,7 +108,7 @@ export function motifColors(motif: Shape, ink: string) {
   }
 }
 
-export function shapePaint(hatch: Hatch, paint?: PathPaint) {
+export function shapePaint(hatch: Hatch, paint?: PathPaint, strokeHatch?: HatchSettings) {
   const { fill, stroke } = paint ?? {}
   const useHatch = hatch.enabled !== false
   const hatchFill = !fill || fill.mode === 'hatch'
@@ -114,7 +117,7 @@ export function shapePaint(hatch: Hatch, paint?: PathPaint) {
     stroke: stroke?.mode === 'solid' ? stroke.color : undefined,
     width: stroke?.width ?? 2,
     hatchFill: hatchFill && useHatch,
-    hatchStroke: stroke?.mode === 'hatch' && useHatch,
+    hatchStroke: stroke?.mode === 'hatch' && (strokeHatch ?? hatch).enabled !== false,
   }
 }
 
@@ -186,31 +189,50 @@ export function motifTransform(shape: Shape) {
   return `scale(${factor}) translate(${-x - width / 2} ${-y - height / 2})`
 }
 
-export function svgHatch(project: Hatch, motifId: string, boundaryId: string, paint?: PathPaint) {
-  const style = shapePaint(project, paint)
+export function describePattern(hatch: Hatch, outlineWidth: number) {
+  const motif = getMotif(hatch)
+  const copies = generateHatch(hatch, outlineWidth)
+  return {
+    path: motif.path,
+    transform: motifTransform(motif),
+    ...motifColors(motif, hatch.ink),
+    strokeWidth: copies[0]?.strokeWidth === undefined ? motif.paint?.stroke?.width ?? motifStrokeWidth(motif, hatch.thickness) : undefined,
+    copies,
+  }
+}
+
+export function svgHatch(project: Hatch, motifId: string, boundaryId: string, paint?: PathPaint, strokeHatch?: HatchSettings) {
+  const style = shapePaint(project, paint, strokeHatch)
   const path = project.boundary.path
   const fill = style.fill ? `<path d="${path}" fill="${style.fill}" fill-rule="evenodd"/>` : ''
   const stroke = style.stroke ? `<path d="${path}" fill="none" stroke="${style.stroke}" stroke-width="${style.width}" stroke-linejoin="round" stroke-linecap="round"/>` : ''
   if (!style.hatchFill && !style.hatchStroke) return fill + stroke
 
-  const motif = getMotif(project)
-  const copies = generateHatch(project, style.hatchStroke ? style.width : 0)
-  const colors = motifColors(motif, project.ink)
-  const widthAttribute = (width: number | undefined) => width === undefined ? '' : ` stroke-width="${width}"`
-  const motifWidth = copies[0]?.strokeWidth === undefined ? motif.paint?.stroke?.width ?? motifStrokeWidth(motif, project.thickness) : undefined
-  const uses = copies.map(copy => `<use href="#${motifId}" xlink:href="#${motifId}" transform="${copy.transform}"${widthAttribute(copy.strokeWidth)}/>`).join('\n    ')
+  function renderPattern(hatch: Hatch, id: string, outlineWidth: number) {
+    const { copies, path, transform, fill, stroke, strokeWidth } = describePattern(hatch, outlineWidth)
+    const widthAttribute = (width: number | undefined) => width === undefined ? '' : ` stroke-width="${width}"`
+    return {
+      definition: `<path id="${id}" d="${path}" transform="${transform}" fill="${fill}" stroke="${stroke}"${widthAttribute(strokeWidth)} stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>`,
+      uses: copies.map(copy => `<use href="#${id}" xlink:href="#${id}" transform="${copy.transform}"${widthAttribute(copy.strokeWidth)}/>`).join('\n    '),
+    }
+  }
+
   const maskId = `${boundaryId}-stroke`
   const bounds = outlineBounds(project.boundary.bounds, style.width)
+  const fillPattern = style.hatchFill ? renderPattern(project, motifId, style.hatchStroke && !strokeHatch ? style.width : 0) : null
+  const strokePattern = style.hatchStroke ? renderPattern(strokeHatch ? { ...strokeHatch, boundary: project.boundary } : project,
+    fillPattern ? `stroke-${motifId}` : motifId, style.width) : null
 
   return `<defs>
-    ${style.hatchFill ? `<clipPath id="${boundaryId}"><path d="${path}" clip-rule="evenodd"/></clipPath>` : ''}
-    ${style.hatchStroke ? `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}"><path d="${path}" fill="none" stroke="white" stroke-width="${style.width}" stroke-linecap="round" stroke-linejoin="round"/></mask>` : ''}
-    <path id="${motifId}" d="${motif.path}" transform="${motifTransform(motif)}" fill="${colors.fill}" stroke="${colors.stroke}"${widthAttribute(motifWidth)} stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd"/>
+    ${fillPattern ? `<clipPath id="${boundaryId}"><path d="${path}" clip-rule="evenodd"/></clipPath>` : ''}
+    ${strokePattern ? `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}"><path d="${path}" fill="none" stroke="white" stroke-width="${style.width}" stroke-linecap="round" stroke-linejoin="round"/></mask>` : ''}
+    ${fillPattern?.definition ?? ''}
+    ${strokePattern?.definition ?? ''}
   </defs>
   ${fill}
-  ${style.hatchFill ? `<g clip-path="url(#${boundaryId})">\n    ${uses}\n  </g>` : ''}
+  ${fillPattern ? `<g clip-path="url(#${boundaryId})">\n    ${fillPattern.uses}\n  </g>` : ''}
   ${stroke}
-  ${style.hatchStroke ? `<g mask="url(#${maskId})">\n    ${uses}\n  </g>` : ''}`
+  ${strokePattern ? `<g mask="url(#${maskId})">\n    ${strokePattern.uses}\n  </g>` : ''}`
 }
 
 export function svgDocument(frame: { width: number; height: number }, content: string) {
@@ -250,14 +272,13 @@ function validVariation(value: unknown, { min, max, maxAmount }: typeof variatio
   return validAmount(value, maxAmount) && numberIn(value.base, min, max)
 }
 
-export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {
+export function isHatchSettings(data: unknown): data is HatchSettings {
   return record(data)
     && (data.enabled === undefined || typeof data.enabled === 'boolean')
     && ([...Object.keys(motifs), 'Custom']).includes(data.motif as string)
     && (data.customId === undefined || (typeof data.customId === 'string' && data.customId.length > 0))
     && (data.custom === null || isShape(data.custom, artboard.width, artboard.height))
     && (data.motif !== 'Custom' || data.custom !== null)
-    && isShape(data.boundary, width, height)
     && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)
     && numberIn(data.direction, 0, 360) && numberIn(data.thickness, variationLimits.stroke.min, variationLimits.stroke.max)
     && (data.strokeVariation === undefined || validAmount(data.strokeVariation, variationLimits.stroke.maxAmount))
@@ -265,6 +286,10 @@ export function isHatch(data: unknown, width = 100_000, height = 100_000): data 
     && numberIn(data.seed, 0, 0xffffffff) && Number.isInteger(data.seed)
     && typeof data.keepFill === 'boolean'
     && [data.ink, data.paper].every(value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))
+}
+
+export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {
+  return record(data) && isShape(data.boundary, width, height) && isHatchSettings(data)
 }
 
 export function isProjectName(value: unknown): value is string | undefined {

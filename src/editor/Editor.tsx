@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import type { Tool } from '@/canvas/Drawing'
-import type { Shape } from '@/hatch/hatch'
+import type { HatchChannel, Shape } from '@/hatch/hatch'
 import EditorSidebar from './EditorSidebar'
 import MotifInspector from './MotifInspector'
 import ProjectHeader from './ProjectHeader'
@@ -20,7 +20,8 @@ async function loadGeometry() {
 export type EditorProps = { getGeometry?: () => Promise<PathKit> }
 
 export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
-  const editor = useEditorDocument()
+  const [hatchChannel, setHatchChannel] = useState<HatchChannel>('fill')
+  const editor = useEditorDocument(hatchChannel)
   const [view, setView] = useState<EditorView>('Preview')
   const [tool, setTool] = useState<Tool>('select')
   const [zoom, setZoom] = useState(100)
@@ -28,7 +29,7 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
   const drawingKeys = useRef<((key: string) => boolean) | null>(null)
   const activeView = editor.selectedShape ? view : 'Preview'
   const motif = useMotifEditor(editor, getGeometry, setNotice)
-  const files = useProjectFiles(editor.document, editor.replace, editor.update, () => switchView('Preview'), setNotice)
+  const files = useProjectFiles(editor.document, editor.replace, editor.update, () => { setHatchChannel('fill'); switchView('Preview') }, setNotice)
   const arrangement = useArrangement(editor, getGeometry, setNotice)
   useEditorInput(editor, { activeView, tool, chooseTool, switchView, drawingKeys, motif })
 
@@ -77,7 +78,7 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
         {activeView === 'Motif' && editor.selectedShape ?
           <MotifInspector layer={editor.selectedShape} editor={editor} drawMotif={drawMotif}
             getGeometry={getGeometry} centerMotif={motif.center} onPick={() => { motif.select(true); setTool('select') }} /> :
-          <EditorSidebar editor={editor} getGeometry={getGeometry} arrangement={arrangement} notify={setNotice}
+          <EditorSidebar editor={editor} setHatchChannel={setHatchChannel} getGeometry={getGeometry} arrangement={arrangement} notify={setNotice}
             drawMotif={drawMotif} editMotif={() => switchView('Motif')} />}
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}

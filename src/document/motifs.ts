@@ -1,7 +1,7 @@
-import { getMotif, type Hatch, type Shape } from '@/hatch/hatch'
-import { sameMotifShape, siblingsContaining, type Item, type NamedMotif, type ShapeItem, type StudioDocument } from './document'
+import { getMotif, type Hatch, type HatchChannel, type HatchSettings, type Shape } from '@/hatch/hatch'
+import { hatchFor, withHatch, sameMotifShape, siblingsContaining, type Item, type NamedMotif, type ShapeItem, type StudioDocument } from './document'
 
-export function applyMotif(hatch: Hatch, entry: NamedMotif): Hatch {
+export function applyMotif<T extends HatchSettings>(hatch: T, entry: NamedMotif): T {
   return { ...hatch, motif: 'Custom', custom: entry.shape, customId: entry.id }
 }
 
@@ -18,38 +18,49 @@ export function motifCopyName(name: string, collection: NamedMotif[]) {
 }
 
 export function motifUsage(items: Item[], id: string): number {
+  const uses = (hatch?: HatchSettings) => hatch?.motif === 'Custom' && hatch.customId === id
   return items.reduce((count, item) => count + (item.kind === 'group' ? motifUsage(item.children, id)
-    : Number(item.hatch.motif === 'Custom' && item.hatch.customId === id)), 0)
+    : Number(uses(item.hatch) || uses(item.strokeHatch))), 0)
 }
 
-export function editMotif(document: StudioDocument, layerId: string, before: Hatch, shape: Shape, nextId: string): StudioDocument {
+export function editMotif(document: StudioDocument, layerId: string, before: Hatch, shape: Shape, nextId: string,
+  channel: HatchChannel = 'fill'): StudioDocument {
   const layer = siblingsContaining(document.items, layerId)?.find(item => item.id === layerId)
-  if (layer?.kind !== 'shape' || layer.hatch.motif !== before.motif || layer.hatch.customId !== before.customId
-    || getMotif(layer.hatch) !== getMotif(before) || sameMotifShape(getMotif(before), shape)) return document
+  if (layer?.kind !== 'shape') return document
+  const hatch = hatchFor(layer, channel)
+  if (hatch.motif !== before.motif || hatch.customId !== before.customId
+    || getMotif(hatch) !== getMotif(before) || sameMotifShape(getMotif(before), shape)) return document
 
   const collection = document.customMotifs ?? []
   const shared = before.motif === 'Custom' ? collection.find(entry => entry.id === before.customId) : undefined
   const entry = shared ? { ...shared, shape } : { id: nextId, name: motifCopyName(before.motif, collection), shape }
 
   return {
-    ...document, items: updateReferences(document.items, layerId, entry, shared?.id),
+    ...document, items: updateReferences(document.items, layerId, channel, entry, shared?.id),
     customMotifs: shared ? collection.map(motif => motif === shared ? entry : motif) : [...collection, entry],
   }
 }
 
-export function previewMotif(items: Item[], layer: ShapeItem, shape: Shape) {
-  const sharedId = layer.hatch.motif === 'Custom' ? layer.hatch.customId : undefined
-  return updateReferences(items, layer.id, { id: sharedId ?? layer.id, name: layer.name, shape }, sharedId)
+export function previewMotif(items: Item[], layer: ShapeItem, shape: Shape, channel: HatchChannel = 'fill') {
+  const hatch = hatchFor(layer, channel)
+  const sharedId = hatch.motif === 'Custom' ? hatch.customId : undefined
+  return updateReferences(items, layer.id, channel, { id: sharedId ?? layer.id, name: layer.name, shape }, sharedId)
 }
 
-function updateReferences(items: Item[], layerId: string, entry: NamedMotif, sharedId?: string): Item[] {
+function updateReferences(items: Item[], layerId: string, channel: HatchChannel, entry: NamedMotif, sharedId?: string): Item[] {
+  function update<T extends HatchSettings>(hatch: T): T {
+    return sharedId && hatch.customId === sharedId ? { ...hatch, custom: entry.shape } : hatch
+  }
+
   const next = items.map(item => {
     if (item.kind === 'group') {
-      const children = updateReferences(item.children, layerId, entry, sharedId)
+      const children = updateReferences(item.children, layerId, channel, entry, sharedId)
       return children === item.children ? item : { ...item, children }
     }
-    if (sharedId && item.hatch.customId === sharedId) return { ...item, hatch: { ...item.hatch, custom: entry.shape } }
-    return item.id === layerId ? { ...item, hatch: applyMotif(item.hatch, entry) } : item
+    if (!sharedId && item.id === layerId) return withHatch(item, channel, applyMotif(hatchFor(item, channel), entry))
+    const hatch = update(item.hatch)
+    const strokeHatch = item.strokeHatch && update(item.strokeHatch)
+    return hatch !== item.hatch || strokeHatch !== item.strokeHatch ? { ...item, hatch, ...(strokeHatch && { strokeHatch }) } : item
   })
   return next.some((item, index) => item !== items[index]) ? next : items
 }

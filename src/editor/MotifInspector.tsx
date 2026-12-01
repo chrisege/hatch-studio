@@ -3,7 +3,7 @@ import RoughenPath from '@/canvas/RoughenPath'
 import { clamp, getMotif, motifStrokeWidth, round, type Hatch } from '@/hatch/hatch'
 import { Copy, Focus, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { ShapeItem } from '@/document/document'
+import { hatchFor, type ShapeItem } from '@/document/document'
 import { motifUsage } from '@/document/motifs'
 import MotifPicker from '@/hatch/MotifPicker'
 import Panel from '@/hatch/Panel'
@@ -20,7 +20,7 @@ export default function MotifInspector({ layer, editor, drawMotif, centerMotif, 
   centerMotif: () => void
   onPick: () => void
 }) {
-  const { hatch } = layer
+  const hatch = hatchFor(layer, editor.channel)
   const colorLibrary = useColorLibrary()
   const shape = getMotif(hatch)
   const inheritedWidth = clamp(round(motifStrokeWidth(shape, hatch.thickness)), pathStrokeLimits.min, pathStrokeLimits.max)
@@ -40,7 +40,7 @@ export default function MotifInspector({ layer, editor, drawMotif, centerMotif, 
     <aside className="inspector" aria-label="Motif inspector">
       <div className="inspector-heading">
         <div className="inspector-heading-icon"><Waves size={18} /></div>
-        <div><h1>Motif editor</h1><p>Editing motif for {layer.name}</p></div>
+        <div><h1>Motif editor</h1><p>Editing {editor.channel === 'stroke' ? 'stroke motif' : 'motif'} for {layer.name}</p></div>
       </div>
       <section className="inspector-section motif-edit-controls" aria-label="Motif actions">
         <p>{entry ? `Shared by ${count} ${count === 1 ? 'layer' : 'layers'}` : 'Editing a preset creates a custom copy.'}</p>

@@ -1,18 +1,21 @@
 import { useMemo } from 'react'
 import { RotateCcw, Shuffle, SlidersHorizontal } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import TooltipButton from '@/components/TooltipButton'
 import { Switch } from '@/components/ui/switch'
-import type { NamedMotif, ShapeItem } from '@/document/document'
+import { hatchFor, type NamedMotif, type ShapeItem } from '@/document/document'
 import ColorPicker from '@/library/ColorPicker'
 import type { useColorLibrary } from '@/library/color-library'
-import { generateHatch, shapePaint, variationLimits, type Hatch } from './hatch'
+import { generateHatch, shapePaint, variationLimits, type Hatch, type HatchChannel } from './hatch'
 import MotifPicker from './MotifPicker'
 import Panel from './Panel'
 import Range, { type RangeGesture } from './Range'
 import VariationControls from './VariationControls'
 
-export default function HatchInspector({ shape, customMotifs, colorLibrary, patch, reset, drawMotif, editMotif, renameMotif, gesture }: {
+export default function HatchInspector({ shape, channel, setChannel, customMotifs, colorLibrary, patch, reset, drawMotif, editMotif, renameMotif, gesture }: {
   shape: ShapeItem
+  channel: HatchChannel
+  setChannel: (channel: HatchChannel) => void
   customMotifs: NamedMotif[]
   colorLibrary: ReturnType<typeof useColorLibrary>
   patch: (changes: Partial<Hatch>, fromSlider?: boolean) => void
@@ -22,13 +25,16 @@ export default function HatchInspector({ shape, customMotifs, colorLibrary, patc
   renameMotif: (id: string, name: string) => void
   gesture: RangeGesture
 }) {
-  const project = shape.hatch
+  const project = useMemo(() => hatchFor(shape, channel), [shape, channel])
+  const stroke = channel === 'stroke'
+  const hasStrokeHatch = shape.paint?.stroke?.mode === 'hatch'
   const hasHatchBackground = !shape.paint?.fill || shape.paint.fill.mode === 'hatch'
   const strokeVariation = project.strokeVariation ?? { mode: 'Constant', amount: 0 }
   const instanceCount = useMemo(() => {
-    const style = shapePaint(project, shape.paint)
-    return style.hatchFill || style.hatchStroke ? generateHatch(project, style.hatchStroke ? style.width : 0).length : 0
-  }, [project, shape.paint])
+    const style = shapePaint(shape.hatch, shape.paint, shape.strokeHatch)
+    if (stroke) return style.hatchStroke ? generateHatch(project, style.width).length : 0
+    return style.hatchFill ? generateHatch(project, style.hatchStroke && !shape.strokeHatch ? style.width : 0).length : 0
+  }, [project, shape, stroke])
 
   function parameter(key: 'density' | 'dispersion' | 'direction' | 'thickness', label: string, options: {
     min?: number; max?: number; unit?: string; step?: number
@@ -45,6 +51,10 @@ export default function HatchInspector({ shape, customMotifs, colorLibrary, patc
         <TooltipButton variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={reset}><RotateCcw /></TooltipButton>
       </div>
 
+      {hasStrokeHatch && <div className="hatch-channel" role="group" aria-label="Hatch channel">
+        <Button size="sm" variant={!stroke ? 'secondary' : 'ghost'} aria-pressed={!stroke} onClick={() => setChannel('fill')}>Fill hatch</Button>
+        <Button size="sm" variant={stroke ? 'secondary' : 'ghost'} aria-pressed={stroke} onClick={() => setChannel('stroke')}>Stroke hatch</Button>
+      </div>}
       <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
         onCheckedChange={enabled => patch({ enabled })} /></label>
 
@@ -81,9 +91,9 @@ export default function HatchInspector({ shape, customMotifs, colorLibrary, patc
           onChange={(changes, fromSlider) => patch({ strokeVariation: { ...strokeVariation, ...changes } }, fromSlider)} />
         <div className="color-controls">
           <ColorPicker label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
-          <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!hasHatchBackground || !project.keepFill} onChange={paper => patch({ paper })} />
+          {!stroke && <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!hasHatchBackground || !project.keepFill} onChange={paper => patch({ paper })} />}
         </div>
-        <label className="field-line switch-line">Show boundary fill <Switch disabled={!hasHatchBackground} checked={hasHatchBackground && project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>
+        {!stroke && <label className="field-line switch-line">Show boundary fill <Switch disabled={!hasHatchBackground} checked={hasHatchBackground && project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>}
       </Panel>
     </div>
   )

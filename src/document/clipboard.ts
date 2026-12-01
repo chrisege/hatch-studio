@@ -1,3 +1,4 @@
+import type { HatchSettings } from '@/hatch/hatch'
 import { duplicateItem, parseDocument, replaceStack, sameMotifShape, type Item, type StudioDocument } from './document'
 
 const clipboardType = 'hatch-studio-items'
@@ -8,7 +9,10 @@ export function copyArtwork(source: StudioDocument, items: Item[]) {
   function collect(stack: Item[]) {
     for (const item of stack) {
       if (item.kind === 'group') collect(item.children)
-      else if (item.hatch.customId) usedMotifs.add(item.hatch.customId)
+      else {
+        if (item.hatch.customId) usedMotifs.add(item.hatch.customId)
+        if (item.strokeHatch?.customId) usedMotifs.add(item.strokeHatch.customId)
+      }
     }
   }
   collect(items)
@@ -48,10 +52,14 @@ export function pasteArtwork(target: StudioDocument, source: StudioDocument, sta
     motifIds.set(motif.id, id)
   }
 
+  function remapHatch<T extends HatchSettings>(hatch: T): T {
+    const customId = hatch.customId && motifIds.get(hatch.customId)
+    return customId ? { ...hatch, customId } : hatch
+  }
+
   function remap(item: Item): Item {
     if (item.kind === 'group') return { ...item, children: item.children.map(remap) }
-    const customId = item.hatch.customId && motifIds.get(item.hatch.customId)
-    return customId ? { ...item, hatch: { ...item.hatch, customId } } : item
+    return { ...item, hatch: remapHatch(item.hatch), ...(item.strokeHatch && { strokeHatch: remapHatch(item.strokeHatch) }) }
   }
 
   const copies = source.items.map(item => remap(duplicateItem(item, nextId)))

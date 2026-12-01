@@ -5,7 +5,8 @@ import { shapePaintModes, type PathPaint } from '@/hatch/paint'
 import PathPaintControls from './PathPaintControls'
 import { Input } from '@/components/ui/input'
 import HatchInspector from '@/hatch/HatchInspector'
-import { resetHatch } from '@/document/document'
+import { hatchFor, withHatch } from '@/document/document'
+import type { HatchChannel } from '@/hatch/hatch'
 import { useColorLibrary } from '@/library/color-library'
 import ArtboardSettings from './ArtboardSettings'
 import Layers from './Layers'
@@ -13,7 +14,8 @@ import ArrangePanel from './ArrangePanel'
 import type useEditorDocument from './useEditorDocument'
 import type useArrangement from './useArrangement'
 
-export default function EditorSidebar({ editor, arrangement, drawMotif, editMotif, notify, getGeometry }: {
+export default function EditorSidebar({ editor, arrangement, drawMotif, editMotif, notify, getGeometry, setHatchChannel }: {
+  setHatchChannel: (channel: HatchChannel) => void
   getGeometry: () => Promise<PathKit>
   editor: ReturnType<typeof useEditorDocument>
   arrangement: ReturnType<typeof useArrangement>
@@ -27,12 +29,14 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, editMoti
 
   function updatePaint(paint: PathPaint, fromSlider = false) {
     patchShape(item => {
-      const enablesHatch = (paint.fill?.mode === 'hatch' && item.paint?.fill?.mode !== 'hatch')
-        || (paint.stroke?.mode === 'hatch' && item.paint?.stroke?.mode !== 'hatch')
-      return {
-        ...item, paint: { ...item.paint, ...paint },
-        hatch: enablesHatch && item.hatch.enabled === false ? { ...item.hatch, enabled: true } : item.hatch,
+      const next = { ...item, paint: { ...item.paint, ...paint } }
+      if (paint.stroke?.mode === 'hatch' && item.paint?.stroke?.mode !== 'hatch') {
+        return withHatch(next, 'stroke', { ...hatchFor(item, 'stroke'), enabled: true })
       }
+      if (paint.fill?.mode === 'hatch' && item.paint?.fill?.mode !== 'hatch' && item.hatch.enabled === false) {
+        return withHatch(next, 'fill', { ...item.hatch, enabled: true })
+      }
+      return next
     }, fromSlider)
   }
 
@@ -60,10 +64,10 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, editMoti
           library={colorLibrary} gesture={rangeEvents}
           onFill={fill => updatePaint({ fill })} onStroke={(stroke, fromSlider) => updatePaint({ stroke }, fromSlider)} />
       </Panel>}
-      {selectedShape ? <HatchInspector key={selectedShape.id} shape={selectedShape} customMotifs={customMotifs}
+      {selectedShape ? <HatchInspector key={`${selectedShape.id}-${editor.channel}`} shape={selectedShape} channel={editor.channel} setChannel={setHatchChannel} customMotifs={customMotifs}
         colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif}
         reset={() => {
-          patchShape(item => ({ ...item, hatch: resetHatch(item.hatch) }))
+          editor.resetHatchSettings()
           notify('Sample settings restored')
         }} /> : <p className="inspector-empty">Select a shape to edit its hatch effects.</p>}
     </aside>

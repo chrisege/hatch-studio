@@ -1,12 +1,12 @@
 import {
-  artboard, clamp, defaultProject, isHatch, isProjectName, isShape, parseProject, round, svgDocument, svgHatch,
-  type Hatch, type Point, type Project, type Shape,
+  artboard, clamp, defaultProject, isHatch, isHatchSettings, isProjectName, isShape, parseProject, round, svgDocument, svgHatch,
+  type Hatch, type HatchChannel, type HatchSettings, type Point, type Project, type Shape,
 } from '@/hatch/hatch'
 import { isPathPaint, samePathPaint, shapePaintModes, type PathPaint } from '@/hatch/paint'
 
 export type Frame = { width: number; height: number }
 type ItemBase = { id: string; name: string; hidden: boolean }
-export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch; paint?: PathPaint }
+export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch; strokeHatch?: HatchSettings; paint?: PathPaint }
 export type Group = ItemBase & { kind: 'group'; children: Item[] }
 export type Item = ShapeItem | Group
 export type NamedMotif = { id: string; name: string; shape: Shape }
@@ -63,10 +63,41 @@ export function sameMotifShape(a: Shape, b: Shape) {
     && a.bounds.width === b.bounds.width && a.bounds.height === b.bounds.height
 }
 
+export function hatchFor(item: ShapeItem, channel: HatchChannel): Hatch {
+  return channel === 'stroke' && item.strokeHatch
+    ? { ...item.strokeHatch, boundary: item.hatch.boundary } : item.hatch
+}
+
+export function withoutBoundary({ boundary: _boundary, ...settings }: Hatch): HatchSettings {
+  return settings
+}
+
+export function withHatch(item: ShapeItem, channel: HatchChannel, hatch: Hatch): ShapeItem {
+  if (channel === 'stroke') return { ...item, strokeHatch: withoutBoundary(hatch) }
+  if (!item.strokeHatch && item.paint?.stroke?.mode === 'hatch') {
+    return { ...item, hatch, strokeHatch: withoutBoundary(item.hatch) }
+  }
+  return { ...item, hatch }
+}
+
 function recoverMotifs(document: StudioDocument): StudioDocument {
   const customMotifs = [...(document.customMotifs ?? [])]
   const knownIds = new Set(customMotifs.map(motif => motif.id))
   let sequence = 0
+
+  function recoverHatch<T extends HatchSettings>(hatch: T): T {
+    const { custom, customId } = hatch
+    if (!custom || (customId && knownIds.has(customId))) return hatch
+    let motif = customMotifs.find(entry => sameMotifShape(entry.shape, custom))
+    if (!motif) {
+      let id: string
+      do { id = `recovered-${++sequence}` } while (knownIds.has(id))
+      motif = { id, name: nextMotifName(customMotifs), shape: custom }
+      customMotifs.push(motif)
+      knownIds.add(id)
+    }
+    return { ...hatch, customId: motif.id }
+  }
 
   function recover(items: Item[]): Item[] {
     const next = items.map(item => {
@@ -74,18 +105,10 @@ function recoverMotifs(document: StudioDocument): StudioDocument {
         const children = recover(item.children)
         return children === item.children ? item : { ...item, children }
       }
-
-      const { custom, customId } = item.hatch
-      if (!custom || (customId && knownIds.has(customId))) return item
-      let motif = customMotifs.find(entry => sameMotifShape(entry.shape, custom))
-      if (!motif) {
-        let id: string
-        do { id = `recovered-${++sequence}` } while (knownIds.has(id))
-        motif = { id, name: nextMotifName(customMotifs), shape: custom }
-        customMotifs.push(motif)
-        knownIds.add(id)
-      }
-      return { ...item, hatch: { ...item.hatch, customId: motif.id } }
+      const hatch = recoverHatch(item.hatch)
+      const strokeHatch = item.strokeHatch && recoverHatch(item.strokeHatch)
+      if (hatch === item.hatch && strokeHatch === item.strokeHatch) return item
+      return { ...item, hatch, ...(strokeHatch && { strokeHatch }) }
     })
     return next.some((item, index) => item !== items[index]) ? next : items
   }
@@ -104,7 +127,8 @@ export function parseDocument(source: string): StudioDocument {
       || typeof value.name !== 'string' || !value.name.trim() || typeof value.hidden !== 'boolean') return false
     ids.add(value.id)
     return value.kind === 'group' ? Array.isArray(value.children) && value.children.every(validItem)
-      : value.kind === 'shape' && validPoint(value.position) && isHatch(value.hatch) && isPathPaint(value.paint, shapePaintModes)
+      : value.kind === 'shape' && validPoint(value.position) && isHatch(value.hatch)
+        && (value.strokeHatch === undefined || isHatchSettings(value.strokeHatch)) && isPathPaint(value.paint, shapePaintModes)
   }
 
   function validMotifs(value: unknown) {
@@ -216,7 +240,7 @@ export function exportDocument(document: StudioDocument) {
       if (item.kind === 'group') return `<g>\n${renderItems(item.children)}\n</g>`
       const key = index++
       return `<g transform="translate(${item.position.x} ${item.position.y})">
-  ${svgHatch(item.hatch, `motif-${key}`, `boundary-${key}`, item.paint)}
+  ${svgHatch(item.hatch, `motif-${key}`, `boundary-${key}`, item.paint, item.strokeHatch)}
 </g>`
     }).join('\n')
   }

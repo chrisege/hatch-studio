@@ -75,7 +75,7 @@ export default function Artwork({ frame, items, motif, interaction }: {
       return (
         <g key={item.id} transform={shift}>
           <g transform={`translate(${item.position.x} ${item.position.y})`}>
-            <g pointerEvents="none"><HatchGraphic hatch={item.hatch} paint={item.paint} /></g>
+            <g pointerEvents="none"><HatchGraphic hatch={item.hatch} paint={item.paint} strokeHatch={item.strokeHatch} /></g>
             {interaction && <path className="shape-hit" d={item.hatch.boundary.path} fill="transparent" fillRule="evenodd"
               data-hit={selected ?? chain[0]} data-shape-id={item.id} />}
             {selected && interaction && <path className="shape-selection" d={item.hatch.boundary.path}

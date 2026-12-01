@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  createShape, duplicateItem, groupItems, itemIsVisible, nextMotifName, reorderItems, replaceStack,
+  createShape, hatchFor, resetHatch, withHatch, duplicateItem, groupItems, itemIsVisible, nextMotifName, reorderItems, replaceStack,
   sameMotifShape, siblingsContaining, translateItem, ungroupItem, updateItem,
   type Frame, type Item, type ShapeItem, type StudioDocument,
 } from '@/document/document'
 import { applyMotif, editMotif, motifCopyName } from '@/document/motifs'
-import { artboard, getMotif, isShape, type Hatch, type Point, type Shape } from '@/hatch/hatch'
+import { artboard, getMotif, isShape, type Hatch, type HatchChannel, type Point, type Shape } from '@/hatch/hatch'
 import { loadProject } from './useProjectFiles'
 
 const newId = () => crypto.randomUUID()
@@ -16,7 +16,7 @@ function snapshot(document: StudioDocument): Snapshot {
   return { document, selection: document.items.length ? [document.items[document.items.length - 1].id] : [] }
 }
 
-export default function useEditorDocument() {
+export default function useEditorDocument(requestedChannel: HatchChannel) {
   const [history, setHistory] = useState<History>(() => ({ past: [], current: snapshot(loadProject()), future: [] }))
   const sliderGesture = useRef({ active: false, recorded: false })
   const { document, selection } = history.current
@@ -25,6 +25,8 @@ export default function useEditorDocument() {
   const chosen = stack?.filter(item => selectedIds.has(item.id)) ?? []
   const selectedItem = chosen.length === 1 ? chosen[0] : undefined
   const selectedShape = selectedItem?.kind === 'shape' ? selectedItem : undefined
+  const channel: HatchChannel = requestedChannel === 'stroke' && selectedShape?.paint?.stroke?.mode === 'hatch' ? 'stroke' : 'fill'
+  const selectedHatch = selectedShape && hatchFor(selectedShape, channel)
   const customMotifs = document.customMotifs ?? []
   const editableShape = selectedShape && itemIsVisible(document.items, selectedShape.id) ? selectedShape : undefined
 
@@ -61,7 +63,7 @@ export default function useEditorDocument() {
   }
 
   function patch(changes: Partial<Hatch>, fromSlider = false) {
-    patchShape(item => ({ ...item, hatch: { ...item.hatch, ...changes } }), fromSlider)
+    patchShape(item => withHatch(item, channel, { ...hatchFor(item, channel), ...changes }), fromSlider)
   }
 
   function changeStack(change: (items: Item[]) => Item[], nextSelection?: string[]) {
@@ -144,7 +146,7 @@ export default function useEditorDocument() {
       const reused = reuse && name && collection.find(entry => sameMotifShape(entry.shape, shape))
       const entry = reused || { id, name: name || nextMotifName(collection), shape }
       const items = updateItem(current.items, selectedId, item => item.kind === 'shape'
-        ? { ...item, hatch: applyMotif(item.hatch, entry) } : item)
+        ? withHatch(item, channel, applyMotif(hatchFor(item, channel), entry)) : item)
       return items === current.items ? current : {
         ...current, items, customMotifs: reused ? collection : [...collection, entry],
       }
@@ -154,12 +156,12 @@ export default function useEditorDocument() {
   function commitMotif(layer: ShapeItem, shape: Shape, fromSlider = false) {
     if (!isShape(shape, artboard.width, artboard.height)) throw new Error('This edit exceeds the supported motif bounds.')
     const id = newId()
-    update(current => editMotif(current, layer.id, layer.hatch, shape, id), fromSlider)
+    update(current => editMotif(current, layer.id, hatchFor(layer, channel), shape, id, channel), fromSlider)
   }
 
   function duplicateMotif() {
     if (!selectedShape) return
-    const hatch = selectedShape.hatch
+    const hatch = hatchFor(selectedShape, channel)
     const name = customMotifs.find(entry => hatch.motif === 'Custom' && entry.id === hatch.customId)?.name ?? hatch.motif
     registerMotif(getMotif(hatch), motifCopyName(name, customMotifs), false)
   }
@@ -200,12 +202,13 @@ export default function useEditorDocument() {
   }
 
   return {
-    document, selection, stack, chosen, selectedIds, selectedItem, selectedShape, customMotifs, editableShape,
+    document, selection, stack, chosen, channel, selectedHatch, selectedIds, selectedItem, selectedShape, customMotifs, editableShape,
     canUndo: history.past.length > 0, canRedo: history.future.length > 0, canRaise, canLower, rangeEvents,
     update, replace: (document: StudioDocument) => setHistory({ past: [], current: snapshot(document), future: [] }),
     renameMotif: (id: string, name: string) => update(current => ({
       ...current, customMotifs: current.customMotifs?.map(entry => entry.id === id ? { ...entry, name } : entry),
     })),
+    resetHatchSettings: () => patchShape(item => withHatch(item, channel, resetHatch(hatchFor(item, channel)))),
     patchShape, patch, changeStack, select, move, duplicate, remove, group, ungroup, undo, redo,
     commitShape, registerMotif, commitMotif, duplicateMotif, addShape, resizeArtboard, changeItem,
     reorder: (direction: -1 | 1) => changeStack(items => reorderItems(items, selectedIds, direction)),

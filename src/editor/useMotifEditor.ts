@@ -8,7 +8,8 @@ export default function useMotifEditor(editor: ReturnType<typeof useEditorDocume
   const layer = editor.selectedShape
   const [deselectedLayer, setDeselectedLayer] = useState<string | null>(null)
   const [gesture, setDraft] = useState<{ source: Shape; shape: Shape } | null>(null)
-  const shape = layer && getMotif(layer.hatch)
+  const hatch = editor.selectedHatch
+  const shape = hatch && getMotif(hatch)
 
   function select(selected: boolean) {
     setDeselectedLayer(selected ? null : layer?.id ?? null)
@@ -32,5 +33,5 @@ export default function useMotifEditor(editor: ReturnType<typeof useEditorDocume
   }
 
   const draft = gesture && gesture.source === shape ? gesture.shape : null
-  return { shape, draft, setDraft, selected: Boolean(layer && layer.id !== deselectedLayer), select, move, center }
+  return { shape, hatch, draft, setDraft, selected: Boolean(layer && layer.id !== deselectedLayer), select, move, center }
 }

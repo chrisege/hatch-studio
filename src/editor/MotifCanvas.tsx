@@ -17,12 +17,12 @@ export default function MotifCanvas({ layer, motif, tool, getGeometry, onEdit, o
   onCommit: (layer: ShapeItem, shape: Shape) => void
   onError: (message: string) => void
 }) {
-  const { shape, selected, select, move } = motif
-  if (!shape) return null
+  const { shape, hatch, selected, select, move } = motif
+  if (!shape || !hatch) return null
 
   return (
     <>
-      <Artwork frame={motifBoard} motif={{ id: layer.id, shape, hatch: layer.hatch }}
+      <Artwork frame={motifBoard} motif={{ id: layer.id, shape, hatch }}
         interaction={{
           selection: selected ? [layer.id] : [], movable: tool === 'select',
           onSelect: id => select(id !== null), onMove: (_ids, dx, dy) => void move(dx, dy), onEdit,
