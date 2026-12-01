@@ -104,6 +104,25 @@ test('edits density and dispersion modes and steers them with a separate distrib
   expect(artwork().querySelector('use')?.getAttribute('transform')).toBe(firstTransform)
 })
 
+test('switches to an aligned grid and exposes density placement when Density varies', () => {
+  render(<App />)
+  const layout = screen.getByRole('combobox', { name: 'Repeat layout' })
+  expect(layout.textContent).toBe('Staggered')
+  expect(screen.queryByRole('combobox', { name: 'Density placement' })).toBeNull()
+  fireEvent.keyDown(layout, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('option', { name: 'Grid' }))
+  expect(savedProject().repeatLayout).toBe('Grid')
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Density variation' }), { key: 'Enter' })
+  fireEvent.click(screen.getByRole('option', { name: 'Linear' }))
+  const placement = screen.getByRole('combobox', { name: 'Density placement' })
+  expect(placement.textContent).toBe('Regular')
+  fireEvent.keyDown(placement, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('option', { name: 'Scattered' }))
+  expect(savedProject().densityPlacement).toBe('Scattered')
+  click('Undo')
+  expect(placement.textContent).toBe('Regular')
+})
+
 test('changes ink, fill, stroke, dispersion, and seed, then restores settings without replacing the motif', () => {
   render(<App />)
   click('Dot')

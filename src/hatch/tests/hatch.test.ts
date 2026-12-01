@@ -39,6 +39,52 @@ describe('hatch generation', () => {
     expect(Math.max(...copies.map(copy => copy.x))).toBeGreaterThan(boundary.bounds.width)
   })
 
+  test('lines up unstaggered repeats on a square grid and preserves the legacy staggered layout', () => {
+    const aligned: Project = { ...grid, repeatLayout: 'Grid' }
+    const copies = transforms(aligned)
+    expect(copies.find(copy => copy.id === '1,0')).toMatchObject({ x: 103, y: 0 })
+    expect(copies.find(copy => copy.id === '1,1')).toMatchObject({ x: 103, y: 103 })
+    expect(transforms({ ...aligned, seed: 880 })).toEqual(copies)
+    expect(transforms(parseProject(JSON.stringify(aligned)))).toEqual(copies)
+    expect(transforms({ ...grid, repeatLayout: 'Staggered' })).toEqual(transforms(grid))
+  })
+
+  test('changes actual grid spacing along the density gradient without scattered gaps', () => {
+    const aligned: Project = {
+      ...grid, boundary: defaultProject.boundary, repeatLayout: 'Grid', density: 55,
+      densityVariation: { mode: 'Linear', amount: 45 },
+    }
+    const copies = transforms(aligned)
+    const centered = (col: number, row: number) => copies.find(copy => copy.id === `${col},${row}`)!
+    const rowGap = (col: number) => centered(col, 1).y - centered(col, 0).y
+    expect(rowGap(-3)).toBeGreaterThan(rowGap(0))
+    expect(rowGap(3)).toBeLessThan(rowGap(0))
+    expect(centered(-3, 1).x).toBe(centered(-3, 0).x)
+    expect(centered(3, 1).x).toBe(centered(3, 0).x)
+    expect(transforms({ ...aligned, seed: 88 })).toEqual(copies)
+    expect(transforms({ ...aligned, densityPlacement: 'Regular' })).toEqual(copies)
+    const quarterTurn = transforms({ ...aligned, distributionDirection: 90 })
+    expect(quarterTurn.find(copy => copy.id === '3,0')?.x).toBe(centered(0, 0).x)
+    expect(quarterTurn.find(copy => copy.id === '3,0')?.y).toBeGreaterThan(centered(0, 0).y)
+
+    const scattered = { ...aligned, densityPlacement: 'Scattered' as const }
+    expect(transforms(scattered)).not.toEqual(copies)
+    expect(transforms({ ...scattered, seed: 88 })).not.toEqual(transforms(scattered))
+    expect(transforms(parseProject(JSON.stringify(scattered)))).toEqual(transforms(scattered))
+  })
+
+  test('supports Reflect, Symmetric, and seeded Random for regular spacing', () => {
+    const aligned: Project = { ...grid, boundary: defaultProject.boundary, repeatLayout: 'Grid', density: 55 }
+    function spacing(mode: Mode, randomSeed = 0) {
+      return transforms({ ...aligned, densityVariation: { mode, amount: 40, randomSeed } })
+    }
+    expect(spacing('Reflect')).not.toEqual(spacing('Linear'))
+    expect(spacing('Symmetric')).not.toEqual(spacing('Reflect'))
+    expect(spacing('Random', 13)).toEqual(spacing('Random', 13))
+    expect(spacing('Random', 13)).not.toEqual(spacing('Random', 14))
+    expect(new Set(spacing('Random').map(copy => copy.id)).size).toBe(spacing('Random').length)
+  })
+
   test('increases instance count and decreases spacing with density', () => {
     const sparse = transforms(grid)
     const dense = transforms({ ...grid, density: 100 })
@@ -218,6 +264,8 @@ describe('editable project files', () => {
     ['oversized bounds', { boundary: { ...boundary, bounds: { ...boundary.bounds, height: 1241 } } }],
     ['excess density', { density: 101 }],
     ['negative dispersion', { dispersion: -1 }],
+    ['unknown repeat layout', { repeatLayout: 'Offset' }],
+    ['unknown density placement', { densityPlacement: 'Uniform' }],
     ['excess density variation', { densityVariation: { mode: 'Linear', amount: 101 } }],
     ['invalid dispersion seed', { dispersionVariation: { mode: 'Random', amount: 10, randomSeed: 256 } }],
     ['excess distribution angle', { distributionDirection: 361 }],

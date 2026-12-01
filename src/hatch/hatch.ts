@@ -1,3 +1,4 @@
+import { densityGrid } from './density-grid'
 import { isHexColor, isPathPaint, motifPaintModes, type MotifPaintMode, type PathPaint } from './paint'
 
 export const artboard = { width: 900, height: 620 }
@@ -6,6 +7,10 @@ export const motifBoard = { width: 240, height: 240 }
 export type Point = { x: number; y: number }
 export type Bounds = Point & { width: number; height: number }
 export type Shape = { path: string; bounds: Bounds; filled: boolean; paint?: PathPaint<MotifPaintMode> }
+export const repeatLayouts = ['Staggered', 'Grid'] as const
+export const densityPlacements = ['Regular', 'Scattered'] as const
+export type RepeatLayout = typeof repeatLayouts[number]
+export type DensityPlacement = typeof densityPlacements[number]
 export type Mode = 'Constant' | 'Linear' | 'Reflect' | 'Symmetric' | 'Random'
 export type VariationAmount = { mode: Mode; amount: number; randomSeed?: number }
 export const maxRandomSeed = 255
@@ -24,6 +29,8 @@ export type Hatch = {
   customId?: string
   boundary: Shape
   density: number
+  repeatLayout?: RepeatLayout
+  densityPlacement?: DensityPlacement
   dispersion: number
   densityVariation?: VariationAmount
   dispersionVariation?: VariationAmount
@@ -147,6 +154,10 @@ function positionAlong(bounds: Bounds, direction: number) {
   return (x: number, y: number) => clamp(((x - cx) * dx + (y - cy) * dy) / extent, -1, 1)
 }
 
+export function getDensityPlacement(project: HatchSettings): DensityPlacement {
+  return project.densityPlacement ?? (project.repeatLayout === 'Grid' ? 'Regular' : 'Scattered')
+}
+
 export function generateHatch(project: Hatch, outlineWidth = 0) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project
   const motif = getMotif(project)
@@ -169,7 +180,9 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
   const minimumSpacing = Math.max(Math.sqrt(area / 9000), Math.max(spanX, spanY) / 1400)
   const spacingFor = (value: number) => Math.max(103 - clamp(value, 0, 100) * 0.91, minimumSpacing)
   const spacing = spacingFor(density + (densityVariation?.amount ?? 0))
-  const rowSpacing = spacing * 0.86
+  const grid = project.repeatLayout === 'Grid'
+  const regularDensity = getDensityPlacement(project) === 'Regular' ? densityVariation : null
+  const rowSpacing = grid ? spacing : spacing * 0.86
   const transformPosition = positionAlong(bounds, direction)
   const distributionPosition = densityVariation || dispersionVariation ? positionAlong(bounds, project.distributionDirection ?? 0) : null
   const rotationSeed = variationSeed(seed, rotation)
@@ -178,8 +191,36 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
   const strokeFactor = variation ? (motifWidth === undefined ? motifStrokeWidth(motif, 1) : motifWidth / project.thickness) : 0
   const radius = 36 * maxScale + project.thickness + (variation?.amount ?? 0)
   const maxDispersion = Math.min(100, dispersion + (dispersionVariation?.amount ?? 0))
-  const padding = radius + spacing * maxDispersion / 200 + extraPadding
-  const copies = []
+  const maximumSpacing = regularDensity ? spacingFor(density - regularDensity.amount) : spacing
+  const padding = radius + maximumSpacing * maxDispersion / 200 + extraPadding
+  const copies: { id: string; strokeWidth: number | undefined; transform: string }[] = []
+  function addCopy(col: number, row: number, baseX: number, baseY: number, spacing: number, rowSpacing: number, cellPosition: number, stagger = 0) {
+    const localDispersion = dispersionVariation
+      ? clamp(valueAt(dispersionVariation, cellPosition, noise(dispersionSeed, col, row, 7)), 0, 100) : dispersion
+    const x = baseX + (stagger + noise(seed, col, row, 1) * localDispersion / 200) * spacing
+    const y = baseY + noise(seed, col, row, 2) * rowSpacing * localDispersion / 200
+    const position = transformPosition(x, y)
+    const degrees = valueAt(rotation, position, noise(rotationSeed, col, row, 3))
+    const size = Math.max(0.1, valueAt(scale, position, noise(scaleSeed, col, row, 4)) / 100)
+    const strokeWidth = variation
+      ? round(strokeFactor * Math.max(variationLimits.stroke.min, valueAt(variation, position, noise(strokeSeed, col, row, 5))))
+      : undefined
+    copies.push({
+      id: `${col},${row}`,
+      strokeWidth,
+      transform: `translate(${round(x)} ${round(y)}) rotate(${round(degrees)}) scale(${Number(size.toFixed(4))})`,
+    })
+  }
+
+  if (regularDensity) {
+    const cells = densityGrid(bounds, padding, project.distributionDirection ?? 0, !grid,
+      (col, position) => spacingFor(valueAt(regularDensity, position, noise(densitySeed, col, 0, 6))))
+    for (const cell of cells) {
+      addCopy(cell.col, cell.row, cell.x, cell.y, cell.spacing, cell.rowSpacing, distributionPosition?.(cell.x, cell.y) ?? 0)
+    }
+    return copies
+  }
+
   const firstRow = Math.floor((bounds.y - padding) / rowSpacing)
   const lastRow = Math.ceil((bounds.y + bounds.height + padding) / rowSpacing)
   const firstCol = Math.floor((bounds.x - padding) / spacing)
@@ -187,7 +228,7 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
 
   for (let row = firstRow; row <= lastRow; row++) {
     for (let col = firstCol; col <= lastCol; col++) {
-      const stagger = Math.abs(row % 2) * 0.5
+      const stagger = grid ? 0 : Math.abs(row % 2) * 0.5
       const cellPosition = distributionPosition?.((col + stagger) * spacing, row * rowSpacing) ?? 0
       if (densityVariation) {
         const localSpacing = spacingFor(valueAt(densityVariation, cellPosition, noise(densitySeed, col, row, 6)))
@@ -195,21 +236,7 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
         const keep = (spacing / localSpacing) ** 2
         if ((noise(seed, col, row, 8) + 1) / 2 >= keep) continue
       }
-      const localDispersion = dispersionVariation
-        ? clamp(valueAt(dispersionVariation, cellPosition, noise(dispersionSeed, col, row, 7)), 0, 100) : dispersion
-      const x = col * spacing + (stagger + noise(seed, col, row, 1) * localDispersion / 200) * spacing
-      const y = row * rowSpacing + noise(seed, col, row, 2) * rowSpacing * localDispersion / 200
-      const position = transformPosition(x, y)
-      const degrees = valueAt(rotation, position, noise(rotationSeed, col, row, 3))
-      const size = Math.max(0.1, valueAt(scale, position, noise(scaleSeed, col, row, 4)) / 100)
-      const strokeWidth = variation
-        ? round(strokeFactor * Math.max(variationLimits.stroke.min, valueAt(variation, position, noise(strokeSeed, col, row, 5))))
-        : undefined
-      copies.push({
-        id: `${col},${row}`,
-        strokeWidth,
-        transform: `translate(${round(x)} ${round(y)}) rotate(${round(degrees)}) scale(${Number(size.toFixed(4))})`,
-      })
+      addCopy(col, row, col * spacing, row * rowSpacing, spacing, rowSpacing, cellPosition, stagger)
     }
   }
   return copies
@@ -312,6 +339,8 @@ export function isHatchSettings(data: unknown): data is HatchSettings {
     && (data.customId === undefined || (typeof data.customId === 'string' && data.customId.length > 0))
     && (data.custom === null || isShape(data.custom, artboard.width, artboard.height))
     && (data.motif !== 'Custom' || data.custom !== null)
+    && (data.repeatLayout === undefined || repeatLayouts.includes(data.repeatLayout as RepeatLayout))
+    && (data.densityPlacement === undefined || densityPlacements.includes(data.densityPlacement as DensityPlacement))
     && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)
     && (data.densityVariation === undefined || validAmount(data.densityVariation, variationLimits.distribution.maxAmount))
     && (data.dispersionVariation === undefined || validAmount(data.dispersionVariation, variationLimits.distribution.maxAmount))

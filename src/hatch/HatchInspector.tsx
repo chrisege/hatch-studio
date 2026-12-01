@@ -2,11 +2,15 @@ import { useMemo } from 'react'
 import { RotateCcw, Shuffle, Waves } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import TooltipButton from '@/components/TooltipButton'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { hatchFor, type NamedMotif, type ShapeItem } from '@/document/document'
 import ColorPicker from '@/library/ColorPicker'
 import type { useColorLibrary } from '@/library/color-library'
-import { generateHatch, shapePaint, variationLimits, type Hatch, type HatchChannel, type VariationAmount } from './hatch'
+import {
+  densityPlacements, generateHatch, getDensityPlacement, repeatLayouts, shapePaint, variationLimits,
+  type DensityPlacement, type Hatch, type HatchChannel, type RepeatLayout, type VariationAmount,
+} from './hatch'
 import MotifPicker from './MotifPicker'
 import Panel from './Panel'
 import Range, { type RangeGesture } from './Range'
@@ -57,10 +61,24 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
 
         <Panel nested title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
           onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
+          <div className="field-line variation-mode">
+            <span>Repeat layout</span>
+            <Select value={project.repeatLayout ?? 'Staggered'} onValueChange={repeatLayout => patch({ repeatLayout: repeatLayout as RepeatLayout })}>
+              <SelectTrigger aria-label="Repeat layout" size="sm"><SelectValue /></SelectTrigger>
+              <SelectContent>{repeatLayouts.map(layout => <SelectItem value={layout} key={layout}>{layout}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <VariationControls label="Density" setting={densityVariation} maxAmount={variationLimits.distribution.maxAmount}
             unit="%" gesture={gesture} onChange={(changes, fromSlider) => patch({ densityVariation: { ...densityVariation, ...changes } }, fromSlider)}>
             {parameter('density', 'Density', { ...variationLimits.distribution, unit: '%' })}
           </VariationControls>
+          {densityVariation.mode !== 'Constant' && <div className="field-line variation-mode density-placement">
+            <span>Density placement</span>
+            <Select value={getDensityPlacement(project)} onValueChange={densityPlacement => patch({ densityPlacement: densityPlacement as DensityPlacement })}>
+              <SelectTrigger aria-label="Density placement" size="sm"><SelectValue /></SelectTrigger>
+              <SelectContent>{densityPlacements.map(placement => <SelectItem value={placement} key={placement}>{placement}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>}
           <VariationControls label="Dispersion" setting={dispersionVariation} maxAmount={variationLimits.distribution.maxAmount}
             unit="%" gesture={gesture} onChange={(changes, fromSlider) => patch({ dispersionVariation: { ...dispersionVariation, ...changes } }, fromSlider)}>
             {parameter('dispersion', 'Dispersion', { ...variationLimits.distribution, unit: '%' })}

@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Make repeat alignment and density placement explicit
+
+Grid aligns repeats in regular rows and columns, and Staggered keeps the existing offset rows. Density gradients can vary repeat spacing along an angle or retain the existing seeded scatter.
+
 ## Add hatch distribution variation
 
 Density and dispersion support the same five modes as the other hatch parameters. A separate Distribution angle controls the direction of their gradients.
