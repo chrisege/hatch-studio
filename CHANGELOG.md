@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Put the angle beside directional arrangements
+
+Linear, Reflect, and Symmetric show the Distribution angle within Repeat arrangement. The shared angle stays available for directional Dispersion.
+
 ## Give repeat arrangement five direct modes
 
 The Repeat arrangement menu offers Constant, Linear, Reflect, Symmetric, and Random. Each choice applies its placement scheme in one undoable edit, and saved layouts render as before until a new scheme is chosen.

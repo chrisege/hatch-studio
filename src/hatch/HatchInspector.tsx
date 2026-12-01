@@ -7,7 +7,7 @@ import { hatchFor, type NamedMotif, type ShapeItem } from '@/document/document'
 import ColorPicker from '@/library/ColorPicker'
 import type { useColorLibrary } from '@/library/color-library'
 import {
-  generateHatch, shapePaint, variationLimits, type Hatch, type HatchChannel, type VariationAmount,
+  generateHatch, shapePaint, variationLimits, type Hatch, type HatchChannel, type Mode, type VariationAmount,
 } from './hatch'
 import MotifPicker from './MotifPicker'
 import Panel from './Panel'
@@ -16,6 +16,10 @@ import VariationControls from './VariationControls'
 import RepeatArrangementControls from './RepeatArrangementControls'
 
 const defaultDistributionVariation: VariationAmount = { mode: 'Constant', amount: 25 }
+
+function usesAngle(mode: Mode) {
+  return mode !== 'Constant' && mode !== 'Random'
+}
 
 export default function HatchInspector({ shape, channel, setChannel, customMotifs, colorLibrary, patch, reset, drawMotif, editMotif, renameMotif, gesture }: {
   shape: ShapeItem
@@ -50,6 +54,10 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
       onChange={(value, fromSlider) => patch({ [key]: value }, fromSlider)} />
   }
 
+  const arrangementUsesAngle = usesAngle(densityVariation.mode)
+  const distributionAngle = <Range label="Distribution angle" value={project.distributionDirection ?? 0} max={360} unit="°" {...gesture}
+    onChange={(distributionDirection, fromSlider) => patch({ distributionDirection }, fromSlider)} />
+
   const controls = (
     <div key={`${shape.id}-${channel}`}>
       <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
@@ -60,14 +68,14 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
 
         <Panel nested title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
           onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
-          <RepeatArrangementControls project={project} variation={densityVariation} patch={patch} gesture={gesture} />
+          <RepeatArrangementControls project={project} variation={densityVariation} patch={patch} gesture={gesture}>
+            {arrangementUsesAngle && distributionAngle}
+          </RepeatArrangementControls>
           <VariationControls label="Dispersion" setting={dispersionVariation} maxAmount={variationLimits.distribution.maxAmount}
             unit="%" gesture={gesture} onChange={(changes, fromSlider) => patch({ dispersionVariation: { ...dispersionVariation, ...changes } }, fromSlider)}>
             {parameter('dispersion', 'Dispersion', { ...variationLimits.distribution, unit: '%' })}
           </VariationControls>
-          {(densityVariation.mode !== 'Constant' || dispersionVariation.mode !== 'Constant') &&
-            <Range label="Distribution angle" value={project.distributionDirection ?? 0} max={360} unit="°" {...gesture}
-              onChange={(distributionDirection, fromSlider) => patch({ distributionDirection }, fromSlider)} />}
+          {!arrangementUsesAngle && usesAngle(dispersionVariation.mode) && distributionAngle}
         </Panel>
 
         <Panel nested title="Transform">

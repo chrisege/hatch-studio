@@ -114,6 +114,9 @@ test('offers all five arrangements directly and preserves the saved staggered la
     expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Constant', 'Linear', 'Reflect', 'Symmetric', 'Random'])
     fireEvent.click(screen.getByRole('option', { name: mode }))
     expect(arrangement.textContent).toBe(mode)
+    const angle = screen.queryByRole('slider', { name: 'Distribution angle' })
+    if (mode === 'Constant' || mode === 'Random') expect(angle).toBeNull()
+    else expect(angle?.closest('.variation')).toBe(arrangement.closest('.variation'))
     expect(savedProject()).toMatchObject({
       repeatLayout: mode === 'Random' ? 'Staggered' : 'Grid',
       densityPlacement: mode === 'Random' ? 'Scattered' : 'Regular',
@@ -127,6 +130,16 @@ test('offers all five arrangements directly and preserves the saved staggered la
   click('Undo')
   expect(arrangement.textContent).toBe('Symmetric')
   expect(savedProject().densityPlacement).toBe('Regular')
+})
+
+test('shows the distribution angle for directional dispersion when the arrangement is constant', () => {
+  render(<App />)
+  const dispersion = screen.getByRole('combobox', { name: 'Dispersion variation' })
+  fireEvent.keyDown(dispersion, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('option', { name: 'Reflect' }))
+  const angle = screen.getByRole('slider', { name: 'Distribution angle' })
+  fireEvent.keyDown(angle, { key: 'ArrowRight' })
+  expect(savedProject().distributionDirection).toBe(1)
 })
 
 test('changes ink, fill, stroke, dispersion, and seed, then restores settings without replacing the motif', () => {

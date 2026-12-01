@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getDensityPlacement, maxRandomSeed, modes, variationLimits, type Hatch, type Mode, type VariationAmount } from './hatch'
 import Range, { type RangeGesture } from './Range'
 
-export default function RepeatArrangementControls({ project, variation, gesture, patch }: {
+export default function RepeatArrangementControls({ project, variation, gesture, patch, children }: {
+  children?: ReactNode
   project: Hatch
   variation: VariationAmount
   gesture: RangeGesture
@@ -37,6 +39,7 @@ export default function RepeatArrangementControls({ project, variation, gesture,
         onChange={(density, fromSlider) => patch({ density }, fromSlider)} />
       {mode !== 'Constant' && <Range label="Density variation amount" value={variation.amount} max={maxAmount} unit="%" {...gesture}
         onChange={(amount, fromSlider) => patch({ densityVariation: { ...variation, amount } }, fromSlider)} />}
+      {children}
       {mode === 'Random' && <Range label="Density random seed" value={variation.randomSeed ?? 0} max={maxRandomSeed} {...gesture}
         onChange={(randomSeed, fromSlider) => patch({ densityVariation: { ...variation, randomSeed } }, fromSlider)} />}
     </div>
