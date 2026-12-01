@@ -29,7 +29,7 @@ export default function MotifPicker({ project, customMotifs, patch, drawMotif, e
       </div>
       <div className="project-motifs">
         <div className="field-line">
-          <span>Custom motifs</span>
+          {customMotifs.length > 0 && <span>Custom motifs</span>}
           <Button size="xs" variant="outline" onClick={drawMotif}>
             <Plus /> Draw motif
           </Button>

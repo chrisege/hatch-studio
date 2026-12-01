@@ -25,7 +25,9 @@ export default function useEditorDocument(requestedChannel: HatchChannel) {
   const chosen = stack?.filter(item => selectedIds.has(item.id)) ?? []
   const selectedItem = chosen.length === 1 ? chosen[0] : undefined
   const selectedShape = selectedItem?.kind === 'shape' ? selectedItem : undefined
-  const channel: HatchChannel = requestedChannel === 'stroke' && selectedShape?.paint?.stroke?.mode === 'hatch' ? 'stroke' : 'fill'
+  const hasFillHatch = !!selectedShape && (!selectedShape.paint?.fill || selectedShape.paint.fill.mode === 'hatch')
+  const hasStrokeHatch = selectedShape?.paint?.stroke?.mode === 'hatch'
+  const channel: HatchChannel = hasStrokeHatch && (requestedChannel === 'stroke' || !hasFillHatch) ? 'stroke' : 'fill'
   const selectedHatch = selectedShape && hatchFor(selectedShape, channel)
   const customMotifs = document.customMotifs ?? []
   const editableShape = selectedShape && itemIsVisible(document.items, selectedShape.id) ? selectedShape : undefined
@@ -202,7 +204,7 @@ export default function useEditorDocument(requestedChannel: HatchChannel) {
   }
 
   return {
-    document, selection, stack, chosen, channel, selectedHatch, selectedIds, selectedItem, selectedShape, customMotifs, editableShape,
+    document, selection, stack, chosen, channel, selectedHatch, hasHatch: hasFillHatch || hasStrokeHatch, selectedIds, selectedItem, selectedShape, customMotifs, editableShape,
     canUndo: history.past.length > 0, canRedo: history.future.length > 0, canRaise, canLower, rangeEvents,
     update, replace: (document: StudioDocument) => setHistory({ past: [], current: snapshot(document), future: [] }),
     renameMotif: (id: string, name: string) => update(current => ({

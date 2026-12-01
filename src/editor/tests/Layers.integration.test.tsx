@@ -55,5 +55,5 @@ test('moves selected shapes with pointer capture and keyboard nudges', () => {
   fireEvent.pointerCancel(svg, { pointerId: 7 })
   expect(savedDocument().items[0]).toMatchObject({ position: { x: 21, y: 32 } })
   fireEvent.pointerDown(svg, { button: 0 })
-  expect(screen.getByText('Select a shape to edit its hatch effects.')).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Hatch effects' })).toBeNull()
 })

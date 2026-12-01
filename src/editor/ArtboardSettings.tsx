@@ -1,12 +1,11 @@
-import { Crop } from 'lucide-react'
+import Panel from '@/hatch/Panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { artboardDimension, aspectRatios, maxArtboardSize, withAspectRatio, type Frame } from '@/document/document'
 
 export default function ArtboardSettings({ frame, onResize }: { frame: Frame; onResize: (frame: Frame) => void }) {
   return (
-    <details className="artboard-settings">
-      <summary><Crop size={16} /><span>Artboard</span><span className="artboard-size">{frame.width} × {frame.height}</span></summary>
+    <Panel title="Artboard" className="artboard-settings" defaultOpen={false} detail={`${frame.width} × ${frame.height}`}>
       <form key={`${frame.width}x${frame.height}`} onSubmit={event => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -21,6 +20,6 @@ export default function ArtboardSettings({ frame, onResize }: { frame: Frame; on
           <Button key={ratio} variant="outline" size="sm" onClick={() => onResize(withAspectRatio(frame, ratio))}>{ratio}</Button>
         ))}
       </div>
-    </details>
+    </Panel>
   )
 }

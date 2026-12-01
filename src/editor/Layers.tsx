@@ -1,10 +1,12 @@
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Folder, Group as GroupIcon, Layers3, Square, Trash2, Ungroup } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Folder, Group as GroupIcon, Square, Trash2, Ungroup } from 'lucide-react'
+import type { ReactNode } from 'react'
+import Panel from '@/hatch/Panel'
 import TooltipButton from '@/components/TooltipButton'
 import type { Item } from '@/document/document'
 
 export default function Layers({
   items, selected, onSelect, onVisibility, onDuplicate, onDelete, onGroup, onUngroup, onOrder,
-  canGroup, canUngroup, canRaise, canLower,
+  canGroup, canUngroup, canRaise, canLower, children,
 }: {
   items: Item[]
   selected: string[]
@@ -15,6 +17,7 @@ export default function Layers({
   onGroup: () => void
   onUngroup: () => void
   onOrder: (direction: -1 | 1) => void
+  children?: ReactNode
   canGroup: boolean
   canUngroup: boolean
   canRaise: boolean
@@ -48,23 +51,23 @@ export default function Layers({
 
   const actions = [
     { label: 'Duplicate selection', icon: Copy, action: onDuplicate, enabled: selected.length > 0 },
-    { label: 'Group selection', icon: GroupIcon, action: onGroup, enabled: canGroup },
-    { label: 'Ungroup selection', icon: Ungroup, action: onUngroup, enabled: canUngroup },
+    { label: 'Group selection', icon: GroupIcon, action: onGroup, enabled: canGroup, relevant: canGroup },
+    { label: 'Ungroup selection', icon: Ungroup, action: onUngroup, enabled: canUngroup, relevant: canUngroup },
     { label: 'Bring forward', icon: ArrowUp, action: () => onOrder(1), enabled: canRaise },
     { label: 'Send backward', icon: ArrowDown, action: () => onOrder(-1), enabled: canLower },
     { label: 'Delete selection', icon: Trash2, action: onDelete, enabled: selected.length > 0 },
   ]
   return (
-    <section className="layers" aria-label="Layers">
-      <div className="layers-heading"><Layers3 size={16} /><h2>Layers</h2></div>
+    <Panel title="Layers">
       <div className="layer-scroll">{items.length ? rows(items) : <p>Draw a shape to add your first layer.</p>}</div>
-      <div className="layer-actions">
-        {actions.map(({ label, icon: Icon, action, enabled }) => (
+      {selected.length > 0 && <div className="layer-actions">
+        {actions.filter(action => action.relevant !== false).map(({ label, icon: Icon, action, enabled }) => (
           <TooltipButton key={label} variant="ghost" size="icon" aria-label={label} title={label} disabled={!enabled} onClick={action}>
             <Icon />
           </TooltipButton>
         ))}
-      </div>
-    </section>
+      </div>}
+      {children}
+    </Panel>
   )
 }

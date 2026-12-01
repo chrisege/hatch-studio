@@ -4,6 +4,7 @@ import {
   AlignCenterHorizontal, AlignCenterVertical, BringToFront, SendToBack,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import Panel from '@/hatch/Panel'
 import TooltipButton from '@/components/TooltipButton'
 import type { Alignment, Axis, BooleanOperation } from '@/geometry/arrange'
 
@@ -28,8 +29,7 @@ export default function ArrangePanel({ count, shapeCount, busy, onAlign, onDistr
 }) {
   const [alignTo, setAlignTo] = useState<'selection' | 'artboard'>('selection')
   return (
-    <details className="arrange-panel">
-      <summary>Arrange and combine</summary>
+    <Panel title="Arrange and combine" className="arrange-panel" defaultOpen={false}>
       <fieldset>
         <legend>Stacking</legend>
         <Button variant="outline" size="sm" disabled={!count || busy} onClick={() => onStack('front')}><BringToFront /> Bring to front</Button>
@@ -49,23 +49,23 @@ export default function ArrangePanel({ count, shapeCount, busy, onAlign, onDistr
           ))}
         </div>
       </fieldset>
-      <fieldset>
+      {count >= 3 && <fieldset>
         <legend>Distribute</legend>
         <div className="arrange-grid">
           {(['x', 'y'] as const).map(axis => (['centers', 'gaps'] as const).map(mode => (
-            <Button key={axis + mode} variant="outline" size="sm" disabled={count < 3 || busy}
+            <Button key={axis + mode} variant="outline" size="sm" disabled={busy}
               onClick={() => onDistribute(axis, mode)}>{axis === 'x' ? 'Horizontal' : 'Vertical'} {mode}</Button>
           )))}
         </div>
-      </fieldset>
-      <fieldset>
+      </fieldset>}
+      {shapeCount >= 2 && <fieldset>
         <legend>Pathfinder</legend>
         <div className="arrange-grid">
           {operations.map(operation => <Button key={operation} variant="outline" size="sm"
-            disabled={busy || shapeCount < 2 || (operation === 'Divide' && shapeCount !== 2)}
+            disabled={busy || (operation === 'Divide' && shapeCount !== 2)}
             onClick={() => onBoolean(operation)}>{operation}</Button>)}
         </div>
-      </fieldset>
-    </details>
+      </fieldset>}
+    </Panel>
   )
 }

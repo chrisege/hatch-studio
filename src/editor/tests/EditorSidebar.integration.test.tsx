@@ -1,0 +1,64 @@
+import { expect, test } from 'bun:test'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import App from '@/App'
+import { artwork, button, click, drawRectangle, registerEditorTestHooks } from './editor-fixtures'
+
+registerEditorTestHooks()
+
+function panel(title: string) {
+  return within(screen.getByRole('complementary', { name: 'Inspector' })).getByRole('heading', { name: title }).closest('details')!
+}
+
+async function setMode(name: string, value: string) {
+  fireEvent.keyDown(screen.getByRole('combobox', { name }), { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('option', { name: value }))
+}
+
+test('uses collapsible sections and shows Arrange only for multiple selected layers', () => {
+  render(<App />)
+  for (const title of ['Layers', 'Shape appearance', 'Hatch effects', 'Distribution', 'Transform', 'Hatch appearance']) {
+    expect(panel(title).open).toBe(true)
+    expect(panel(title).querySelector('summary')).toBeTruthy()
+  }
+  expect(panel('Artboard').open).toBe(false)
+  expect(screen.queryByRole('heading', { name: 'Arrange and combine' })).toBeNull()
+
+  const appearance = panel('Shape appearance')
+  appearance.open = false
+  drawRectangle([100, 120], [240, 230])
+  expect(panel('Shape appearance').open).toBe(false)
+  fireEvent.click(button('Shape 1'), { shiftKey: true })
+  const arrange = panel('Arrange and combine')
+  expect(arrange.open).toBe(false)
+  expect(arrange.textContent).toContain('Pathfinder')
+  expect(arrange.textContent).not.toContain('Distribute')
+  expect(screen.queryByRole('heading', { name: 'Shape appearance' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Hatch effects' })).toBeNull()
+  click('Shape 1')
+  expect(screen.queryByRole('heading', { name: 'Arrange and combine' })).toBeNull()
+
+  fireEvent.pointerDown(artwork(), { button: 0, pointerId: 1 })
+  expect(screen.queryByRole('heading', { name: 'Shape appearance' })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Layer name' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Duplicate selection' })).toBeNull()
+  expect(panel('Layers').open).toBe(true)
+})
+
+test('shows only the hatch channels assigned to the selected shape', async () => {
+  render(<App />)
+  await setMode('Shape fill mode', 'Solid')
+  expect(screen.queryByRole('heading', { name: 'Hatch effects' })).toBeNull()
+  expect(screen.queryByRole('slider', { name: 'Density' })).toBeNull()
+
+  await setMode('Shape stroke mode', 'Hatch')
+  expect(panel('Stroke hatch').open).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Fill hatch' })).toBeNull()
+  expect(screen.queryByRole('switch', { name: 'Show boundary fill' })).toBeNull()
+  expect(screen.getByRole('slider', { name: 'Density' })).toBeTruthy()
+
+  await setMode('Shape fill mode', 'Hatch')
+  expect(screen.getByRole('button', { name: 'Fill hatch' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Stroke hatch' })).toBeTruthy()
+  click('Fill hatch')
+  expect(screen.getByRole('switch', { name: 'Show boundary fill' })).toBeTruthy()
+})

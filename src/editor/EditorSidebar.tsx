@@ -37,30 +37,31 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
       <Layers items={document.items} selected={selection} onSelect={select}
         onVisibility={id => changeItem(id, item => ({ ...item, hidden: !item.hidden }))}
         onDuplicate={duplicate} onDelete={remove} onGroup={group} onUngroup={ungroup} onOrder={reorder}
-        canGroup={chosen.length > 1} canUngroup={selectedItem?.kind === 'group'} canRaise={canRaise} canLower={canLower} />
-      {selectedItem && <label className="layer-name">Layer name
-        <Input key={selectedItem.id + selectedItem.name} aria-label="Layer name" defaultValue={selectedItem.name} maxLength={65}
-          onBlur={event => {
-            const name = event.target.value.trim()
-            if (!name) event.target.value = selectedItem.name
-            else if (name !== selectedItem.name) changeItem(selectedItem.id, item => ({ ...item, name }))
-          }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
-      </label>}
-      <ArrangePanel {...arrangement} />
-      {selectedShape && <Panel key={selectedShape.id} title="Shape appearance" action={<RoughenPath
-        shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onApply={next => editor.commitShape(selectedShape, next)} />}>
-        <PathPaintControls label="Shape" modes={shapePaintModes}
+        canGroup={chosen.length > 1} canUngroup={selectedItem?.kind === 'group'} canRaise={canRaise} canLower={canLower}>
+        {selectedItem && <label className="layer-name">Layer name
+          <Input key={selectedItem.id + selectedItem.name} aria-label="Layer name" defaultValue={selectedItem.name} maxLength={65}
+            onBlur={event => {
+              const name = event.target.value.trim()
+              if (!name) event.target.value = selectedItem.name
+              else if (name !== selectedItem.name) changeItem(selectedItem.id, item => ({ ...item, name }))
+            }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
+        </label>}
+      </Layers>
+      {chosen.length > 1 && <ArrangePanel {...arrangement} />}
+      {selectedShape && <Panel title="Shape appearance" action={<RoughenPath
+        key={selectedShape.id} shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onApply={next => editor.commitShape(selectedShape, next)} />}>
+        <PathPaintControls key={selectedShape.id} label="Shape" modes={shapePaintModes}
           fill={shapeFill(selectedShape)}
           stroke={shapeStroke(selectedShape)}
           library={colorLibrary} gesture={rangeEvents}
           onFill={fill => updatePaint({ fill })} onStroke={(stroke, fromSlider) => updatePaint({ stroke }, fromSlider)} />
       </Panel>}
-      {selectedShape ? <HatchInspector key={`${selectedShape.id}-${editor.channel}`} shape={selectedShape} channel={editor.channel} setChannel={setHatchChannel} customMotifs={customMotifs}
+      {selectedShape && editor.hasHatch && <HatchInspector shape={selectedShape} channel={editor.channel} setChannel={setHatchChannel} customMotifs={customMotifs}
         colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif}
         reset={() => {
           editor.resetHatchSettings()
           notify('Sample settings restored')
-        }} /> : <p className="inspector-empty">Select a shape to edit its hatch effects.</p>}
+        }} />}
     </aside>
   )
 }

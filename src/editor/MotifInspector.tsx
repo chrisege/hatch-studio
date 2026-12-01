@@ -42,13 +42,13 @@ export default function MotifInspector({ layer, editor, colorLibrary, drawMotif,
         <div className="inspector-heading-icon"><Waves size={18} /></div>
         <div><h1>Motif editor</h1><p>Editing {editor.channel === 'stroke' ? 'stroke motif' : 'motif'} for {layer.name}</p></div>
       </div>
-      <section className="inspector-section motif-edit-controls" aria-label="Motif actions">
+      <Panel title="Motif actions" className="motif-edit-controls">
         <p>{entry ? `Shared by ${count} ${count === 1 ? 'layer' : 'layers'}` : 'Editing a preset creates a custom copy.'}</p>
         <div>
           <Button size="sm" variant="outline" onClick={() => { editor.duplicateMotif(); onPick() }}><Copy /> Duplicate motif</Button>
           <Button size="sm" variant="outline" onClick={centerMotif}><Focus /> Center motif</Button>
         </div>
-      </section>
+      </Panel>
       <Panel title="Motif appearance" action={<RoughenPath shape={shape} getGeometry={getGeometry}
         onApply={next => editor.commitMotif(layer, next)} />}>
         <PathPaintControls label="Motif" modes={motifPaintModes}

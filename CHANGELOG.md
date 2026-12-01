@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Make inspector sections collapsible and contextual
+
+Compact disclosure sections show appearance and hatch controls only where they apply, and Arrange appears for multi-selection. The motif inspector uses the same compact layout.
+
 ## Add stroke width and ends to the toolbar
 
 Added a width slider and Round and Square ends to the stroke popout and kept the inspector in sync. Stroke ends are preserved in project files, the preview, and SVG export.
