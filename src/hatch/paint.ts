@@ -17,12 +17,16 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+export function isHexColor(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+}
+
 export function isPathPaint(value: unknown, modes: readonly PaintMode[]) {
   if (value === undefined) return true
   if (!object(value)) return false
   function isChannel(channel: unknown): channel is Record<string, unknown> {
     return object(channel) && modes.includes(channel.mode as PaintMode)
-      && typeof channel.color === 'string' && /^#[0-9a-f]{6}$/i.test(channel.color)
+      && isHexColor(channel.color)
   }
   return (value.fill === undefined || isChannel(value.fill)) && (value.stroke === undefined
     || (isChannel(value.stroke) && typeof value.stroke.width === 'number'

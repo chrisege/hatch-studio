@@ -28,7 +28,7 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
   onRoughenPreview: (preview: RoughenPreview | null) => void
 }) {
   const { document, selection, selectedItem, selectedShape, chosen, customMotifs, canRaise, canLower,
-    select, duplicate, remove, group, ungroup, reorder, resizeArtboard, changeItem, patch, patchShape, renameMotif, rangeEvents } = editor
+    select, duplicate, remove, group, ungroup, reorder, updateArtboard, changeItem, patch, patchShape, renameMotif, rangeEvents } = editor
 
   function updatePaint(paint: PathPaint, fromSlider = false) {
     patchShape(item => changeShapePaint(item, paint), fromSlider)
@@ -36,7 +36,7 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
 
   return (
     <aside className="inspector" aria-label="Inspector">
-      <ArtboardSettings frame={document.frame} onResize={resizeArtboard} />
+      <ArtboardSettings frame={document.frame} library={colorLibrary} onChange={updateArtboard} />
       <Layers items={document.items} selected={selection} onSelect={select}
         onVisibility={id => changeItem(id, item => ({ ...item, hidden: !item.hidden }))}
         onDuplicate={duplicate} onDelete={remove} onGroup={group} onUngroup={ungroup} onOrder={reorder}

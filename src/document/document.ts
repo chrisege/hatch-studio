@@ -2,10 +2,11 @@ import {
   artboard, clamp, defaultProject, isHatch, isHatchSettings, isProjectName, isShape, parseProject, round, svgDocument, svgHatch,
   type Hatch, type HatchChannel, type HatchSettings, type Point, type Project, type Shape,
 } from '@/hatch/hatch'
-import { isPathPaint, samePathPaint, shapePaintModes, type PathPaint } from '@/hatch/paint'
+import { isHexColor, isPathPaint, samePathPaint, shapePaintModes, type PathPaint } from '@/hatch/paint'
 import { displayArtboardDimension, isArtboardUnit, type ArtboardUnit } from './artboard-units'
 
-export type Frame = { width: number; height: number; unit?: ArtboardUnit }
+export const defaultArtboardColor = '#ffffff'
+export type Frame = { width: number; height: number; unit?: ArtboardUnit; color?: string }
 type ItemBase = { id: string; name: string; hidden: boolean }
 export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch; strokeHatch?: HatchSettings; paint?: PathPaint }
 export type Group = ItemBase & { kind: 'group'; children: Item[] }
@@ -150,6 +151,7 @@ export function parseDocument(source: string): StudioDocument {
   if (!object(data) || data.version !== 2 || !isProjectName(data.name) || !validMotifs(data.customMotifs)
     || !object(data.frame) || !validDimension(data.frame.width) || !validDimension(data.frame.height)
     || (data.frame.unit !== undefined && !isArtboardUnit(data.frame.unit))
+    || (data.frame.color !== undefined && !isHexColor(data.frame.color))
     || !Array.isArray(data.items) || !data.items.every(validItem)) {
     throw new Error('Choose a valid Hatch Studio project file.')
   }
@@ -255,5 +257,6 @@ export function exportDocument(document: StudioDocument) {
     width: `${displayArtboardDimension(frame.width, unit)}${unit}`,
     height: `${displayArtboardDimension(frame.height, unit)}${unit}`,
   }
-  return svgDocument(frame, renderItems(document.items), size)
+  const background = `<rect width="${frame.width}" height="${frame.height}" fill="${frame.color ?? defaultArtboardColor}"/>`
+  return svgDocument(frame, `${background}\n${renderItems(document.items)}`, size)
 }

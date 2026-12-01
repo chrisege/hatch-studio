@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add artboard background colors
+
+The Artboard inspector has a background color picker with a white default. The color is shared by both artwork views and included in project files and SVG exports.
+
 ## Preview roughness in the artwork
 
 Roughen shows its draft directly on the canvas, including the artwork preview when editing a motif. Apply commits the result as one edit, and closing the controls discards the draft.

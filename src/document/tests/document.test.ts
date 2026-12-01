@@ -35,6 +35,7 @@ describe('document files and artboard', () => {
       { version: 3 }, { frame: null }, { frame: { width: 0, height: 500 } },
       { frame: { width: 900, height: 4097 } }, { frame: { width: '2.2', height: 30 } },
       { frame: { width: 900, height: 620, unit: 'cm' } }, { frame: { width: 900, height: 620, unit: null } },
+      { frame: { width: 900, height: 620, color: 'url(#paint)' } }, { frame: { width: 900, height: 620, color: null } },
       { name: [] }, { items: null }, { items: [a, a] },
       { items: [null] }, { items: [{ ...a, id: '' }] }, { items: [{ ...a, name: ' ' }] },
       { items: [{ ...a, hidden: 'no' }] }, { items: [{ ...a, kind: 'group' }] },
@@ -67,6 +68,15 @@ describe('document files and artboard', () => {
     expect(exportDocument(scene)).toContain(`viewBox="0 0 ${frame.width} ${frame.height}" width="210mm" height="297mm"`)
     expect(withAspectRatio(frame, '3:2')).toEqual({ ...frame, height: frame.width * 2 / 3 })
     expect(artboardDimension(2.25, 'in')).toBe(2.25)
+  })
+
+  test('exports the default white artboard and puts a saved background behind the artwork', () => {
+    expect(exportDocument(emptyDocument)).toContain('<rect width="900" height="620" fill="#ffffff"/>')
+    const scene = { ...emptyDocument, frame: { width: 900, height: 620, color: '#c8aadc' }, items: [a] }
+    expect(parseDocument(JSON.stringify(scene))).toEqual(scene)
+    const svg = exportDocument(scene)
+    expect(svg).toContain('<rect width="900" height="620" fill="#c8aadc"/>')
+    expect(svg.indexOf('<rect')).toBeLessThan(svg.indexOf('<g transform="translate('))
   })
 
   test('exports the current viewport, visible groups, independent colors, positions, and collision-free clipping', () => {

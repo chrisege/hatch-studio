@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { motifColors, motifStrokeWidth, type Hatch, type Point, type Shape } from '@/hatch/hatch'
 import { HatchGraphic } from './HatchGraphic'
-import type { Frame, Item } from '@/document/document'
+import { defaultArtboardColor, type Frame, type Item } from '@/document/document'
 
 
 type Gesture = { pointer: number; start: Point; ids: string[] }
@@ -103,7 +103,10 @@ export default function Artwork({ frame, items, motif, interaction }: {
         {interaction && <path className="shape-hit" d={motif.shape.path} fill="transparent" fillRule="evenodd"
           stroke="transparent" strokeWidth={12} pointerEvents={motifStyle?.fill !== 'none' ? 'painted' : 'stroke'}
           data-hit={motif.id} data-shape-id={motif.id} />}
-      </g> : renderItems(items)}
+      </g> : <>
+        <rect width={frame.width} height={frame.height} fill={frame.color ?? defaultArtboardColor} pointerEvents="none" />
+        {renderItems(items)}
+      </>}
     </svg>
   )
 }

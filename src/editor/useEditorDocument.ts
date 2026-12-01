@@ -187,8 +187,12 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
     }, false, [id])
   }
 
-  function resizeArtboard(frame: Frame) {
-    update(current => frame.width === current.frame.width && frame.height === current.frame.height && frame.unit === current.frame.unit ? current : { ...current, frame })
+  function updateArtboard(frame: Frame) {
+    update(current => {
+      const before = current.frame
+      return frame.width === before.width && frame.height === before.height && frame.unit === before.unit && frame.color === before.color
+        ? current : { ...current, frame }
+    })
   }
 
   function changeItem(id: string, change: (item: Item) => Item) {
@@ -211,7 +215,7 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
     })),
     resetHatchSettings: () => patchShape(item => withHatch(item, channel, resetHatch(hatchFor(item, channel)))),
     patchShape, patch, changeStack, select, move, duplicate, remove, group, ungroup, undo, redo,
-    commitShape, registerMotif, commitMotif, duplicateMotif, addShape, resizeArtboard, changeItem,
+    commitShape, registerMotif, commitMotif, duplicateMotif, addShape, updateArtboard, changeItem,
     reorder: (direction: -1 | 1) => changeStack(items => reorderItems(items, selectedIds, direction)),
   }
 }

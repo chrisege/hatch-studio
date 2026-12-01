@@ -1,4 +1,4 @@
-import { isPathPaint, motifPaintModes, type MotifPaintMode, type PathPaint } from './paint'
+import { isHexColor, isPathPaint, motifPaintModes, type MotifPaintMode, type PathPaint } from './paint'
 
 export const artboard = { width: 900, height: 620 }
 export const motifBoard = { width: 240, height: 240 }
@@ -289,7 +289,7 @@ export function isHatchSettings(data: unknown): data is HatchSettings {
     && validVariation(data.scale, variationLimits.scale) && validVariation(data.rotation, variationLimits.rotation)
     && numberIn(data.seed, 0, 0xffffffff) && Number.isInteger(data.seed)
     && typeof data.keepFill === 'boolean'
-    && [data.ink, data.paper].every(value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))
+    && [data.ink, data.paper].every(isHexColor)
 }
 
 export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {

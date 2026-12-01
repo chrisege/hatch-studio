@@ -90,3 +90,31 @@ test('swaps the artboard orientation without moving the artwork and handles a sq
   expect(landscape.getAttribute('aria-pressed')).toBe('false')
   expect(portrait.getAttribute('aria-pressed')).toBe('false')
 })
+
+test('edits the artboard background through the color picker and restores it in both artwork views', () => {
+  const app = render(<App />)
+  const panel = artboardSettings()
+  const background = () => artwork().querySelector(':scope > rect')?.getAttribute('fill')
+  const input = within(panel).getByRole('textbox', { name: 'Background hex' }) as HTMLInputElement
+  const items = savedDocument().items
+  expect(background()).toBe('#ffffff')
+  expect(input.value).toBe('#ffffff')
+  fireEvent.change(input, { target: { value: '223344' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(background()).toBe('#223344')
+  expect(savedDocument().frame.color).toBe('#223344')
+  expect(savedDocument().items).toEqual(items)
+  expect(exportDocument(savedDocument())).toContain('<rect width="900" height="620" fill="#223344"/>')
+  click('Undo')
+  expect(background()).toBe('#ffffff')
+  click('Redo')
+  app.unmount()
+
+  render(<App />)
+  expect(background()).toBe('#223344')
+  click('Edit motif')
+  expect(background()).toBe('#223344')
+  expect(screen.getByRole('img', { name: 'Motif artwork' }).querySelector(':scope > rect')).toBeNull()
+  click('New project')
+  expect(background()).toBe('#ffffff')
+})

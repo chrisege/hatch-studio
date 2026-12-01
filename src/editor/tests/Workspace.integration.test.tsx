@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '@/App'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
 import { generateHatch, shapePaint } from '@/hatch/hatch'
@@ -45,17 +45,18 @@ test('credits Chris Ege and links the GitHub icon to the repository', () => {
 
 test('zooms within bounds and resets the fit when opening the motif editor', () => {
   render(<App getGeometry={loadTestGeometry} />)
+  const workspace = within(screen.getByRole('region', { name: 'Workspace' }))
   for (let n = 0; n < 4; n++) click('Zoom in')
   expect(button('Zoom in').disabled).toBe(true)
-  expect(screen.getByText('200%')).toBeTruthy()
+  expect(workspace.getByText('200%')).toBeTruthy()
   click('Fit artboard')
-  expect(screen.getByText('100%')).toBeTruthy()
+  expect(workspace.getByText('100%')).toBeTruthy()
   click('Zoom out')
   click('Zoom out')
   expect(button('Zoom out').disabled).toBe(true)
-  expect(screen.getByText('50%')).toBeTruthy()
+  expect(workspace.getByText('50%')).toBeTruthy()
   switchTo('Motif')
-  expect(screen.getByText('100%')).toBeTruthy()
+  expect(workspace.getByText('100%')).toBeTruthy()
   expect(button('Pointer').getAttribute('aria-pressed')).toBe('true')
 })
 

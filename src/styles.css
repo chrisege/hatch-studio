@@ -319,10 +319,11 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
   background: var(--accent); color: var(--accent-foreground); border-color: var(--inspector-selected-border);
 }
 .artboard-units [data-slot=select-trigger] { height: 28px; font-size: 12px; }
-.artboard-settings form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 6px; font-size: 12px; }
-.artboard-settings input { height: 32px; padding-inline: 7px; margin-top: 3px; }
+.artboard-size-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 6px; font-size: 12px; }
+.artboard-size-form input { height: 32px; padding-inline: 7px; margin-top: 3px; }
 .aspect-options { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 7px; }
 .aspect-options [data-slot=button] { font-size: 12px; height: 27px; padding-inline: 7px; }
+.artboard-color { margin-top: 10px; }
 .arrange-panel fieldset { margin: 0 0 8px; padding: 4px 0 0; border: 0; min-width: 0; }
 .arrange-panel legend { font-size: 12px; color: var(--muted-foreground); font-weight: 650; padding: 0; }
 .arrange-panel fieldset > button + button { margin-left: 5px; }
