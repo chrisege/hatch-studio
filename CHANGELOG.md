@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add and remove shape points
+
+Added point insertion on straight and curved edges and point removal from artboard shapes and motifs. Each edit is undoable, and removal preserves the minimum number of points needed to keep an open or closed contour.
+
 ## Link to the published app
 
 Added a prominent link to the live Hatch Studio app near the top of the README.

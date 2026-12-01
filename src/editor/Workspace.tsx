@@ -39,7 +39,7 @@ export default function Workspace({
   const interactive = tool === 'select' || tool === 'edit'
   const help = tool === 'pen' ? 'Click for corners, drag for curves. Enter to finish.'
     : tool === 'rectangle' || tool === 'ellipse' ? 'Drag to draw. Hold Shift to constrain.'
-    : tool === 'edit' ? 'Drag a point or curve handle. Esc returns to Pointer.'
+    : tool === 'edit' ? 'Double-click an edge to add a point. Select a point and press Delete to remove it.'
     : 'Double-click to edit points. Drag handles to resize or rotate.'
   const previewItems = editingMotif && selectedShape && motif.draft
     ? previewMotif(document.items, selectedShape, motif.draft) : document.items

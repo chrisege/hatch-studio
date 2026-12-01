@@ -3,12 +3,14 @@ import type { PathKit } from 'pathkit-wasm'
 import type { Frame } from '@/document/document'
 import type { Point, Shape } from '@/hatch/hatch'
 import {
-  cornerPosition, moveNode, readNodes, resizeMatrix, rotationMatrix, shapeFromNodes, writeNodes,
-  type Corner, type EditablePath, type Matrix, type NodeTarget,
+  cornerPosition, insertNode, moveNode, readNodes, removeNode, resizeMatrix, rotationMatrix, shapeFromNodes, writeNodes,
+  type Corner, type EditablePath, type Matrix, type NodeTarget, type SegmentTarget,
 } from './edit-shape'
+import PointInsertionTargets from './PointInsertionTargets'
 
 type Handle = { kind: 'node'; target: NodeTarget } | { kind: 'resize'; corner: Corner } | { kind: 'rotate' }
 type Gesture = { pointer: number; start: Point; handle: Handle; source: Shape }
+type PointEdit = { focus: NodeTarget; preserveBounds?: boolean }
 type Preview = { nodes: EditablePath; matrix?: never } | { matrix: Matrix; nodes?: never }
 
 const corners = ['nw', 'ne', 'se', 'sw'] as const
@@ -29,6 +31,7 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
   const svg = useRef<SVGSVGElement>(null)
   const pending = useRef(false)
   const mounted = useRef(false)
+  const nextPointFocus = useRef<NodeTarget | null>(null)
   const gesture = useRef<Gesture | null>(null)
   const [loaded, setLoaded] = useState<{ shape: Shape; nodes: EditablePath; kit: PathKit } | null>(null)
   const [activeNode, setActiveNode] = useState<NodeTarget | null>(null)
@@ -58,7 +61,14 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
 
   useEffect(() => () => onPreview?.(null), [onPreview])
 
-  function local(event: PointerEvent<SVGElement>): Point {
+  useEffect(() => {
+    const target = nextPointFocus.current
+    if (!target || !data) return
+    nextPointFocus.current = null
+    svg.current?.querySelector<SVGElement>(`[data-anchor="${target.contour}-${target.anchor}"]`)?.focus({ preventScroll: true })
+  }, [data])
+
+  function local(event: Pick<PointerEvent, 'clientX' | 'clientY'>): Point {
     const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.current!.getScreenCTM()?.inverse())
     return { x: p.x - position.x, y: p.y - position.y }
   }
@@ -84,7 +94,7 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
     return shapeFromNodes(shape, next.nodes ?? data?.nodes ?? readNodes(shape, kit), kit, next.matrix)
   }
 
-  async function apply(next: Preview) {
+  async function apply(next: Preview, pointEdit?: PointEdit) {
     if (pending.current) return
     if (next.matrix?.every((value, index) => Math.abs(value - (index === 0 || index === 3 ? 1 : 0)) < 0.000001)) {
       setPreview(null)
@@ -95,9 +105,15 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
     try {
       const kit = data?.kit ?? await getGeometry()
       if (!mounted.current) return
-      const updated = shapeFor(next, kit)
-      if (editing) setLoaded({ shape: updated, nodes: readNodes(updated, kit), kit })
+      const rebuilt = shapeFor(next, kit)
+      const updated = pointEdit?.preserveBounds ? { ...rebuilt, bounds: shape.bounds } : rebuilt
+      const loadedNodes = editing ? readNodes(updated, kit) : null
       onCommit(updated)
+      if (loadedNodes) setLoaded({ shape: updated, nodes: loadedNodes, kit })
+      if (pointEdit) {
+        nextPointFocus.current = pointEdit.focus
+        setActiveNode(pointEdit.focus)
+      }
     } catch (error) {
       if (mounted.current) onError(error instanceof Error ? error.message : 'This shape edit could not be applied.')
     } finally {
@@ -130,6 +146,23 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
       return
     }
     void apply(draft(active.handle, active.start, end, event.shiftKey))
+  }
+
+  function insertPoint(target: SegmentTarget, near?: Point) {
+    if (!data || gesture.current) return
+    const nodes = insertNode(data.nodes, target, near)
+    if (nodes === data.nodes) return
+    void apply({ nodes }, { focus: { contour: target.contour, anchor: target.segment + 1, part: 'point' }, preserveBounds: true })
+  }
+
+  function deletePoint(event: KeyboardEvent<SVGSVGElement>) {
+    if ((event.key !== 'Delete' && event.key !== 'Backspace') || !data || !activeNode || gesture.current) return
+    event.preventDefault()
+    event.stopPropagation()
+    const nodes = removeNode(data.nodes, activeNode)
+    if (nodes === data.nodes) return
+    const anchor = Math.min(activeNode.anchor, nodes[activeNode.contour].anchors.length - 1)
+    void apply({ nodes }, { focus: { ...activeNode, anchor, part: 'point' } })
   }
 
   function nudge(event: KeyboardEvent<SVGElement>, handle: Handle) {
@@ -165,9 +198,10 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
           gesture.current = null
           setPreview(null)
           onPreview?.(null)
-        }
+        } else if (editing) deletePoint(event)
       }}>
       <g transform={`translate(${position.x} ${position.y})`}>
+        {editing && data && !preview && <PointInsertionTargets nodes={data.nodes} local={local} onInsert={insertPoint} />}
         {editing ? (preview?.nodes ?? data?.nodes)?.map(({ anchors }, contour) =>
           anchors.map((node, anchor) => {
             const selected = activeNode?.contour === contour && activeNode?.anchor === anchor
@@ -182,7 +216,7 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
                       {...handleEvents({ kind: 'node', target: { contour, anchor, part } })} />
                   </g>
                 })}
-                <rect className={`geometry-handle anchor-handle${selected ? ' geometry-selected' : ''}`}
+                <rect data-anchor={`${contour}-${anchor}`} className={`geometry-handle anchor-handle${selected ? ' geometry-selected' : ''}`}
                   x={node.point.x - handleSize} y={node.point.y - handleSize} width={handleSize * 2} height={handleSize * 2}
                   aria-label={`Contour ${contour + 1} point ${anchor + 1}`}
                   onFocus={() => setActiveNode({ contour, anchor, part: 'point' })}

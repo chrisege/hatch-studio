@@ -1,9 +1,11 @@
 import type { PathKit } from 'pathkit-wasm'
-import { isShape, round, type Bounds, type Point, type Shape } from '@/hatch/hatch'
+import { clamp, isShape, round, type Bounds, type Point, type Shape } from '@/hatch/hatch'
 
 type Anchor = { point: Point; incoming?: Point; outgoing?: Point }
 type Contour = { anchors: Anchor[]; closed: boolean }
 export type EditablePath = Contour[]
+export type SegmentTarget = { contour: number; segment: number }
+type Segment = { from: Anchor; to: Anchor }
 export type NodeTarget = { contour: number; anchor: number; part: keyof Anchor }
 export type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number]
 
@@ -57,22 +59,33 @@ function transformPoint({ x, y }: Point, [a, b, c, d, e, f]: Matrix): Point {
   return point(a * x + c * y + e, b * x + d * y + f)
 }
 
+export function contourSegments(contour: Contour): Segment[] {
+  const { anchors, closed } = contour
+  return anchors.slice(0, closed ? anchors.length : -1)
+    .map((from, index) => ({ from, to: anchors[index + 1] ?? anchors[0] }))
+}
+
+function segmentCommand({ from, to }: Segment, xy: (p: Point) => string) {
+  if (!from.outgoing && !to.incoming) return ` L ${xy(to.point)}`
+  return ` C ${xy(from.outgoing ?? from.point)} ${xy(to.incoming ?? to.point)} ${xy(to.point)}`
+}
+
+export function segmentPath(segment: Segment) {
+  const xy = (p: Point) => `${p.x} ${p.y}`
+  return `M ${xy(segment.from.point)}${segmentCommand(segment, xy)}`
+}
+
 export function writeNodes(contours: EditablePath, matrix?: Matrix): string {
   function xy(p: Point) {
     const { x, y } = matrix ? transformPoint(p, matrix) : p
     return `${round(x)} ${round(y)}`
   }
 
-  function segment(from: Anchor, to: Anchor) {
-    if (!from.outgoing && !to.incoming) return ` L ${xy(to.point)}`
-    return ` C ${xy(from.outgoing ?? from.point)} ${xy(to.incoming ?? to.point)} ${xy(to.point)}`
-  }
-
   return contours.map(({ anchors, closed }) => {
     const first = anchors[0]
     const last = anchors[anchors.length - 1]
-    const parts = anchors.slice(1).map((anchor, index) => segment(anchors[index], anchor))
-    if (closed && (last.outgoing || first.incoming)) parts.push(segment(last, first))
+    const parts = anchors.slice(1).map((anchor, index) => segmentCommand({ from: anchors[index], to: anchor }, xy))
+    if (closed && (last.outgoing || first.incoming)) parts.push(segmentCommand({ from: last, to: first }, xy))
     return `M ${xy(first.point)}${parts.join('')}${closed ? ' Z' : ''}`
   }).join(' ')
 }
@@ -89,6 +102,82 @@ export function moveNode(contours: EditablePath, target: NodeTarget, delta: Poin
       return { ...anchor, [target.part]: shift(anchor[target.part]!) }
     }),
   })
+}
+
+function splitSegment({ from, to }: Segment, t: number) {
+  const a = interpolate(from.point, from.outgoing ?? from.point, t)
+  const b = interpolate(from.outgoing ?? from.point, to.incoming ?? to.point, t)
+  const c = interpolate(to.incoming ?? to.point, to.point, t)
+  const incoming = interpolate(a, b, t)
+  const outgoing = interpolate(b, c, t)
+  return { a, c, incoming, outgoing, point: interpolate(incoming, outgoing, t) }
+}
+
+export function pointOnSegment(segment: Segment, t: number): Point {
+  return segment.from.outgoing || segment.to.incoming ? splitSegment(segment, t).point
+    : interpolate(segment.from.point, segment.to.point, t)
+}
+
+function nearestParameter(segment: Segment, near: Point) {
+  const { from, to } = segment
+  if (!from.outgoing && !to.incoming) {
+    const dx = to.point.x - from.point.x
+    const dy = to.point.y - from.point.y
+    return clamp(((near.x - from.point.x) * dx + (near.y - from.point.y) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+  }
+
+  function distance(t: number) {
+    const p = pointOnSegment(segment, t)
+    return (near.x - p.x) ** 2 + (near.y - p.y) ** 2
+  }
+
+  // Find the closest span before refining so a loop can have several local minima.
+  const divisions = 48
+  let closest = 0
+  for (let sample = 1; sample <= divisions; sample++) {
+    if (distance(sample / divisions) < distance(closest / divisions)) closest = sample
+  }
+  let low = Math.max(0, (closest - 1) / divisions)
+  let high = Math.min(1, (closest + 1) / divisions)
+  for (let step = 0; step < 24; step++) {
+    const left = (2 * low + high) / 3
+    const right = (low + 2 * high) / 3
+    if (distance(left) < distance(right)) high = right
+    else low = left
+  }
+  return (low + high) / 2
+}
+
+export function insertNode(contours: EditablePath, target: SegmentTarget, near?: Point): EditablePath {
+  const contour = contours[target.contour]
+  const segment = contour && contourSegments(contour)[target.segment]
+  if (!segment) return contours
+  const { from, to } = segment
+  const t = near ? nearestParameter(segment, near) : 0.5
+  const inserted = pointOnSegment(segment, t)
+  if ([from.point, to.point].some(p => round(p.x) === round(inserted.x) && round(p.y) === round(inserted.y))) return contours
+
+  const anchors = [...contour.anchors]
+  const nextIndex = (target.segment + 1) % anchors.length
+  let anchor: Anchor = { point: inserted }
+  if (from.outgoing || to.incoming) {
+    const { a, c, incoming, outgoing } = splitSegment(segment, t)
+    anchors[target.segment] = { ...from, outgoing: a }
+    anchors[nextIndex] = { ...anchors[nextIndex], incoming: c }
+    anchor = { point: inserted, incoming, outgoing }
+  }
+  anchors.splice(target.segment + 1, 0, anchor)
+  return contours.map((entry, index) => index === target.contour ? { ...entry, anchors } : entry)
+}
+
+export function removeNode(contours: EditablePath, { contour: index, anchor }: Pick<NodeTarget, 'contour' | 'anchor'>): EditablePath {
+  const contour = contours[index]
+  if (!contour?.anchors[anchor] || contour.anchors.length <= (contour.closed ? 3 : 2)) return contours
+
+  const anchors = contour.anchors.filter((_, i) => i !== anchor)
+  if (!contour.closed && anchor === 0) anchors[0] = { ...anchors[0], incoming: undefined }
+  if (!contour.closed && anchor === anchors.length) anchors[anchor - 1] = { ...anchors[anchor - 1], outgoing: undefined }
+  return contours.map((entry, i) => i === index ? { ...entry, anchors } : entry)
 }
 
 export function shapeFromNodes(shape: Shape, nodes: EditablePath, kit: PathKit, matrix?: Matrix): Shape {

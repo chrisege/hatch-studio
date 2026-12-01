@@ -330,6 +330,8 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .geometry-guide { fill: none; stroke: #7250d2; stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .geometry-handle { fill: #fffefa; stroke: #593ac5; stroke-width: 1.4px; vector-effect: non-scaling-stroke; pointer-events: all; touch-action: none; }
 .geometry-handle:focus-visible, .geometry-selected { fill: #b7a6ed; outline: none; stroke-width: 2px; }
+.point-insertion-target { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; cursor: crosshair; }
+.point-insertion-target:focus-visible { stroke: var(--primary); stroke-width: 2px; outline: none; }
 .anchor-handle, .bezier-handle { cursor: move; }
 .resize-nw, .resize-se { cursor: nwse-resize; }
 .resize-ne, .resize-sw { cursor: nesw-resize; }
