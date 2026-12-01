@@ -1,3 +1,4 @@
+import { Frame as FrameIcon } from 'lucide-react'
 import Panel from '@/hatch/Panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,7 +14,7 @@ export default function ArtboardSettings({ frame, onResize }: { frame: Frame; on
   const max = displayArtboardDimension(maxArtboardSize, unit)
 
   return (
-    <Panel title="Artboard" className="artboard-settings" defaultOpen={false} detail={`${width} × ${height} ${unit}`}>
+    <Panel title="Artboard" icon={FrameIcon} className="artboard-settings" defaultOpen={false} detail={`${width} × ${height} ${unit}`}>
       <div className="artboard-units field-line">
         <span>Units</span>
         <Select value={unit} onValueChange={next => {

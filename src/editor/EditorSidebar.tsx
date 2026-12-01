@@ -1,3 +1,4 @@
+import { Paintbrush } from 'lucide-react'
 import type { PathKit } from 'pathkit-wasm'
 import RoughenPath from '@/canvas/RoughenPath'
 import Panel from '@/hatch/Panel'
@@ -48,7 +49,7 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
         </label>}
       </Layers>
       {chosen.length > 1 && <ArrangePanel {...arrangement} />}
-      {selectedShape && <Panel title="Shape appearance" action={<RoughenPath
+      {selectedShape && <Panel title="Shape appearance" icon={Paintbrush} action={<RoughenPath
         key={selectedShape.id} shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onApply={next => editor.commitShape(selectedShape, next)} />}>
         <PathPaintControls key={selectedShape.id} label="Shape" modes={shapePaintModes}
           fill={shapeFill(selectedShape)}

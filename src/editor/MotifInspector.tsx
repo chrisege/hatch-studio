@@ -1,7 +1,7 @@
 import type { PathKit } from 'pathkit-wasm'
 import RoughenPath from '@/canvas/RoughenPath'
 import { getMotif, type Hatch } from '@/hatch/hatch'
-import { Copy, Focus, Waves } from 'lucide-react'
+import { Copy, Focus, Paintbrush, ScanLine, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { motifFill, motifStroke } from '@/document/appearance'
 import { hatchFor, type ShapeItem } from '@/document/document'
@@ -42,14 +42,14 @@ export default function MotifInspector({ layer, editor, colorLibrary, drawMotif,
         <div className="inspector-heading-icon"><Waves size={18} /></div>
         <div><h1>Motif editor</h1><p>Editing {editor.channel === 'stroke' ? 'stroke motif' : 'motif'} for {layer.name}</p></div>
       </div>
-      <Panel title="Motif actions" className="motif-edit-controls">
+      <Panel title="Motif actions" icon={ScanLine} className="motif-edit-controls">
         <p>{entry ? `Shared by ${count} ${count === 1 ? 'layer' : 'layers'}` : 'Editing a preset creates a custom copy.'}</p>
         <div>
           <Button size="sm" variant="outline" onClick={() => { editor.duplicateMotif(); onPick() }}><Copy /> Duplicate motif</Button>
           <Button size="sm" variant="outline" onClick={centerMotif}><Focus /> Center motif</Button>
         </div>
       </Panel>
-      <Panel title="Motif appearance" action={<RoughenPath shape={shape} getGeometry={getGeometry}
+      <Panel title="Motif appearance" icon={Paintbrush} action={<RoughenPath shape={shape} getGeometry={getGeometry}
         onApply={next => editor.commitMotif(layer, next)} />}>
         <PathPaintControls label="Motif" modes={motifPaintModes}
           fill={motifFill(shape, hatch)}

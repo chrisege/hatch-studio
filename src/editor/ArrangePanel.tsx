@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical,
-  AlignCenterHorizontal, AlignCenterVertical, BringToFront, SendToBack,
+  AlignCenterHorizontal, AlignCenterVertical, BringToFront, SendToBack, LayoutGrid,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Panel from '@/hatch/Panel'
@@ -29,7 +29,7 @@ export default function ArrangePanel({ count, shapeCount, busy, onAlign, onDistr
 }) {
   const [alignTo, setAlignTo] = useState<'selection' | 'artboard'>('selection')
   return (
-    <Panel title="Arrange and combine" className="arrange-panel" defaultOpen={false}>
+    <Panel title="Arrange and combine" icon={LayoutGrid} className="arrange-panel" defaultOpen={false}>
       <fieldset>
         <legend>Stacking</legend>
         <Button variant="outline" size="sm" disabled={!count || busy} onClick={() => onStack('front')}><BringToFront /> Bring to front</Button>

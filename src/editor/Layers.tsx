@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Folder, Group as GroupIcon, Square, Trash2, Ungroup } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Folder, Group as GroupIcon, Layers3, Square, Trash2, Ungroup } from 'lucide-react'
 import type { ReactNode } from 'react'
 import Panel from '@/hatch/Panel'
 import TooltipButton from '@/components/TooltipButton'
@@ -23,7 +23,7 @@ export default function Layers({
   canRaise: boolean
   canLower: boolean
 }) {
-  function rows(stack: Item[], level = 0, ancestorHidden = false) {
+  function rows(stack: Item[], ancestorHidden = false) {
     return (
       <ul className="layer-list">
         {[...stack].reverse().map(item => {
@@ -33,7 +33,7 @@ export default function Layers({
           const Visibility = item.hidden ? EyeOff : Eye
           return (
             <li key={item.id}>
-              <div className="layer-row" data-selected={isSelected} data-hidden={hidden} style={{ paddingLeft: 5 + level * 14 }}>
+              <div className="layer-row" data-selected={isSelected} data-hidden={hidden} data-kind={item.kind}>
                 <button type="button" className="layer-label" aria-pressed={isSelected} title={item.name}
                   onClick={event => onSelect(item.id, event.shiftKey || event.metaKey || event.ctrlKey)}>
                   <Icon size={15} /> <span>{item.name}</span>
@@ -41,7 +41,7 @@ export default function Layers({
                 <TooltipButton type="button" variant="ghost" size="icon" aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
                   title={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`} onClick={() => onVisibility(item.id)}><Visibility /></TooltipButton>
               </div>
-              {item.kind === 'group' && rows(item.children, level + 1, hidden)}
+              {item.kind === 'group' && rows(item.children, hidden)}
             </li>
           )
         })}
@@ -58,7 +58,7 @@ export default function Layers({
     { label: 'Delete selection', icon: Trash2, action: onDelete, enabled: selected.length > 0 },
   ]
   return (
-    <Panel title="Layers">
+    <Panel title="Layers" icon={Layers3}>
       <div className="layer-scroll">{items.length ? rows(items) : <p>Draw a shape to add your first layer.</p>}</div>
       {selected.length > 0 && <div className="layer-actions">
         {actions.filter(action => action.relevant !== false).map(({ label, icon: Icon, action, enabled }) => (

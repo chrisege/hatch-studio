@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Clarify the inspector hierarchy
+
+Top-level inspector sections use cards with section icons and clearer disclosure controls. Inset hatch subsections and guide lines make nested controls and grouped layers easier to scan.
+
 ## Add artboard dimension units
 
 Artboard settings accept pixels, inches, and millimeters. Switching units preserves the artboard geometry and project files and SVG exports retain the selected physical unit.

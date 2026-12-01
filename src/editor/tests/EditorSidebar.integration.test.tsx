@@ -44,6 +44,25 @@ test('uses collapsible sections and shows Arrange only for multiple selected lay
   expect(panel('Layers').open).toBe(true)
 })
 
+test('gives hatch subsections their own heading level and makes Source motif a top-level card in motif view', () => {
+  render(<App />)
+  const inspector = screen.getByRole('complementary', { name: 'Inspector' })
+  const hatch = panel('Hatch effects')
+  expect(hatch.parentElement).toBe(inspector)
+  expect(within(hatch).getByRole('heading', { name: 'Hatch effects', level: 2 })).toBeTruthy()
+  const sections = ['Source motif', 'Distribution', 'Transform', 'Hatch appearance']
+  for (const name of sections) {
+    expect(within(hatch).getByRole('heading', { name, level: 3 }).closest('details')).toBe(panel(name))
+  }
+  const source = panel('Source motif')
+  const edit = within(source).getByRole('button', { name: 'Edit motif' })
+  expect(edit.closest('summary')).toBeNull()
+  fireEvent.click(edit)
+  const motifInspector = screen.getByRole('complementary', { name: 'Motif inspector' })
+  const motifSource = within(motifInspector).getByRole('heading', { name: 'Source motif', level: 2 })
+  expect(motifSource.closest('details')?.parentElement).toBe(motifInspector)
+})
+
 test('shows only the hatch channels assigned to the selected shape', async () => {
   render(<App />)
   await setMode('Shape fill mode', 'Solid')
