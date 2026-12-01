@@ -1,4 +1,4 @@
-import { Frame as FrameIcon } from 'lucide-react'
+import { Frame as FrameIcon, RectangleHorizontal, RectangleVertical } from 'lucide-react'
 import Panel from '@/hatch/Panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +12,8 @@ export default function ArtboardSettings({ frame, onResize }: { frame: Frame; on
   const height = displayArtboardDimension(frame.height, unit)
   const min = displayArtboardDimension(1, unit)
   const max = displayArtboardDimension(maxArtboardSize, unit)
+  const square = frame.width === frame.height
+  const landscape = frame.width > frame.height
 
   return (
     <Panel title="Artboard" icon={FrameIcon} className="artboard-settings" defaultOpen={false} detail={`${width} × ${height} ${unit}`}>
@@ -25,6 +27,20 @@ export default function ArtboardSettings({ frame, onResize }: { frame: Frame; on
             {Object.entries(artboardUnits).map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}
           </SelectContent>
         </Select>
+      </div>
+      <div className="artboard-orientation field-line">
+        <span>Orientation</span>
+        <div className="artboard-orientation-options" role="group" aria-label="Artboard orientation"
+          title={square ? 'Square artboards have no orientation' : undefined}>
+          <Button type="button" size="xs" variant="outline" aria-pressed={landscape} disabled={square}
+            onClick={() => { if (!landscape) onResize({ ...frame, width: frame.height, height: frame.width }) }}>
+            <RectangleHorizontal /> Landscape
+          </Button>
+          <Button type="button" size="xs" variant="outline" aria-pressed={!landscape && !square} disabled={square}
+            onClick={() => { if (landscape) onResize({ ...frame, width: frame.height, height: frame.width }) }}>
+            <RectangleVertical /> Portrait
+          </Button>
+        </div>
       </div>
       <form key={`${frame.width}x${frame.height}:${unit}`} onSubmit={event => {
         event.preventDefault()

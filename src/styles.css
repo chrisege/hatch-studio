@@ -310,7 +310,12 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .layer-actions { display: flex; justify-content: space-between; gap: 5px; margin-top: 5px; padding-inline: 1px; }
 .layer-name { display: flex; align-items: center; padding-top: 5px; gap: 7px; font-size: 12px; color: var(--muted-foreground); }
 .layer-name input { height: 27px; flex: 1; min-width: 0; font-size: 12px; }
-.artboard-units { margin-block: 2px 7px; font-size: 12px; }
+.artboard-units, .artboard-orientation { margin-block: 2px 7px; font-size: 12px; }
+.artboard-orientation { flex-wrap: wrap; }
+.artboard-orientation-options { display: flex; gap: 4px; margin-inline-start: auto; }
+.artboard-orientation-options [aria-pressed=true] {
+  background: var(--accent); color: var(--accent-foreground); border-color: #9aacbe;
+}
 .artboard-units [data-slot=select-trigger] { height: 28px; font-size: 12px; }
 .artboard-settings form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 6px; font-size: 12px; }
 .artboard-settings input { height: 32px; padding-inline: 7px; margin-top: 3px; }

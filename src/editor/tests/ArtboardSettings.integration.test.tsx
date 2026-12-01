@@ -60,3 +60,33 @@ test('switches display units without resizing and saves physical dimensions thro
   fireEvent.submit(restored.querySelector('form')!)
   expect(savedDocument().frame).toEqual({ ...physicalFrame, unit: 'px' })
 })
+
+test('swaps the artboard orientation without moving the artwork and handles a square artboard', async () => {
+  render(<App />)
+  const panel = artboardSettings()
+  const options = within(within(panel).getByRole('group', { name: 'Artboard orientation' }))
+  const landscape = options.getByRole('button', { name: 'Landscape' }) as HTMLButtonElement
+  const portrait = options.getByRole('button', { name: 'Portrait' }) as HTMLButtonElement
+  const items = savedDocument().items
+  const width = savedDocument().frame.width
+  const height = savedDocument().frame.height
+  await chooseUnits(panel, 'Inches')
+  expect(landscape.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(portrait)
+  expect(portrait.getAttribute('aria-pressed')).toBe('true')
+  expect(savedDocument().frame).toEqual({ width: height, height: width, unit: 'in' })
+  expect(savedDocument().items).toEqual(items)
+  expect(artwork().getAttribute('viewBox')).toBe(`0 0 ${height} ${width}`)
+  fireEvent.click(portrait)
+  click('Undo')
+  expect(landscape.getAttribute('aria-pressed')).toBe('true')
+  expect(savedDocument().frame).toEqual({ width, height, unit: 'in' })
+  click('Redo')
+  fireEvent.click(landscape)
+  expect(savedDocument().frame).toEqual({ width, height, unit: 'in' })
+  fireEvent.click(within(panel).getByRole('button', { name: '1:1' }))
+  expect(landscape.disabled).toBe(true)
+  expect(portrait.disabled).toBe(true)
+  expect(landscape.getAttribute('aria-pressed')).toBe('false')
+  expect(portrait.getAttribute('aria-pressed')).toBe('false')
+})

@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add an artboard orientation selector
+
+Landscape and Portrait swap a rectangular artboard’s dimensions while preserving its unit and artwork. Orientation changes are undoable.
+
 ## Restore segmented hatch tabs
 
 Fill and Stroke return to the segmented control style while retaining keyboard navigation and the lavender inspector backdrop.
