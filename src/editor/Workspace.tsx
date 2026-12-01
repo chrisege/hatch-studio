@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import Artwork from '@/canvas/Artwork'
 import Drawing, { type Tool } from '@/canvas/Drawing'
 import ShapeEditor from '@/canvas/ShapeEditor'
+import { updateItem } from '@/document/document'
 import { previewMotif } from '@/document/motifs'
 import { clamp, motifBoard, type Shape } from '@/hatch/hatch'
 import type { useColorLibrary } from '@/library/color-library'
@@ -20,12 +21,13 @@ import { tools, type EditorView } from './tools'
 import githubMark from './github-mark.svg'
 
 export default function Workspace({
-  editor, colorLibrary, motif, activeView, tool, zoom, setZoom, switchView, chooseTool, editShape, draw, drawingKeys, getGeometry, setNotice,
+  editor, colorLibrary, motif, activeView, roughenedShape, tool, zoom, setZoom, switchView, chooseTool, editShape, draw, drawingKeys, getGeometry, setNotice,
 }: {
   editor: ReturnType<typeof useEditorDocument>
   colorLibrary: ReturnType<typeof useColorLibrary>
   motif: ReturnType<typeof useMotifEditor>
   activeView: EditorView
+  roughenedShape?: Shape
   tool: Tool
   zoom: number
   setZoom: (zoom: number) => void
@@ -45,8 +47,14 @@ export default function Workspace({
     : tool === 'rectangle' || tool === 'ellipse' ? 'Drag to draw. Hold Shift to constrain.'
     : tool === 'edit' ? 'Double-click an edge to add a point. Select a point and press Delete to remove it.'
     : 'Double-click to edit points. Drag handles to resize or rotate.'
-  const previewItems = editingMotif && selectedShape && motif.draft
-    ? previewMotif(document.items, selectedShape, motif.draft, editor.channel) : document.items
+  let previewItems = document.items
+  const motifDraft = roughenedShape ?? motif.draft
+  if (selectedShape && editingMotif && motifDraft) {
+    previewItems = previewMotif(document.items, selectedShape, motifDraft, editor.channel)
+  } else if (selectedShape && roughenedShape) {
+    previewItems = updateItem(document.items, selectedShape.id, item => item.kind === 'shape'
+      ? { ...item, hatch: { ...item.hatch, boundary: roughenedShape } } : item)
+  }
   const motifHeading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { motifHeading.current?.focus({ preventScroll: true }) }, [editingMotif])
   const zoomLabel = editingMotif ? 'Fit motif canvas' : 'Fit artboard'
@@ -92,17 +100,17 @@ export default function Workspace({
                 <div className={cn('artboard', editingMotif && 'motif-board')} style={{
                   '--zoom': zoom / 100, '--ratio': frame.width / frame.height, aspectRatio: `${frame.width} / ${frame.height}`,
                 } as CSSProperties}>
-                  {editingMotif ? selectedShape && interactive && <MotifCanvas layer={selectedShape} motif={motif} tool={tool}
+                  {editingMotif ? selectedShape && interactive && <MotifCanvas layer={selectedShape} motif={motif} preview={roughenedShape} tool={tool}
                     getGeometry={getGeometry} onCommit={commitMotif} onEdit={editShape} onError={setNotice} /> : <>
-                    <Artwork frame={frame} items={document.items} interaction={interactive ? {
+                    <Artwork frame={frame} items={previewItems} interaction={interactive ? {
                       selection, movable: tool === 'select', onSelect: select, onMove: move, onEdit: editShape,
                     } : undefined} />
-                    {editableShape && interactive && <ShapeEditor key={`${editableShape.id}-${tool}`}
+                    {editableShape && interactive && !roughenedShape && <ShapeEditor key={`${editableShape.id}-${tool}`}
                       shape={editableShape.hatch.boundary} position={editableShape.position} frame={frame} editing={tool === 'edit'}
                       getGeometry={getGeometry} onCommit={next => commitShape(editableShape, next)} onError={setNotice} />}
                   </>}
                   {!interactive && <Drawing key={editingMotif ? `${tool}-${selectedShape?.id}` : tool} tool={tool} frame={frame}
-                    role={editingMotif ? 'Motif' : 'Artboard'} shape={editingMotif ? motif.shape : undefined}
+                    role={editingMotif ? 'Motif' : 'Artboard'} shape={editingMotif ? roughenedShape ?? motif.shape : undefined}
                     onDraw={draw} keyboard={drawingKeys} />}
                 </div>
               </div>

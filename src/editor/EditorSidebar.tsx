@@ -1,6 +1,6 @@
 import { Paintbrush } from 'lucide-react'
 import type { PathKit } from 'pathkit-wasm'
-import RoughenPath from '@/canvas/RoughenPath'
+import RoughenPath, { type RoughenPreview } from '@/canvas/RoughenPath'
 import Panel from '@/hatch/Panel'
 import { shapePaintModes, type PathPaint } from '@/hatch/paint'
 import PathPaintControls from './PathPaintControls'
@@ -15,7 +15,7 @@ import ArrangePanel from './ArrangePanel'
 import type useEditorDocument from './useEditorDocument'
 import type useArrangement from './useArrangement'
 
-export default function EditorSidebar({ editor, arrangement, colorLibrary, drawMotif, editMotif, notify, getGeometry, setHatchChannel }: {
+export default function EditorSidebar({ editor, arrangement, colorLibrary, drawMotif, editMotif, notify, getGeometry, setHatchChannel, roughenTarget, onRoughenPreview }: {
   setHatchChannel: (channel: HatchChannel) => void
   getGeometry: () => Promise<PathKit>
   editor: ReturnType<typeof useEditorDocument>
@@ -24,6 +24,8 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
   drawMotif: () => void
   editMotif: () => void
   notify: (message: string) => void
+  roughenTarget: string
+  onRoughenPreview: (preview: RoughenPreview | null) => void
 }) {
   const { document, selection, selectedItem, selectedShape, chosen, customMotifs, canRaise, canLower,
     select, duplicate, remove, group, ungroup, reorder, resizeArtboard, changeItem, patch, patchShape, renameMotif, rangeEvents } = editor
@@ -50,7 +52,7 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
       </Layers>
       {chosen.length > 1 && <ArrangePanel {...arrangement} />}
       {selectedShape && <Panel title="Shape appearance" icon={Paintbrush} action={<RoughenPath
-        key={selectedShape.id} shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onApply={next => editor.commitShape(selectedShape, next)} />}>
+        key={roughenTarget} target={roughenTarget} shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onPreview={onRoughenPreview} onApply={next => editor.commitShape(selectedShape, next)} />}>
         <PathPaintControls key={selectedShape.id} label="Shape" modes={shapePaintModes}
           fill={shapeFill(selectedShape)}
           stroke={shapeStroke(selectedShape)}

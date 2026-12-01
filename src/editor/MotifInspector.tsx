@@ -1,5 +1,5 @@
 import type { PathKit } from 'pathkit-wasm'
-import RoughenPath from '@/canvas/RoughenPath'
+import RoughenPath, { type RoughenPreview } from '@/canvas/RoughenPath'
 import { getMotif, type Hatch } from '@/hatch/hatch'
 import { Copy, Focus, Paintbrush, ScanLine, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import type { useColorLibrary } from '@/library/color-library'
 import PathPaintControls from './PathPaintControls'
 import type useEditorDocument from './useEditorDocument'
 
-export default function MotifInspector({ layer, editor, colorLibrary, drawMotif, centerMotif, onPick, getGeometry }: {
+export default function MotifInspector({ layer, editor, colorLibrary, drawMotif, centerMotif, onPick, getGeometry, roughenTarget, onRoughenPreview }: {
   getGeometry: () => Promise<PathKit>
   layer: ShapeItem
   editor: ReturnType<typeof useEditorDocument>
@@ -21,6 +21,8 @@ export default function MotifInspector({ layer, editor, colorLibrary, drawMotif,
   drawMotif: () => void
   centerMotif: () => void
   onPick: () => void
+  roughenTarget: string
+  onRoughenPreview: (preview: RoughenPreview | null) => void
 }) {
   const hatch = hatchFor(layer, editor.channel)
   const shape = getMotif(hatch)
@@ -49,7 +51,7 @@ export default function MotifInspector({ layer, editor, colorLibrary, drawMotif,
           <Button size="sm" variant="outline" onClick={centerMotif}><Focus /> Center motif</Button>
         </div>
       </Panel>
-      <Panel title="Motif appearance" icon={Paintbrush} action={<RoughenPath shape={shape} getGeometry={getGeometry}
+      <Panel title="Motif appearance" icon={Paintbrush} action={<RoughenPath key={roughenTarget} target={roughenTarget} shape={shape} getGeometry={getGeometry} onPreview={onRoughenPreview}
         onApply={next => editor.commitMotif(layer, next)} />}>
         <PathPaintControls label="Motif" modes={motifPaintModes}
           fill={motifFill(shape, hatch)}

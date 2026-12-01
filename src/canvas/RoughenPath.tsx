@@ -8,8 +8,12 @@ import Range from '@/hatch/Range'
 import { readNodes, type EditablePath } from './edit-shape'
 import { initialRoughness, roughenPath } from './roughen-path'
 
-export default function RoughenPath({ shape, getGeometry, onApply }: {
+export type RoughenPreview = { target: string; source: Shape; shape: Shape }
+
+export default function RoughenPath({ shape, target, getGeometry, onApply, onPreview }: {
   shape: Shape
+  target: string
+  onPreview: (preview: RoughenPreview | null) => void
   getGeometry: () => Promise<PathKit>
   onApply: (shape: Shape) => void
 }) {
@@ -30,18 +34,24 @@ export default function RoughenPath({ shape, getGeometry, onApply }: {
   }, [open, shape, getGeometry])
 
   const result = useMemo(() => {
-    if (source?.shape !== shape) return
+    if (!open || source?.shape !== shape) return
     try { return { shape: roughenPath(shape, source.nodes, settings, source.kit) } }
     catch { return { error: 'This roughness exceeds the supported path limits.' } }
-  }, [shape, settings, source])
+  }, [open, shape, settings, source])
 
-  const preview = result?.shape ?? shape
-  const { x, y, width, height } = preview.bounds
-  const padding = Math.max(width, height, 1) * 0.12
   const status = error || result?.error
+  const preview = !status && result?.shape !== shape ? result?.shape : undefined
+  useEffect(() => {
+    if (!preview) return
+    onPreview({ target, source: shape, shape: preview })
+    return () => onPreview(null)
+  }, [onPreview, preview, shape, target])
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={next => {
+      if (next) setSource(undefined)
+      setOpen(next)
+    }}>
       <Popover.Trigger asChild>
         <Button variant="outline" size="xs" className="roughen-trigger"><Waves /> Roughen path</Button>
       </Popover.Trigger>
@@ -49,11 +59,6 @@ export default function RoughenPath({ shape, getGeometry, onApply }: {
         <Popover.Content className="color-library-popover roughen-popover" side="left" align="start" sideOffset={8}
           collisionPadding={12} aria-label="Roughen path">
           <h3>Roughen path</h3>
-          <svg className="roughen-preview" aria-label="Roughened path preview" role="img"
-            viewBox={`${x - padding} ${y - padding} ${width + 2 * padding} ${height + 2 * padding}`}>
-            <path d={preview.path} fill={preview.filled ? 'var(--accent)' : 'none'} fillRule="evenodd"
-              stroke="var(--primary)" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          </svg>
           <Range label="Roughness amount" value={settings.amount} max={12} unit="%"
             onChange={amount => setSettings({ ...settings, amount })} />
           <Range label="Roughness detail" value={settings.detail} min={4} max={40}
@@ -65,7 +70,11 @@ export default function RoughenPath({ shape, getGeometry, onApply }: {
               onClick={() => setSettings({ ...settings, smooth: true })}>Smooth</Button>
             <Button size="xs" variant={settings.smooth ? 'ghost' : 'secondary'} aria-pressed={!settings.smooth}
               onClick={() => setSettings({ ...settings, smooth: false })}>Corner</Button>
-            <Button size="xs" disabled={!result?.shape || preview === shape || Boolean(status)} onClick={() => {
+          </div>
+          <div className="roughen-confirm">
+            <Popover.Close asChild><Button size="xs" variant="outline">Cancel</Button></Popover.Close>
+            <Button size="xs" disabled={!preview} onClick={() => {
+              if (!preview) return
               try {
                 onApply(preview)
                 setOpen(false)

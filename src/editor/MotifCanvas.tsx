@@ -8,10 +8,11 @@ import type useMotifEditor from './useMotifEditor'
 
 const position = { x: 0, y: 0 }
 
-export default function MotifCanvas({ layer, motif, tool, getGeometry, onEdit, onCommit, onError }: {
+export default function MotifCanvas({ layer, motif, preview, tool, getGeometry, onEdit, onCommit, onError }: {
   layer: ShapeItem
   motif: ReturnType<typeof useMotifEditor>
   tool: Tool
+  preview?: Shape
   getGeometry: () => Promise<PathKit>
   onEdit: (id: string) => void
   onCommit: (layer: ShapeItem, shape: Shape) => void
@@ -22,12 +23,12 @@ export default function MotifCanvas({ layer, motif, tool, getGeometry, onEdit, o
 
   return (
     <>
-      <Artwork frame={motifBoard} motif={{ id: layer.id, shape, hatch }}
+      <Artwork frame={motifBoard} motif={{ id: layer.id, shape: preview ?? shape, hatch }}
         interaction={{
           selection: selected ? [layer.id] : [], movable: tool === 'select',
           onSelect: id => select(id !== null), onMove: (_ids, dx, dy) => void move(dx, dy), onEdit,
         }} />
-      {selected && <ShapeEditor key={`${layer.id}-${tool}`} shape={shape} position={position} frame={motifBoard}
+      {selected && !preview && <ShapeEditor key={`${layer.id}-${tool}`} shape={shape} position={position} frame={motifBoard}
         editing={tool === 'edit'} getGeometry={getGeometry} onPreview={motif.setDraft}
         onCommit={next => onCommit(layer, next)} onError={onError} />}
     </>

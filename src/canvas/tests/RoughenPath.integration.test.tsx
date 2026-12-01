@@ -1,35 +1,74 @@
 import { expect, test } from 'bun:test'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
-import { button, click, registerEditorTestHooks, savedDocument, savedProject } from '@/editor/tests/editor-fixtures'
+import { artwork, button, click, registerEditorTestHooks, savedDocument, savedProject } from '@/editor/tests/editor-fixtures'
 
 registerEditorTestHooks()
+
+function artboardBoundary() {
+  return artwork().querySelector('clipPath path')?.getAttribute('d')
+}
 
 test('previews roughness, adjusts it, and commits once with Undo', async () => {
   const geometry = await loadTestGeometry()
   render(<App getGeometry={async () => geometry} />)
   const before = savedDocument()
+  const initialBoundary = artboardBoundary()
   click('Roughen path')
   await waitFor(() => expect(button('Apply roughness').disabled).toBe(false))
   expect(savedDocument()).toEqual(before)
+  expect(artboardBoundary()).not.toBe(initialBoundary)
+  expect(button('Undo').disabled).toBe(true)
   click('Corner')
-  const preview = screen.getByRole('img', { name: 'Roughened path preview' }).querySelector('path')!
-  expect(preview.getAttribute('d')).not.toContain(' C ')
+  expect(artboardBoundary()).not.toContain(' C ')
   click('Smooth')
-  expect(preview.getAttribute('d')).toContain(' C ')
+  expect(artboardBoundary()).toContain(' C ')
   for (const [name, value] of [['Roughness amount', '0'], ['Roughness detail', '22'],
     ['Roughness seed', '99'], ['Roughness amount', '5']]) {
     const field = screen.getByRole('spinbutton', { name })
     fireEvent.change(field, { target: { value } })
     fireEvent.keyDown(field, { key: 'Enter' })
-    if (value === '0') expect(button('Apply roughness').disabled).toBe(true)
+    if (name === 'Roughness amount' && value === '0') {
+      expect(button('Apply roughness').disabled).toBe(true)
+      expect(artboardBoundary()).toBe(initialBoundary)
+    }
   }
-  const planned = preview.getAttribute('d')
+  const planned = artboardBoundary()
+  expect(savedDocument()).toEqual(before)
   click('Apply roughness')
+  expect(artboardBoundary()).toBe(planned)
   expect(savedProject().boundary.path).toBe(planned!)
   click('Undo')
   expect(savedDocument()).toEqual(before)
+  expect(button('Undo').disabled).toBe(true)
+})
+
+test('discards the live outline on Cancel or Escape', async () => {
+  render(<App getGeometry={loadTestGeometry} />)
+  const original = savedDocument()
+  const initialBoundary = artboardBoundary()
+  for (const dismiss of [() => click('Cancel'), () => fireEvent.keyDown(document.body, { key: 'Escape' })]) {
+    click('Roughen path')
+    await waitFor(() => expect(artboardBoundary()).not.toBe(initialBoundary))
+    dismiss()
+    expect(screen.queryByRole('dialog', { name: 'Roughen path' })).toBeNull()
+    expect(artboardBoundary()).toBe(initialBoundary)
+    expect(savedDocument()).toEqual(original)
+    expect(button('Undo').disabled).toBe(true)
+  }
+})
+
+test('ignores geometry that finishes loading after the roughen controls close', async () => {
+  let resolveGeometry!: (kit: Awaited<ReturnType<typeof loadTestGeometry>>) => void
+  const loading = new Promise<Awaited<ReturnType<typeof loadTestGeometry>>>(resolve => { resolveGeometry = resolve })
+  const geometry = await loadTestGeometry()
+  render(<App getGeometry={() => loading} />)
+  const initialBoundary = artboardBoundary()
+  click('Roughen path')
+  click('Cancel')
+  await act(async () => resolveGeometry(geometry))
+  expect(artboardBoundary()).toBe(initialBoundary)
   expect(button('Undo').disabled).toBe(true)
 })
 
@@ -37,9 +76,18 @@ test('roughens a motif as editable geometry and uses it in the artboard preview'
   render(<App getGeometry={loadTestGeometry} />)
   click('Dash')
   click('Edit motif')
+  const motifBoundary = () => screen.getByRole('img', { name: 'Motif artwork' }).querySelector('path')?.getAttribute('d') ?? undefined
+  const artboardMotif = () => artwork().querySelector('defs path[id$="-motif"]')?.getAttribute('d')
+  const initial = motifBoundary()
+  expect(artboardMotif()).toBe(initial)
   click('Roughen path')
   await waitFor(() => expect(button('Apply roughness').disabled).toBe(false))
+  const preview = motifBoundary()
+  expect(preview).not.toBe(initial)
+  expect(artboardMotif()).toBe(preview)
+  expect(savedProject().motif).toBe('Dash')
   click('Apply roughness')
+  expect(savedProject().custom?.path).toBe(preview)
   expect(savedProject().custom?.filled).toBe(false)
   expect(savedProject().custom?.path).toContain(' C ')
   expect(screen.getByRole('img', { name: 'Live hatch artwork' }).querySelector('defs path[id$="-motif"]')?.getAttribute('d'))

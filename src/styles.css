@@ -458,9 +458,8 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .harmony-swatch-preview { width: 100%; height: 25px; border: 1px solid #24173926; border-radius: 4px; }
 
 .roughen-popover { max-height: var(--radix-popover-content-available-height); }
-.roughen-preview { width: 100%; height: 95px; margin-block: 8px; background: var(--background); border: 1px solid var(--border); border-radius: 6px; }
 .roughen-popover .range-field { margin-block: 7px; }
-.roughen-actions { gap: 3px; margin-top: 8px; }
+.roughen-actions, .roughen-confirm { display: flex; justify-content: end; gap: 5px; margin-top: 8px; }
 
 .path-paint-controls { display: grid; gap: 8px; }
 .paint-mode [data-slot=select-trigger] { min-width: 112px; height: 28px; font-size: 12px; }

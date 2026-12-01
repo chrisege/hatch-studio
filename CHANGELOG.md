@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Preview roughness in the artwork
+
+Roughen shows its draft directly on the canvas, including the artwork preview when editing a motif. Apply commits the result as one edit, and closing the controls discards the draft.
+
 ## Warm up the inspector palette
 
 Muted lilac-gray headers and accents complement the lavender workspace and cream card bodies.
