@@ -80,9 +80,13 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "credit help zoom";
   border-top: 1px solid var(--border); gap: 2px 12px;
 }
-.workspace-credit { grid-area: credit; display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.25; color: var(--muted-foreground); }
+.workspace-credit {
+  grid-area: credit; display: flex; align-items: center; gap: 5px;
+  padding-inline-end: 12px; border-inline-end: 1px solid var(--border);
+  font-size: 12px; line-height: 1.25; color: var(--muted-foreground);
+}
 .workspace-credit a { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 6px; }
-.workspace-credit a:hover { background: var(--accent); color: var(--accent-foreground); }
+.workspace-credit a:hover { background: var(--accent); }
 .workspace-credit a:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .zoom-actions { grid-area: zoom; }
 @container workspace (width < 620px) {
@@ -90,6 +94,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
     grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "help help" "credit zoom";
     padding-block: 5px;
   }
+  .workspace-credit { padding-inline-end: 6px; }
 }
 .history-actions, .zoom-actions { display: flex; align-items: center; gap: 3px; color: var(--muted-foreground); }
 .history-actions [data-slot=button], .zoom-actions [data-slot=button] { width: 31px; height: 31px; }

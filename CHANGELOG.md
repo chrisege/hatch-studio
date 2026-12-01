@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Refine the workspace footer credit
+
+The footer displays © 2026 Chris Ege beside GitHub’s filled mark. A divider separates the credit from the workspace controls.
+
 ## Add workspace credit and GitHub link
 
 The lower-left workspace footer credits Chris Ege and links to the repository through a GitHub icon.
