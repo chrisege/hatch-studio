@@ -4,8 +4,8 @@ import type { Project } from '@/hatch/hatch'
 
 import App from '@/App'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
-import { defaultProject } from '@/hatch/hatch'
-import { exportDocument, parseDocument } from '@/document/document'
+import { emptyDocument, exportDocument, parseDocument } from '@/document/document'
+import violetCurrent from '@/document/violet-current.hatch.json'
 import { artwork, button, click, documentKey, fileInput, lightProject, openFile, projectName, registerEditorTestHooks, savedDocument, savedProject, switchTo } from '@/editor/tests/editor-fixtures'
 
 registerEditorTestHooks()
@@ -21,7 +21,16 @@ test('autorestores edits and the title on remount, and falls back safely when st
   reopened.unmount()
   localStorage.setItem(documentKey, '{broken')
   render(<App />)
-  expect(savedProject()).toEqual(defaultProject)
+  expect(projectName().value).toBe('Violet Current')
+  expect<unknown>(savedDocument()).toEqual(violetCurrent)
+})
+
+test('restores a saved blank artboard and uses its document name when no separate title is stored', () => {
+  const blank = { ...emptyDocument, name: 'Blank study' }
+  localStorage.setItem(documentKey, JSON.stringify(blank))
+  render(<App />)
+  expect(projectName().value).toBe('Blank study')
+  expect(savedDocument()).toEqual(blank)
 })
 
 test('keeps the editor usable when browser storage is blocked', () => {

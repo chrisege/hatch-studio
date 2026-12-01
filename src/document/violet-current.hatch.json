@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "frame": {
+    "width": 900,
+    "height": 620
+  },
+  "items": [
+    {
+      "id": "9e8f55b2-c980-454e-bfcc-4a095ef46ce0",
+      "name": "Shape 1",
+      "kind": "shape",
+      "hidden": false,
+      "position": {
+        "x": -1.82,
+        "y": -77.15
+      },
+      "hatch": {
+        "motif": "Dash",
+        "custom": null,
+        "boundary": {
+          "path": "M 0.71 78.5 L 900.61 78.5 L 900.61 695.05 L 0.71 695.05 Z",
+          "bounds": {
+            "x": 0.71,
+            "y": 78.5,
+            "width": 899.9,
+            "height": 616.55
+          },
+          "filled": true
+        },
+        "density": 73,
+        "dispersion": 2,
+        "scale": {
+          "mode": "Random",
+          "base": 187,
+          "amount": 200,
+          "randomSeed": 26
+        },
+        "rotation": {
+          "mode": "Constant",
+          "base": -108,
+          "amount": 145
+        },
+        "direction": 24,
+        "thickness": 1,
+        "ink": "#432ab0",
+        "paper": "#fffefa",
+        "keepFill": true,
+        "seed": 1042
+      },
+      "paint": {
+        "fill": {
+          "mode": "hatch",
+          "color": "#432ab0"
+        },
+        "stroke": {
+          "mode": "hatch",
+          "color": "#d3534b",
+          "width": 128,
+          "cap": "square"
+        }
+      },
+      "strokeHatch": {
+        "motif": "Dash",
+        "custom": null,
+        "density": 80,
+        "dispersion": 96,
+        "scale": {
+          "mode": "Random",
+          "base": 187,
+          "amount": 200,
+          "randomSeed": 26
+        },
+        "rotation": {
+          "mode": "Constant",
+          "base": -108,
+          "amount": 145
+        },
+        "direction": 24,
+        "thickness": 1.5,
+        "ink": "#d3534b",
+        "paper": "#fffefa",
+        "keepFill": true,
+        "seed": 1042,
+        "enabled": true,
+        "strokeVariation": {
+          "mode": "Random",
+          "amount": 0.25,
+          "randomSeed": 15
+        }
+      }
+    }
+  ],
+  "customMotifs": [
+    {
+      "id": "def140fc-0803-4126-af9c-d5b62986b398",
+      "name": "Ring",
+      "shape": {
+        "path": "M 113.91 22 C 164.68 21.98 205.85 63.53 205.85 114.79 C 205.85 166.05 164.68 207.6 113.91 207.59 C 63.14 207.6 21.97 166.05 21.97 114.79 C 21.97 63.53 63.14 21.98 113.91 22 Z M 111.13 112.05 C 135.99 112.05 147.43 90.53 147.43 115.63 C 147.43 140.73 138.77 160.24 113.91 160.24 C 89.05 160.24 68.89 139.89 68.89 114.79 C 68.89 89.69 86.27 112.05 111.13 112.05 Z",
+        "bounds": {
+          "x": 21.97,
+          "y": 22,
+          "width": 183.88,
+          "height": 185.59
+        },
+        "filled": true
+      }
+    }
+  ],
+  "name": "Violet Current"
+}

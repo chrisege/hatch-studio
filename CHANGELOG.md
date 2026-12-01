@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Pick a bundled starter design on startup
+
+When there is no project to restore, the editor randomly picks a bundled starter, starting with Violet Current. The starter includes the supplied artwork, independent fill and stroke hatches, and the Ring motif.
+
 ## Make inspector sections collapsible and contextual
 
 Compact disclosure sections show appearance and hatch controls only where they apply, and Arrange appears for multi-selection. The motif inspector uses the same compact layout.

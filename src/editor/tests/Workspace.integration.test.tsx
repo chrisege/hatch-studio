@@ -2,24 +2,34 @@ import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
-import { defaultProject, generateHatch } from '@/hatch/hatch'
-import { exportDocument } from '@/document/document'
-import { artwork, button, click, drawRectangle, projectName, registerEditorTestHooks, savedDocument, savedProject, slider, switchTo } from '@/editor/tests/editor-fixtures'
+import { generateHatch, shapePaint } from '@/hatch/hatch'
+import { exportDocument, hatchFor, type ShapeItem } from '@/document/document'
+import violetCurrent from '@/document/violet-current.hatch.json'
+import { artwork, button, click, drawRectangle, projectName, registerEditorTestHooks, savedDocument, slider, switchTo } from '@/editor/tests/editor-fixtures'
 
 registerEditorTestHooks()
 
-test('starts with the sample and renders the hatch as one shared motif clipped to the boundary', () => {
+test('starts with Violet Current and renders its independent fill and stroke hatches', () => {
   localStorage.clear()
   render(<App />)
   expect(projectName().value).toBe('Violet Current')
   expect(screen.queryByRole('tablist', { name: 'Artboard view' })).toBeNull()
   expect(screen.getByText('Saved locally')).toBeTruthy()
-  expect(savedProject()).toEqual(defaultProject)
+  const saved = savedDocument()
+  expect<unknown>(saved).toEqual(violetCurrent)
+  const shape = saved.items[0] as ShapeItem
+  const fillCopies = generateHatch(shape.hatch)
+  const { outlineWidth } = shapePaint(shape.hatch, shape.paint, shape.strokeHatch)
+  const strokeCopies = generateHatch(hatchFor(shape, 'stroke'), outlineWidth)
   expect(artwork().getAttribute('viewBox')).toBe('0 0 900 620')
   expect(artwork().querySelector('clipPath path')?.getAttribute('clip-rule')).toBe('evenodd')
-  expect(artwork().querySelector('clipPath path')?.getAttribute('d')).toBe(defaultProject.boundary.path)
-  expect(artwork().querySelectorAll('use')).toHaveLength(generateHatch(defaultProject).length)
-  expect(artwork().querySelector('use')?.getAttribute('transform')).toBe(generateHatch(defaultProject)[0].transform)
+  expect(artwork().querySelector('clipPath path')?.getAttribute('d')).toBe(shape.hatch.boundary.path)
+  const fillRepeats = artwork().querySelectorAll('g[clip-path] > use')
+  const strokeRepeats = artwork().querySelectorAll('g[mask] > use')
+  expect(fillRepeats).toHaveLength(fillCopies.length)
+  expect(strokeRepeats).toHaveLength(strokeCopies.length)
+  expect(fillRepeats[0].getAttribute('transform')).toBe(fillCopies[0].transform)
+  expect(strokeRepeats[0].getAttribute('transform')).toBe(strokeCopies[0].transform)
   expect(button('Undo').disabled).toBe(true)
   expect(button('Redo').disabled).toBe(true)
 })

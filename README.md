@@ -49,7 +49,7 @@ Select an object in the editor to save its boundary or custom motif to **My shap
 
 ## Save and export
 
-**Save project** downloads an editable `.hatch.json` file with the artboard, layer order, groups, and hatch settings. **Open** accepts current projects and the original single-shape files. Browser autosave restores the last project on reload. **Export SVG** downloads the visible artwork at the artboard dimensions.
+**Save project** downloads an editable `.hatch.json` file with the artboard, layer order, groups, and hatch settings. **Open** accepts current projects and the original single-shape files. Browser autosave restores the last project on reload. With no project to restore, Hatch Studio randomly picks a bundled starter design. Violet Current is the first starter. **Export SVG** downloads the visible artwork at the artboard dimensions.
 
 ## Develop
 

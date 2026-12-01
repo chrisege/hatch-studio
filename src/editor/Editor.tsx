@@ -10,7 +10,7 @@ import Workspace from './Workspace'
 import useArrangement from './useArrangement'
 import useEditorDocument from './useEditorDocument'
 import useEditorInput from './useEditorInput'
-import useProjectFiles from './useProjectFiles'
+import useProjectFiles, { loadProject } from './useProjectFiles'
 import useMotifEditor from './useMotifEditor'
 import type { EditorView } from './tools'
 
@@ -22,7 +22,8 @@ export type EditorProps = { getGeometry?: () => Promise<PathKit> }
 
 export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
   const [hatchChannel, setHatchChannel] = useState<HatchChannel>('fill')
-  const editor = useEditorDocument(hatchChannel)
+  const [initialProject] = useState(loadProject)
+  const editor = useEditorDocument(initialProject.document, hatchChannel)
   const colorLibrary = useColorLibrary()
   const [view, setView] = useState<EditorView>('Preview')
   const [tool, setTool] = useState<Tool>('select')
@@ -31,7 +32,7 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
   const drawingKeys = useRef<((key: string) => boolean) | null>(null)
   const activeView = editor.selectedShape ? view : 'Preview'
   const motif = useMotifEditor(editor, getGeometry, setNotice)
-  const files = useProjectFiles(editor.document, editor.replace, editor.update, () => { setHatchChannel('fill'); switchView('Preview') }, setNotice)
+  const files = useProjectFiles(editor.document, initialProject.name, editor.replace, editor.update, () => { setHatchChannel('fill'); switchView('Preview') }, setNotice)
   const arrangement = useArrangement(editor, getGeometry, setNotice)
   useEditorInput(editor, { activeView, tool, chooseTool, switchView, drawingKeys, motif })
 

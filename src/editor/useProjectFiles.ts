@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react'
-import { emptyDocument, exportDocument, parseDocument, sampleDocument, type StudioDocument } from '@/document/document'
+import { emptyDocument, exportDocument, parseDocument, type StudioDocument } from '@/document/document'
+import violetCurrent from '@/document/violet-current.hatch.json'
 
 const storageKey = 'hatch-studio.project.v2'
 const legacyStorageKey = 'hatch-studio.project.v1'
 const storageNameKey = 'hatch-studio.name'
-const initialName = 'Violet Current'
+
+const starterProjects = [violetCurrent].map(project => parseDocument(JSON.stringify(project)))
 
 export function loadProject() {
   try {
     const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
-    if (saved) return parseDocument(saved)
+    if (saved) {
+      const document = parseDocument(saved)
+      return { document, name: loadName(document.name ?? 'Untitled') }
+    }
   } catch {
-    // Start with the sample if the stored project cannot be read.
+    // Choose a starter when the stored project cannot be read.
   }
-  return sampleDocument
+  const document = starterProjects[Math.floor(Math.random() * starterProjects.length)]
+  return { document, name: document.name ?? 'Untitled' }
 }
 
-function loadName() {
-  try { return localStorage.getItem(storageNameKey)?.slice(0, 65) || initialName } catch { return initialName }
+function loadName(fallback: string) {
+  try { return localStorage.getItem(storageNameKey)?.slice(0, 65) || fallback } catch { return fallback }
 }
 
 function download(contents: string, filename: string, type: string) {
@@ -31,12 +37,13 @@ function download(contents: string, filename: string, type: string) {
 
 export default function useProjectFiles(
   document: StudioDocument,
+  initialName: string,
   replace: (document: StudioDocument) => void,
   edit: (makeNext: (document: StudioDocument) => StudioDocument, fromSlider?: boolean, selection?: string[]) => void,
   returnToArtboard: () => void,
   notify: (message: string) => void,
 ) {
-  const [name, setName] = useState(loadName)
+  const [name, setName] = useState(initialName)
   const [saved, setSaved] = useState(false)
   const filename = (name.trim() || 'Untitled').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase()
 

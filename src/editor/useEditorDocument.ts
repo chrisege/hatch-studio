@@ -6,7 +6,6 @@ import {
 } from '@/document/document'
 import { applyMotif, editMotif, motifCopyName } from '@/document/motifs'
 import { artboard, getMotif, isShape, type Hatch, type HatchChannel, type Point, type Shape } from '@/hatch/hatch'
-import { loadProject } from './useProjectFiles'
 
 const newId = () => crypto.randomUUID()
 type Snapshot = { document: StudioDocument; selection: string[] }
@@ -16,8 +15,8 @@ function snapshot(document: StudioDocument): Snapshot {
   return { document, selection: document.items.length ? [document.items[document.items.length - 1].id] : [] }
 }
 
-export default function useEditorDocument(requestedChannel: HatchChannel) {
-  const [history, setHistory] = useState<History>(() => ({ past: [], current: snapshot(loadProject()), future: [] }))
+export default function useEditorDocument(initialDocument: StudioDocument, requestedChannel: HatchChannel) {
+  const [history, setHistory] = useState<History>(() => ({ past: [], current: snapshot(initialDocument), future: [] }))
   const sliderGesture = useRef({ active: false, recorded: false })
   const { document, selection } = history.current
   const stack = selection.length ? siblingsContaining(document.items, selection[0]) : undefined
