@@ -1,18 +1,43 @@
 import Panel from '@/hatch/Panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { artboardUnits, displayArtboardDimension, isArtboardUnit, toArtboardPixels } from '@/document/artboard-units'
 import { artboardDimension, aspectRatios, maxArtboardSize, withAspectRatio, type Frame } from '@/document/document'
 
 export default function ArtboardSettings({ frame, onResize }: { frame: Frame; onResize: (frame: Frame) => void }) {
+  const unit = frame.unit ?? 'px'
+  const width = displayArtboardDimension(frame.width, unit)
+  const height = displayArtboardDimension(frame.height, unit)
+  const min = displayArtboardDimension(1, unit)
+  const max = displayArtboardDimension(maxArtboardSize, unit)
+
   return (
-    <Panel title="Artboard" className="artboard-settings" defaultOpen={false} detail={`${frame.width} × ${frame.height}`}>
-      <form key={`${frame.width}x${frame.height}`} onSubmit={event => {
+    <Panel title="Artboard" className="artboard-settings" defaultOpen={false} detail={`${width} × ${height} ${unit}`}>
+      <div className="artboard-units field-line">
+        <span>Units</span>
+        <Select value={unit} onValueChange={next => {
+          if (isArtboardUnit(next) && next !== unit) onResize({ ...frame, unit: next })
+        }}>
+          <SelectTrigger size="sm" aria-label="Artboard units"><SelectValue /></SelectTrigger>
+          <SelectContent position="popper">
+            {Object.entries(artboardUnits).map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <form key={`${frame.width}x${frame.height}:${unit}`} onSubmit={event => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
-        onResize({ width: artboardDimension(Number(data.get('width'))), height: artboardDimension(Number(data.get('height'))) })
+        const nextWidth = Number(data.get('width'))
+        const nextHeight = Number(data.get('height'))
+        onResize({
+          ...frame,
+          width: nextWidth === width ? frame.width : artboardDimension(toArtboardPixels(nextWidth, unit), unit),
+          height: nextHeight === height ? frame.height : artboardDimension(toArtboardPixels(nextHeight, unit), unit),
+        })
       }}>
-        <label>Width <Input type="number" name="width" min={1} max={maxArtboardSize} required defaultValue={frame.width} /></label>
-        <label>Height <Input type="number" name="height" min={1} max={maxArtboardSize} required defaultValue={frame.height} /></label>
+        <label>Width <Input type="number" name="width" min={min} max={max} step="any" required defaultValue={width} /></label>
+        <label>Height <Input type="number" name="height" min={min} max={max} step="any" required defaultValue={height} /></label>
         <Button size="sm" variant="outline" type="submit">Apply</Button>
       </form>
       <div className="aspect-options" role="group" aria-label="Artboard aspect ratio">

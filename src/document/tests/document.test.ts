@@ -4,6 +4,7 @@ import {
   reorderItems, replaceStack, resetHatch, sampleDocument, siblingsContaining, translateItem, ungroupItem,
   updateItem, withAspectRatio, type Group, type Item, type ShapeItem, type StudioDocument,
 } from '../document'
+import { displayArtboardDimension, isArtboardUnit, toArtboardPixels } from '../artboard-units'
 import { defaultProject, type Shape } from '@/hatch/hatch'
 
 const boundary: Shape = {
@@ -32,7 +33,8 @@ describe('document files and artboard', () => {
   test('rejects unsupported versions, malformed scene trees, duplicate IDs, and bad coordinates', () => {
     for (const patch of [
       { version: 3 }, { frame: null }, { frame: { width: 0, height: 500 } },
-      { frame: { width: 900, height: 4097 } }, { frame: { width: 2.2, height: 30 } },
+      { frame: { width: 900, height: 4097 } }, { frame: { width: '2.2', height: 30 } },
+      { frame: { width: 900, height: 620, unit: 'cm' } }, { frame: { width: 900, height: 620, unit: null } },
       { name: [] }, { items: null }, { items: [a, a] },
       { items: [null] }, { items: [{ ...a, id: '' }] }, { items: [{ ...a, name: ' ' }] },
       { items: [{ ...a, hidden: 'no' }] }, { items: [{ ...a, kind: 'group' }] },
@@ -52,6 +54,19 @@ describe('document files and artboard', () => {
     expect(artboardDimension(5000)).toBe(4096)
     expect(withAspectRatio({ width: 4096, height: 200 }, '9:16')).toEqual({ width: 2304, height: 4096 })
     expect(withAspectRatio({ width: 768, height: 200 }, '3:2')).toEqual({ width: 768, height: 512 })
+  })
+
+  test('round-trips physical dimensions and retains units in the SVG size and aspect ratios', () => {
+    expect(toArtboardPixels(1, 'in')).toBe(96)
+    expect(displayArtboardDimension(96, 'mm')).toBe(25.4)
+    expect(isArtboardUnit('px')).toBe(true)
+    expect(isArtboardUnit('constructor')).toBe(false)
+    const frame = { width: toArtboardPixels(210, 'mm'), height: toArtboardPixels(297, 'mm'), unit: 'mm' as const }
+    const scene = { ...emptyDocument, frame }
+    expect(parseDocument(JSON.stringify(scene))).toEqual(scene)
+    expect(exportDocument(scene)).toContain(`viewBox="0 0 ${frame.width} ${frame.height}" width="210mm" height="297mm"`)
+    expect(withAspectRatio(frame, '3:2')).toEqual({ ...frame, height: frame.width * 2 / 3 })
+    expect(artboardDimension(2.25, 'in')).toBe(2.25)
   })
 
   test('exports the current viewport, visible groups, independent colors, positions, and collision-free clipping', () => {

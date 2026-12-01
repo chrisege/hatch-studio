@@ -239,8 +239,8 @@ export function svgHatch(project: Hatch, motifId: string, boundaryId: string, pa
   ${strokePattern ? `<g mask="url(#${maskId})">\n    ${strokePattern.uses}\n  </g>` : ''}`
 }
 
-export function svgDocument(frame: { width: number; height: number }, content: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${frame.width} ${frame.height}" width="${frame.width}" height="${frame.height}">
+export function svgDocument(frame: { width: number; height: number }, content: string, size?: { width: string; height: string }) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${frame.width} ${frame.height}" width="${size?.width ?? frame.width}" height="${size?.height ?? frame.height}">
   ${content}
 </svg>\n`
 }

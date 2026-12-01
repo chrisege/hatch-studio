@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add artboard dimension units
+
+Artboard settings accept pixels, inches, and millimeters. Switching units preserves the artboard geometry and project files and SVG exports retain the selected physical unit.
+
 ## Make wheels and saved swatches part of the color picker
 
 Each picker shows its collapsible wheel and a shared row of saved swatches. Click a harmony swatch to apply and save it, save the whole palette in one step, or edit the saved row to remove or rename colors.

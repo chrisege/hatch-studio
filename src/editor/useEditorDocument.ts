@@ -188,7 +188,7 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
   }
 
   function resizeArtboard(frame: Frame) {
-    update(current => frame.width === current.frame.width && frame.height === current.frame.height ? current : { ...current, frame })
+    update(current => frame.width === current.frame.width && frame.height === current.frame.height && frame.unit === current.frame.unit ? current : { ...current, frame })
   }
 
   function changeItem(id: string, change: (item: Item) => Item) {

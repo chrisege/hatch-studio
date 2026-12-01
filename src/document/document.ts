@@ -3,8 +3,9 @@ import {
   type Hatch, type HatchChannel, type HatchSettings, type Point, type Project, type Shape,
 } from '@/hatch/hatch'
 import { isPathPaint, samePathPaint, shapePaintModes, type PathPaint } from '@/hatch/paint'
+import { displayArtboardDimension, isArtboardUnit, type ArtboardUnit } from './artboard-units'
 
-export type Frame = { width: number; height: number }
+export type Frame = { width: number; height: number; unit?: ArtboardUnit }
 type ItemBase = { id: string; name: string; hidden: boolean }
 export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch; strokeHatch?: HatchSettings; paint?: PathPaint }
 export type Group = ItemBase & { kind: 'group'; children: Item[] }
@@ -27,14 +28,16 @@ export const emptyDocument: StudioDocument = { version: 2, frame: artboard, item
 export const maxArtboardSize = 4096
 export const aspectRatios = ['1:1', '4:3', '3:2', '16:9', '9:16'] as const
 
-export function artboardDimension(value: number) {
-  return clamp(Math.round(value), 1, maxArtboardSize)
+export function artboardDimension(value: number, unit: ArtboardUnit = 'px') {
+  return clamp(unit === 'px' ? Math.round(value) : value, 1, maxArtboardSize)
 }
 
 export function withAspectRatio(frame: Frame, ratio: typeof aspectRatios[number]): Frame {
   const [across, down] = ratio.split(':').map(Number)
-  const width = Math.min(frame.width, Math.floor(maxArtboardSize * across / down))
-  return { width, height: artboardDimension(width * down / across) }
+  const limit = maxArtboardSize * across / down
+  const unit = frame.unit ?? 'px'
+  const width = Math.min(frame.width, unit === 'px' ? Math.floor(limit) : limit)
+  return { ...frame, width, height: artboardDimension(width * down / across, unit) }
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -42,7 +45,7 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 function validDimension(value: unknown) {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= maxArtboardSize
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= maxArtboardSize
 }
 
 function validPoint(value: unknown): value is Point {
@@ -146,6 +149,7 @@ export function parseDocument(source: string): StudioDocument {
 
   if (!object(data) || data.version !== 2 || !isProjectName(data.name) || !validMotifs(data.customMotifs)
     || !object(data.frame) || !validDimension(data.frame.width) || !validDimension(data.frame.height)
+    || (data.frame.unit !== undefined && !isArtboardUnit(data.frame.unit))
     || !Array.isArray(data.items) || !data.items.every(validItem)) {
     throw new Error('Choose a valid Hatch Studio project file.')
   }
@@ -245,5 +249,11 @@ export function exportDocument(document: StudioDocument) {
     }).join('\n')
   }
 
-  return svgDocument(document.frame, renderItems(document.items))
+  const { frame } = document
+  const unit = frame.unit ?? 'px'
+  const size = unit === 'px' ? undefined : {
+    width: `${displayArtboardDimension(frame.width, unit)}${unit}`,
+    height: `${displayArtboardDimension(frame.height, unit)}${unit}`,
+  }
+  return svgDocument(frame, renderItems(document.items), size)
 }
