@@ -1,13 +1,13 @@
-import { useState } from 'react'
-import { Bookmark, Trash2 } from 'lucide-react'
-import { Popover } from 'radix-ui'
+import { lazy, Suspense, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Collapsible } from 'radix-ui'
 import { Button } from '@/components/ui/button'
-import TooltipButton from '@/components/TooltipButton'
 import { Input } from '@/components/ui/input'
-import HarmonyColorPicker from './HarmonyColorPicker'
-import { colorNameLimit, normalizeHex, type useColorLibrary } from './color-library'
+import type { HarmonyMode } from './color-harmony'
+import SavedColorSwatches from './SavedColorSwatches'
+import { normalizeHex, type useColorLibrary } from './color-library'
 
-const palette = ['#231e30', '#593ac5', '#7858da', '#e2dafa', '#005f73', '#23885f', '#d3534b', '#fffefa']
+const HarmonyWheel = lazy(() => import('./HarmonyWheel'))
 
 export default function ColorPicker({ label, value, disabled, onChange, library }: {
   label: string
@@ -16,10 +16,10 @@ export default function ColorPicker({ label, value, disabled, onChange, library 
   onChange: (color: string) => void
   library: ReturnType<typeof useColorLibrary>
 }) {
+  const [wheelOpen, setWheelOpen] = useState(true)
+  const [mode, setMode] = useState<HarmonyMode>('complementary')
   const [draft, setDraft] = useState<string | null>(null)
   const currentHex = normalizeHex(value) ?? value
-  const currentName = library.colors.find(color => color.hex === currentHex)?.name
-  const channel = label.toLowerCase()
 
   function commit() {
     const next = draft === null ? null : normalizeHex(draft)
@@ -28,12 +28,16 @@ export default function ColorPicker({ label, value, disabled, onChange, library 
   }
 
   return (
-    <div className="color-picker" role="group" aria-label={`${label} color`}>
+    <Collapsible.Root className="color-picker" role="group" aria-label={`${label} color`}
+      open={wheelOpen && !disabled} onOpenChange={setWheelOpen} disabled={disabled}>
       <div className="color-picker-main">
-        <HarmonyColorPicker label={label} value={currentHex} disabled={disabled} onChange={color => {
-          setDraft(null)
-          onChange(color)
-        }} />
+        <Collapsible.Trigger asChild>
+          <Button type="button" size="xs" variant="ghost" className="harmony-trigger" aria-label={`${label} color wheel`}>
+            <ChevronRight className="harmony-chevron" aria-hidden />
+            <span className="saved-color-swatch" style={{ background: currentHex }} aria-hidden />
+            {label}
+          </Button>
+        </Collapsible.Trigger>
         <Input aria-label={`${label} hex`} value={draft ?? value} maxLength={7} disabled={disabled}
           onChange={event => setDraft(event.target.value)} onBlur={commit}
           onKeyDown={event => {
@@ -44,55 +48,18 @@ export default function ColorPicker({ label, value, disabled, onChange, library 
             if (event.key === 'Escape') setDraft(null)
           }} />
       </div>
-      <div className="color-swatches">
-        {palette.map(color => <button key={color} type="button" title={color}
-          aria-label={`Set ${label.toLowerCase()} to ${color}`} aria-pressed={color === value} disabled={disabled}
-          style={{ background: color }} onClick={() => { if (color !== value) onChange(color) }} />)}
-      </div>
-      <Popover.Root>
-        <Popover.Trigger asChild>
-          <Button type="button" size="xs" variant="ghost" className="color-library-trigger"
-            aria-label={`${label} color library`} disabled={disabled}><Bookmark /> My Colors</Button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content className="color-library-popover" aria-label={`My Colors for ${label}`}
-            align="end" sideOffset={6} collisionPadding={12}>
-            <h3>My Colors</h3>
-            {library.colors.length ? <ul className="saved-colors">
-              {library.colors.map(color => (
-                <li key={color.hex}>
-                  <Popover.Close asChild>
-                    <Button size="sm" variant="ghost" className="saved-color" aria-label={`Apply ${color.name} (${color.hex}) to ${channel}`}
-                      aria-pressed={color.hex === currentHex} onClick={() => {
-                        if (color.hex !== currentHex) onChange(color.hex)
-                      }}>
-                      <span className="saved-color-swatch" style={{ background: color.hex }} />
-                      <span className="saved-color-name">{color.name}</span>
-                      <code>{color.hex}</code>
-                    </Button>
-                  </Popover.Close>
-                  <TooltipButton type="button" size="icon-xs" variant="ghost" title={`Remove ${color.name}`}
-                    aria-label={`Remove ${color.name} (${color.hex}) from My Colors`} onClick={() => library.remove(color.hex)}>
-                    <Trash2 />
-                  </TooltipButton>
-                </li>
-              ))}
-            </ul> : <p className="color-library-message">Save a color to reuse it in Ink or Fill.</p>}
-            <form className="color-library-save" key={`${currentHex}:${currentName ?? ''}`} onSubmit={event => {
-              event.preventDefault()
-              const data = new FormData(event.currentTarget)
-              const name = data.get('name')
-              if (typeof name === 'string') library.save(name, currentHex)
-            }}>
-              <span className="saved-color-swatch" style={{ background: currentHex }} title={currentHex} />
-              <Input name="name" aria-label="Color name" placeholder="Color name" required
-                maxLength={colorNameLimit} defaultValue={currentName} />
-              <Button type="submit" size="xs">{currentName ? 'Update name' : 'Save color'}</Button>
-            </form>
-            {library.sessionOnly && <p className="color-library-message" role="status">Library changes are saved for this session.</p>}
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
-    </div>
+      <Collapsible.Content className="harmony-controls">
+        <Suspense fallback={<p role="status">Loading color wheel…</p>}>
+          <HarmonyWheel label={label} value={currentHex} mode={mode} onModeChange={setMode} library={library} onChange={color => {
+            setDraft(null)
+            onChange(color)
+          }} />
+        </Suspense>
+      </Collapsible.Content>
+      <SavedColorSwatches label={label} value={currentHex} library={library} disabled={disabled} onChange={color => {
+        setDraft(null)
+        onChange(color)
+      }} />
+    </Collapsible.Root>
   )
 }

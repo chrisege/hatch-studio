@@ -51,6 +51,6 @@ test('roughens a motif as editable geometry and uses it in the artboard preview'
 test('leaves Apply unavailable when the geometry engine fails to load', async () => {
   render(<App getGeometry={async () => { throw new Error('Unavailable') }} />)
   click('Roughen path')
-  expect((await screen.findByRole('status')).textContent).toBe('This path could not be opened for roughening.')
+  expect(await screen.findByText('This path could not be opened for roughening.', { selector: '[role="status"]' })).toBeTruthy()
   expect(button('Apply roughness').disabled).toBe(true)
 })

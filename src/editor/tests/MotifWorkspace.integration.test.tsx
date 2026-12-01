@@ -133,10 +133,10 @@ test('keeps the motif unchanged when geometry cannot be loaded', async () => {
   click('Dash')
   click('Edit motif')
   click('Edit points')
-  expect((await screen.findByRole('status')).textContent).toBe('This shape could not be opened for point editing.')
+  expect(await screen.findByText('This shape could not be opened for point editing.', { selector: '[role="status"]' })).toBeTruthy()
   click('Pointer')
   fireEvent.keyDown(motifCanvas(), { key: 'ArrowRight' })
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Geometry unavailable'))
+  expect(await screen.findByText('Geometry unavailable', { selector: '[role="status"]' })).toBeTruthy()
   expect(savedProject().motif).toBe('Dash')
 })
 

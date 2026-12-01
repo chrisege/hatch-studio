@@ -78,13 +78,13 @@ test('offers only solid and transparent paint on motifs and swaps their paints',
 test('shares named colors between the toolbar and inspector', async () => {
   render(<App />)
   click('Quick fill')
-  click('Hatch ink color library')
-  const name = screen.getByRole('textbox', { name: 'Color name' })
+  click('Save current hatch ink color')
+  click('Edit hatch ink saved colors')
+  const name = screen.getByRole('textbox', { name: 'Hatch ink color name' })
   fireEvent.change(name, { target: { value: 'Studio ink' } })
   fireEvent.submit(name.closest('form')!)
   click('Apply Studio ink (#432ab0) to hatch ink')
   click('Quick fill')
-  click('Ink color library')
   expect(screen.getByRole('button', { name: 'Apply Studio ink (#432ab0) to ink' })).toBeTruthy()
 })
 

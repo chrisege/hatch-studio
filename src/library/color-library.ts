@@ -63,9 +63,20 @@ export function useColorLibrary() {
       : [...current, { name: cleanName, hex }])
   }
 
+  function add(values: string[]) {
+    edit(current => {
+      const byHex = new Map(current.map(color => [color.hex, color]))
+      for (const value of values) {
+        const hex = normalizeHex(value)
+        if (hex && !byHex.has(hex)) byHex.set(hex, { name: hex, hex })
+      }
+      return [...byHex.values()]
+    })
+  }
+
   function remove(hex: string) {
     edit(current => current.filter(color => color.hex !== hex))
   }
 
-  return { colors, sessionOnly, save, remove }
+  return { colors, sessionOnly, add, save, remove }
 }

@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Make wheels and saved swatches part of the color picker
+
+Each picker shows its collapsible wheel and a shared row of saved swatches. Click a harmony swatch to apply and save it, save the whole palette in one step, or edit the saved row to remove or rename colors.
+
 ## Refine the workspace footer credit
 
 The footer displays © 2026 Chris Ege beside GitHub’s filled mark. A divider separates the credit from the workspace controls.

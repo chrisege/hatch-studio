@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Popover } from 'radix-ui'
+import { BookmarkPlus } from 'lucide-react'
 import { ColorThumb, ColorWheel, ColorWheelTrack, parseColor, type Color } from 'react-aria-components/ColorWheel'
 import { ColorSlider, SliderOutput, SliderTrack } from 'react-aria-components/ColorSlider'
 import { ColorSwatch } from 'react-aria-components/ColorSwatch'
@@ -7,21 +7,26 @@ import { Label } from 'react-aria-components/Label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { colorHex, harmonyModes, harmonyPalette, type HarmonyMode } from './color-harmony'
+import type { useColorLibrary } from './color-library'
 
 const innerRadius = 59
 const outerRadius = 83
 const markerRadius = (innerRadius + outerRadius) / 2
 
-export default function HarmonyWheel({ label, value, mode, onModeChange, onChange }: {
+export default function HarmonyWheel({ label, value, mode, onModeChange, onChange, library }: {
   label: string
   value: string
   mode: HarmonyMode
   onModeChange: (mode: HarmonyMode) => void
   onChange: (color: string) => void
+  library: ReturnType<typeof useColorLibrary>
 }) {
   const [preview, setPreview] = useState<{ source: string; color: Color }>()
   const color = preview?.source === value ? preview.color : parseColor(value).toFormat('hsl')
   const palette = harmonyPalette(color, mode)
+  const paletteHexes = palette.map(colorHex)
+  const savedHexes = new Set(library.colors.map(entry => entry.hex))
+  const paletteSaved = paletteHexes.every(hex => savedHexes.has(hex))
   const hex = colorHex(color)
   const channel = label.toLowerCase()
 
@@ -42,7 +47,7 @@ export default function HarmonyWheel({ label, value, mode, onModeChange, onChang
       <div className="harmony-mode">
         <span>Harmony</span>
         <Select value={mode} onValueChange={next => onModeChange(next as HarmonyMode)}>
-          <SelectTrigger aria-label="Color harmony" size="sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} color harmony`} size="sm"><SelectValue /></SelectTrigger>
           <SelectContent position="popper">
             {Object.entries(harmonyModes).map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
           </SelectContent>
@@ -74,21 +79,27 @@ export default function HarmonyWheel({ label, value, mode, onModeChange, onChang
           <SliderTrack className="harmony-slider-track"><ColorThumb className="harmony-thumb" /></SliderTrack>
         </ColorSlider>
       ))}
-      <div className="harmony-swatches" role="group" aria-label="Harmony palette">
+      <div className="harmony-swatches" role="group" aria-label={`${label} harmony palette`}>
         {palette.map((swatch, index) => {
-          const swatchHex = colorHex(swatch)
+          const swatchHex = paletteHexes[index]
           return (
-            <Popover.Close asChild key={swatchHex}>
-              <Button type="button" variant="outline" className="harmony-swatch"
-                aria-label={`Apply ${swatchHex} to ${channel}`} aria-pressed={swatchHex === value}
-                title={index === 0 ? 'Base color' : swatchHex} onClick={() => commit(swatch)}>
-                <ColorSwatch className="harmony-swatch-preview" color={swatch} aria-hidden />
-                <code>{swatchHex}</code>
-              </Button>
-            </Popover.Close>
+            <Button key={swatchHex} type="button" variant="outline" className="harmony-swatch"
+              aria-label={`Apply and save ${swatchHex} to ${channel}`} aria-pressed={swatchHex === value}
+              title={savedHexes.has(swatchHex) ? `Apply ${swatchHex} (saved)` : `Apply and save ${swatchHex}`}
+              onClick={() => {
+                library.add([swatchHex])
+                commit(swatch)
+              }}>
+              <ColorSwatch className="harmony-swatch-preview" color={swatch} aria-hidden />
+              <code>{swatchHex}</code>
+            </Button>
           )
         })}
       </div>
+      {paletteHexes.length > 1 && <Button type="button" size="xs" variant="outline" className="harmony-save-palette"
+        disabled={paletteSaved} onClick={() => library.add(paletteHexes)}>
+        <BookmarkPlus /> {paletteSaved ? 'Palette saved' : 'Save palette'}
+      </Button>}
     </>
   )
 }

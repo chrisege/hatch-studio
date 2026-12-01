@@ -99,7 +99,7 @@ test('changes ink, fill, stroke, dispersion, and seed, then restores settings wi
   fireEvent.click(screen.getByRole('switch', { name: 'Show boundary fill' }))
   expect(savedProject().keepFill).toBe(false)
   expect(artwork().querySelector('path[fill="#abcdef"]')).toBeNull()
-  expect(button('Choose fill color').disabled).toBe(true)
+  expect(button('Fill color wheel').disabled).toBe(true)
   click('Restore sample settings')
   expect(document.querySelector('[role="status"]')?.textContent).toBe('Sample settings restored')
   expect(savedProject()).toEqual({ ...defaultProject, motif: 'Dot' })

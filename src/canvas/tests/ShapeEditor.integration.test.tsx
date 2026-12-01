@@ -29,7 +29,7 @@ test('retries the default geometry loader after a failed request', async () => {
     render(<App />)
     const target = artwork().querySelector('[data-shape-id]')!
     fireEvent.doubleClick(target)
-    expect((await screen.findByRole('status')).textContent).toBe('This shape could not be opened for point editing.')
+    expect(await screen.findByText('This shape could not be opened for point editing.', { selector: '[role="status"]' })).toBeTruthy()
     expect(fetchGeometry).toHaveBeenCalledTimes(1)
     click('Pointer')
     fireEvent.doubleClick(target)

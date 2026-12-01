@@ -1,23 +1,24 @@
 import { expect, test } from 'bun:test'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '@/App'
 import { exportDocument } from '@/document/document'
 import { colorLibraryKey } from '@/library/color-library'
-import { artwork, button, click, lightProject, openFile, projectName, registerEditorTestHooks, savedDocument, savedProject } from '@/editor/tests/editor-fixtures'
+import { button, click, lightProject, openFile, projectName, registerEditorTestHooks, savedDocument, savedProject } from '@/editor/tests/editor-fixtures'
 
 registerEditorTestHooks()
 
-function saveCurrentColor(name: string) {
-  const field = screen.getByRole('textbox', { name: 'Color name' })
+function savedColors(label: string) {
+  return within(screen.getByRole('group', { name: `${label} saved colors` }))
+}
+
+function renameCurrentColor(label: string, name: string) {
+  const field = screen.getByRole('textbox', { name: `${label} color name` })
   fireEvent.change(field, { target: { value: name } })
   fireEvent.submit(field.closest('form')!)
 }
 
-test('applies swatches and commits valid hexadecimal colors for the selected shape', () => {
+test('commits valid hexadecimal colors for the selected shape', () => {
   render(<App />)
-  click('Set ink to #005f73')
-  expect(savedProject().ink).toBe('#005f73')
-  click('Set ink to #005f73')
   const hex = screen.getByRole('textbox', { name: 'Ink hex' }) as HTMLInputElement
   fireEvent.change(hex, { target: { value: 'FF44AA' } })
   fireEvent.keyDown(hex, { key: 'Enter' })
@@ -36,14 +37,15 @@ test('names a hex color in Ink, applies it in Fill, and reuses it after opening 
   const hex = screen.getByRole('textbox', { name: 'Ink hex' })
   fireEvent.change(hex, { target: { value: 'C2415D' } })
   fireEvent.keyDown(hex, { key: 'Enter' })
-  click('Ink color library')
-  expect(screen.getByText('Save a color to reuse it in Ink or Fill.')).toBeTruthy()
-  saveCurrentColor('  Berry  ')
+  expect(savedColors('Ink').queryByRole('list')).toBeNull()
+  click('Save current ink color')
+  expect(savedColors('Fill').getByRole('button', { name: 'Apply #c2415d to fill' })).toBeTruthy()
+  click('Edit ink saved colors')
+  renameCurrentColor('Ink', '  Berry  ')
   expect(JSON.parse(localStorage.getItem(colorLibraryKey)!)).toEqual([{ name: 'Berry', hex: '#c2415d' }])
   expect(button('Apply Berry (#c2415d) to ink').getAttribute('aria-pressed')).toBe('true')
   click('Apply Berry (#c2415d) to ink')
 
-  click('Fill color library')
   expect(button('Apply Berry (#c2415d) to fill').getAttribute('aria-pressed')).toBe('false')
   click('Apply Berry (#c2415d) to fill')
   expect(savedProject()).toMatchObject({ ink: '#c2415d', paper: '#c2415d' })
@@ -56,7 +58,6 @@ test('names a hex color in Ink, applies it in Fill, and reuses it after opening 
   render(<App />)
   openFile('new-study.hatch.json', JSON.stringify({ ...lightProject, name: 'New study' }))
   await waitFor(() => expect(projectName().value).toBe('New study'))
-  click('Fill color library')
   click('Apply Berry (#c2415d) to fill')
   expect(savedProject()).toMatchObject({ ink: lightProject.ink, paper: '#c2415d' })
 })
@@ -64,13 +65,14 @@ test('names a hex color in Ink, applies it in Fill, and reuses it after opening 
 test('renames and removes a saved color without changing the current artwork', () => {
   localStorage.setItem(colorLibraryKey, JSON.stringify([{ name: 'Violet', hex: lightProject.ink.toUpperCase() }]))
   render(<App />)
-  click('Ink color library')
-  expect((screen.getByRole('textbox', { name: 'Color name' }) as HTMLInputElement).value).toBe('Violet')
-  saveCurrentColor('  ')
+  expect(screen.queryByRole('button', { name: /^Remove Violet/ })).toBeNull()
+  click('Edit ink saved colors')
+  expect((screen.getByRole('textbox', { name: 'Ink color name' }) as HTMLInputElement).value).toBe('Violet')
+  renameCurrentColor('Ink', '  ')
   expect(button('Apply Violet (#432ab0) to ink')).toBeTruthy()
-  saveCurrentColor('Deep violet')
+  renameCurrentColor('Ink', 'Deep violet')
   expect(JSON.parse(localStorage.getItem(colorLibraryKey)!)).toEqual([{ name: 'Deep violet', hex: '#432ab0' }])
-  click('Remove Deep violet (#432ab0) from My Colors')
+  click('Remove Deep violet (#432ab0) from Ink saved colors')
   expect(JSON.parse(localStorage.getItem(colorLibraryKey)!)).toEqual([])
   expect(savedProject().ink).toBe('#432ab0')
 })
@@ -79,18 +81,17 @@ test('updates both pickers when the library changes in another tab and leaves co
   render(<App />)
   const incoming = JSON.stringify([{ name: 'Night', hex: '#112233' }])
   fireEvent(window, new StorageEvent('storage', { key: 'unrelated-storage-key', newValue: incoming }))
-  click('Ink color library')
-  expect(screen.queryByText('Night')).toBeNull()
+  expect(savedColors('Ink').queryByRole('button', { name: 'Apply Night (#112233) to ink' })).toBeNull()
   localStorage.setItem(colorLibraryKey, incoming)
   fireEvent(window, new StorageEvent('storage', { key: colorLibraryKey, newValue: incoming }))
   expect(button('Apply Night (#112233) to ink')).toBeTruthy()
   click('Apply Night (#112233) to ink')
   fireEvent.click(screen.getByRole('switch', { name: 'Show boundary fill' }))
-  expect(button('Fill color library').disabled).toBe(true)
+  expect(button('Save current fill color').disabled).toBe(true)
+  expect(button('Apply Night (#112233) to fill').disabled).toBe(true)
   localStorage.removeItem(colorLibraryKey)
   fireEvent(window, new StorageEvent('storage', { key: null, newValue: null }))
-  click('Ink color library')
-  expect(screen.getByText('Save a color to reuse it in Ink or Fill.')).toBeTruthy()
+  expect(savedColors('Ink').queryByRole('list')).toBeNull()
   expect(savedProject().ink).toBe('#112233')
 })
 
@@ -102,12 +103,9 @@ test('keeps saved colors usable in the session when browser storage is unavailab
   })
   try {
     render(<App />)
-    click('Ink color library')
-    saveCurrentColor('Session violet')
-    expect(screen.getByText('Library changes are saved for this session.')).toBeTruthy()
-    click('Apply Session violet (#432ab0) to ink')
-    click('Fill color library')
-    click('Apply Session violet (#432ab0) to fill')
+    click('Save current ink color')
+    expect(savedColors('Ink').getByText('Saved for this session.')).toBeTruthy()
+    click('Apply #432ab0 to fill')
     expect((screen.getByRole('textbox', { name: 'Fill hex' }) as HTMLInputElement).value).toBe('#432ab0')
   } finally {
     Object.defineProperty(globalThis, 'localStorage', descriptor)
