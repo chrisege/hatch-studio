@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App'
 import { exportDocument, parseDocument, type ShapeItem } from '@/document/document'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
-import { artwork, click, registerEditorTestHooks, savedDocument, savedProject } from './editor-fixtures'
+import { artwork, chooseHatchTab, click, registerEditorTestHooks, savedDocument, savedProject } from './editor-fixtures'
 
 registerEditorTestHooks()
 
@@ -66,7 +66,7 @@ test('masks repeats to the actual stroke band and can hatch both paint regions',
   fireEvent.click(screen.getByRole('switch', { name: 'Show hatch' }))
   expect(artwork().querySelector('mask')).toBeTruthy()
   expect(artwork().querySelector('clipPath')).toBeNull()
-  click('Stroke hatch')
+  chooseHatchTab('Stroke hatch')
   fireEvent.click(screen.getByRole('switch', { name: 'Show hatch' }))
   setNumberOrHex('spinbutton', 'Shape stroke width', '30')
   expect(savedProject().enabled).toBe(false)

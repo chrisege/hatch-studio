@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@/App'
 import { exportDocument, hatchFor, parseDocument, type ShapeItem } from '@/document/document'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
-import { artwork, click, registerEditorTestHooks, savedDocument } from './editor-fixtures'
+import { artwork, chooseHatchTab, click, registerEditorTestHooks, savedDocument } from './editor-fixtures'
 
 registerEditorTestHooks()
 
@@ -44,7 +44,7 @@ test('opens both toolbar swatches, edits paint, and swaps color and mode in one 
 test('exchanges independent hatch settings and keeps stroke width', async () => {
   render(<App />)
   await pick('Shape stroke mode', 'Hatch')
-  click('Stroke hatch')
+  chooseHatchTab('Stroke hatch')
   click('Dot')
   click('Quick stroke')
   color(within(await screen.findByRole('dialog', { name: 'Quick stroke paint' })), 'Hatch ink hex', '#003322')

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { RotateCcw, Shuffle, Waves } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import TooltipButton from '@/components/TooltipButton'
 import { Switch } from '@/components/ui/switch'
 import { hatchFor, type NamedMotif, type ShapeItem } from '@/document/document'
@@ -43,58 +43,70 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
       onChange={(value, fromSlider) => patch({ [key]: value }, fromSlider)} />
   }
 
+  const controls = (
+    <div key={`${shape.id}-${channel}`}>
+      <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
+        onCheckedChange={enabled => patch({ enabled })} /></label>
+
+      <div className="hatch-subsections">
+        <MotifPicker nested project={project} customMotifs={customMotifs} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif} />
+
+        <Panel nested title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
+          onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
+          {parameter('density', 'Density', { unit: '%' })}
+          {parameter('dispersion', 'Dispersion', { unit: '%' })}
+        </Panel>
+
+        <Panel nested title="Transform">
+          {(['scale', 'rotation'] as const).map(key => {
+            const label = key === 'scale' ? 'Scale' : 'Rotation'
+            const unit = key === 'scale' ? '%' : '°'
+            const setting = project[key]
+            const { min, max, maxAmount } = variationLimits[key]
+            return (
+              <VariationControls key={key} label={label} setting={setting} maxAmount={maxAmount} unit={unit} gesture={gesture}
+                onChange={(changes, fromSlider) => patch({ [key]: { ...setting, ...changes } }, fromSlider)}>
+                <Range label={`${label} base`} value={setting.base} min={min} max={max} unit={unit} {...gesture}
+                  onChange={(base, fromSlider) => patch({ [key]: { ...setting, base } }, fromSlider)} />
+              </VariationControls>
+            )
+          })}
+          {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant' || strokeVariation.mode !== 'Constant') &&
+            parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
+        </Panel>
+
+        <Panel nested title="Hatch appearance">
+          {parameter('thickness', 'Stroke weight', { ...variationLimits.stroke, step: 0.25, unit: ' px' })}
+          <VariationControls label="Stroke" setting={strokeVariation} maxAmount={variationLimits.stroke.maxAmount}
+            unit="px" step={0.25} className="variation stroke-variation" gesture={gesture}
+            onChange={(changes, fromSlider) => patch({ strokeVariation: { ...strokeVariation, ...changes } }, fromSlider)} />
+          <div className="color-controls">
+            <ColorPicker label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
+            {!stroke && <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!project.keepFill} onChange={paper => patch({ paper })} />}
+          </div>
+          {!stroke && <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>}
+        </Panel>
+      </div>
+    </div>
+  )
+
   return (
     <Panel title={hasStrokeHatch && !hasFillHatch ? 'Stroke hatch' : 'Hatch effects'} className="hatch-inspector" icon={Waves}
       detail={`${instanceCount.toLocaleString()} repeats`}
       action={<TooltipButton variant="ghost" size="icon" title="Restore sample settings" aria-label="Restore sample settings" onClick={reset}><RotateCcw /></TooltipButton>}>
-      {hasFillHatch && hasStrokeHatch && <div className="hatch-channel" role="group" aria-label="Hatch channel">
-        <Button size="sm" variant={!stroke ? 'secondary' : 'ghost'} aria-pressed={!stroke} onClick={() => setChannel('fill')}>Fill hatch</Button>
-        <Button size="sm" variant={stroke ? 'secondary' : 'ghost'} aria-pressed={stroke} onClick={() => setChannel('stroke')}>Stroke hatch</Button>
-      </div>}
-      <div key={`${shape.id}-${channel}`}>
-        <label className="field-line hatch-switch">Show hatch <Switch checked={project.enabled !== false}
-          onCheckedChange={enabled => patch({ enabled })} /></label>
-
-        <div className="hatch-subsections">
-          <MotifPicker nested project={project} customMotifs={customMotifs} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif} />
-
-          <Panel nested title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
-            onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
-            {parameter('density', 'Density', { unit: '%' })}
-            {parameter('dispersion', 'Dispersion', { unit: '%' })}
-          </Panel>
-
-          <Panel nested title="Transform">
-            {(['scale', 'rotation'] as const).map(key => {
-              const label = key === 'scale' ? 'Scale' : 'Rotation'
-              const unit = key === 'scale' ? '%' : '°'
-              const setting = project[key]
-              const { min, max, maxAmount } = variationLimits[key]
-              return (
-                <VariationControls key={key} label={label} setting={setting} maxAmount={maxAmount} unit={unit} gesture={gesture}
-                  onChange={(changes, fromSlider) => patch({ [key]: { ...setting, ...changes } }, fromSlider)}>
-                  <Range label={`${label} base`} value={setting.base} min={min} max={max} unit={unit} {...gesture}
-                    onChange={(base, fromSlider) => patch({ [key]: { ...setting, base } }, fromSlider)} />
-                </VariationControls>
-              )
-            })}
-            {(project.scale.mode !== 'Constant' || project.rotation.mode !== 'Constant' || strokeVariation.mode !== 'Constant') &&
-              parameter('direction', 'Variation angle', { max: 360, unit: '°' })}
-          </Panel>
-
-          <Panel nested title="Hatch appearance">
-            {parameter('thickness', 'Stroke weight', { ...variationLimits.stroke, step: 0.25, unit: ' px' })}
-            <VariationControls label="Stroke" setting={strokeVariation} maxAmount={variationLimits.stroke.maxAmount}
-              unit="px" step={0.25} className="variation stroke-variation" gesture={gesture}
-              onChange={(changes, fromSlider) => patch({ strokeVariation: { ...strokeVariation, ...changes } }, fromSlider)} />
-            <div className="color-controls">
-              <ColorPicker label="Ink" value={project.ink} library={colorLibrary} onChange={ink => patch({ ink })} />
-              {!stroke && <ColorPicker label="Fill" value={project.paper} library={colorLibrary} disabled={!project.keepFill} onChange={paper => patch({ paper })} />}
-            </div>
-            {!stroke && <label className="field-line switch-line">Show boundary fill <Switch checked={project.keepFill} onCheckedChange={keepFill => patch({ keepFill })} /></label>}
-          </Panel>
-        </div>
-      </div>
+      {hasFillHatch && hasStrokeHatch ? (
+        <Tabs className="hatch-tabs" value={channel} onValueChange={value => setChannel(value === 'stroke' ? 'stroke' : 'fill')}>
+          <TabsList className="hatch-channel" aria-label="Hatch channel">
+            <TabsTrigger value="fill">Fill hatch</TabsTrigger>
+            <TabsTrigger value="stroke">Stroke hatch</TabsTrigger>
+          </TabsList>
+          {(['fill', 'stroke'] as const).map(option => (
+            <TabsContent key={option} value={option} className="hatch-tab-panel">
+              {channel === option && controls}
+            </TabsContent>
+          ))}
+        </Tabs>
+      ) : controls}
     </Panel>
   )
 }

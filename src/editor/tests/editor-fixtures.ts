@@ -40,6 +40,12 @@ export function artwork() {
   return screen.getByRole('img', { name: 'Live hatch artwork' })
 }
 
+export function chooseHatchTab(name: 'Fill hatch' | 'Stroke hatch') {
+  const tab = screen.getByRole('tab', { name })
+  fireEvent.mouseDown(tab, { button: 0, ctrlKey: false })
+  return tab
+}
+
 export function slider(name: string) {
   return screen.getByRole('slider', { name })
 }

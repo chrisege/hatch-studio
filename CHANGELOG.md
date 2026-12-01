@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Refine inspector tabs and headers
+
+Fill and Stroke use folder-style tabs with keyboard navigation. Neutral headers and card spacing distinguish inspector sections against the lavender workspace background.
+
 ## Clarify the inspector hierarchy
 
 Top-level inspector sections use cards with section icons and clearer disclosure controls. Inset hatch subsections and guide lines make nested controls and grouped layers easier to scan.

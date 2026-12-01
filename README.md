@@ -29,11 +29,11 @@ Hold **Shift** while dragging with the rectangle or ellipse tool to draw a squar
 
 ## Shape and motif appearance
 
-The right inspector groups top-level controls into cards. Hatch subsections are inset within their card, and grouped layers have their own guide lines. Click a heading to collapse or reopen its section. Hatch controls appear for channels set to Hatch, and Arrange and combine appears when multiple layers are selected.
+The right inspector groups top-level controls into cards. Hatch subsections have lighter headers, and grouped layers are indented beneath their group. Click a heading to collapse or reopen its section. Hatch controls appear for channels set to Hatch, and Arrange and combine appears when multiple layers are selected.
 
 Use the Fill and Stroke swatches in the left toolbar to pick paint quickly, or click **Swap fill and stroke** to exchange their modes, colors, and hatch settings. The Stroke popout has a width slider, numeric entry, and Round or Square ends. Width and ends stay with the outline when you swap paints.
 
-Use **Shape appearance** to set Fill and Stroke independently to Solid, Transparent, or Hatch. Solid paint has its own color, and visible strokes have their own width. When a shape has a hatched stroke, use **Fill hatch** and **Stroke hatch** to edit independent motifs, colors, density, transforms, and variation. A newly hatched stroke starts with the fill’s current settings. The Hatch appearance section controls the repeating motif’s ink and optional fill background.
+Use **Shape appearance** to set Fill and Stroke independently to Solid, Transparent, or Hatch. Solid paint has its own color, and visible strokes have their own width. When a shape has a hatched stroke, use the **Fill hatch** and **Stroke hatch** tabs to edit independent motifs, colors, density, transforms, and variation. A newly hatched stroke starts with the fill’s current settings. The Hatch appearance section controls the repeating motif’s ink and optional fill background.
 
 The motif editor offers the same paint and Roughen Path controls. Motif paint supports Solid and Transparent, so motifs can be used in repeats without nesting another hatch. Explicit motif paint is shared by layers using that motif; use **Duplicate motif** for an independent variation.
 

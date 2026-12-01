@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@/App'
-import { artwork, button, click, drawRectangle, registerEditorTestHooks } from './editor-fixtures'
+import { artwork, chooseHatchTab, button, click, drawRectangle, registerEditorTestHooks } from './editor-fixtures'
 
 registerEditorTestHooks()
 
@@ -71,13 +71,15 @@ test('shows only the hatch channels assigned to the selected shape', async () =>
 
   await setMode('Shape stroke mode', 'Hatch')
   expect(panel('Stroke hatch').open).toBe(true)
-  expect(screen.queryByRole('button', { name: 'Fill hatch' })).toBeNull()
+  expect(screen.queryByRole('tablist', { name: 'Hatch channel' })).toBeNull()
   expect(screen.queryByRole('switch', { name: 'Show boundary fill' })).toBeNull()
   expect(screen.getByRole('slider', { name: 'Density' })).toBeTruthy()
 
   await setMode('Shape fill mode', 'Hatch')
-  expect(screen.getByRole('button', { name: 'Fill hatch' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Stroke hatch' })).toBeTruthy()
-  click('Fill hatch')
+  expect(within(screen.getByRole('tablist', { name: 'Hatch channel' })).getAllByRole('tab')).toHaveLength(2)
+  chooseHatchTab('Stroke hatch')
+  expect(screen.getByRole('tabpanel', { name: 'Stroke hatch' })).toBeTruthy()
+  chooseHatchTab('Fill hatch')
+  expect(screen.getByRole('tabpanel', { name: 'Fill hatch' })).toBeTruthy()
   expect(screen.getByRole('switch', { name: 'Show boundary fill' })).toBeTruthy()
 })

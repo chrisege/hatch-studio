@@ -4,7 +4,7 @@ import App from '@/App'
 import { exportDocument, parseDocument, type ShapeItem } from '@/document/document'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
 import { motifs } from '@/hatch/hatch'
-import { artwork, button, click, registerEditorTestHooks, savedDocument } from './editor-fixtures'
+import { artwork, chooseHatchTab, button, click, registerEditorTestHooks, savedDocument } from './editor-fixtures'
 
 registerEditorTestHooks()
 
@@ -25,8 +25,8 @@ test('edits stroke density, motif, and ink without changing the fill and exports
   fireEvent.keyDown(screen.getByRole('combobox', { name: 'Shape stroke mode' }), { key: 'Enter' })
   fireEvent.click(await screen.findByRole('option', { name: 'Hatch' }))
   const start = pattern('g[clip-path]')
-  click('Stroke hatch')
-  expect(button('Stroke hatch').getAttribute('aria-pressed')).toBe('true')
+  chooseHatchTab('Stroke hatch')
+  expect(screen.getByRole('tab', { name: 'Stroke hatch' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.queryByRole('switch', { name: 'Show boundary fill' })).toBeNull()
   field('spinbutton', 'Density', '90')
   click('Dash')
@@ -36,8 +36,8 @@ test('edits stroke density, motif, and ink without changing the fill and exports
   expect(stroke.copies).toBeGreaterThan(start.copies)
   expect(pattern('g[clip-path]')).toEqual(start)
 
-  click('Fill hatch')
-  expect(button('Fill hatch').getAttribute('aria-pressed')).toBe('true')
+  chooseHatchTab('Fill hatch')
+  expect(screen.getByRole('tab', { name: 'Fill hatch' }).getAttribute('aria-selected')).toBe('true')
   click('Cross')
   expect(pattern('g[mask]')).toEqual(stroke)
   expect(pattern('g[clip-path]').path).toBe(motifs.Cross.path)
@@ -55,7 +55,7 @@ test('opens the stroke motif in isolation and preserves the fill motif during ed
   render(<App getGeometry={loadTestGeometry} />)
   fireEvent.keyDown(screen.getByRole('combobox', { name: 'Shape stroke mode' }), { key: 'Enter' })
   fireEvent.click(await screen.findByRole('option', { name: 'Hatch' }))
-  click('Stroke hatch')
+  chooseHatchTab('Stroke hatch')
   click('Dash')
   click('Edit motif')
   expect(screen.getByText(/Editing stroke motif for/)).toBeTruthy()
@@ -65,7 +65,7 @@ test('opens the stroke motif in isolation and preserves the fill motif during ed
   await waitFor(() => expect(pattern('g[mask]').path).toBe('M 61 164 L 120 120 L 179 76'))
   expect(pattern('g[clip-path]').path).toBe(motifs.Ripple.path)
   click('Back to artboard')
-  expect(button('Stroke hatch').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('tab', { name: 'Stroke hatch' }).getAttribute('aria-selected')).toBe('true')
   field('spinbutton', 'Density', '91')
   click('Restore sample settings')
   const layer = savedDocument().items[0] as ShapeItem
