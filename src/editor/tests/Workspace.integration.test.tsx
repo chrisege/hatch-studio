@@ -34,6 +34,14 @@ test('starts with Violet Current and renders its independent fill and stroke hat
   expect(button('Redo').disabled).toBe(true)
 })
 
+test('credits Chris Ege and links the GitHub icon to the repository', () => {
+  render(<App />)
+  expect(screen.getByText('Designed and developed by Chris Ege')).toBeTruthy()
+  const link = screen.getByRole('link', { name: 'Hatch Studio on GitHub (opens in a new tab)' })
+  expect(link.getAttribute('href')).toBe('https://github.com/chrisege/hatch-studio')
+  expect(link.getAttribute('target')).toBe('_blank')
+})
+
 test('zooms within bounds and resets the fit when opening the motif editor', () => {
   render(<App getGeometry={loadTestGeometry} />)
   for (let n = 0; n < 4; n++) click('Zoom in')

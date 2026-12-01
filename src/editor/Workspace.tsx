@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import type { PathKit } from 'pathkit-wasm'
-import { ArrowLeft, Maximize, Minus, Plus, Redo2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Github, Maximize, Minus, Plus, Redo2, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import TooltipButton from '@/components/TooltipButton'
 import { cn } from '@/lib/utils'
@@ -112,6 +112,13 @@ export default function Workspace({
       </div>
 
       <div className="workspace-footer">
+        <div className="workspace-credit">
+          <span>Designed and developed by Chris Ege</span>
+          <a href="https://github.com/chrisege/hatch-studio" target="_blank" rel="noreferrer"
+            aria-label="Hatch Studio on GitHub (opens in a new tab)" title="View repository on GitHub">
+            <Github size={16} aria-hidden />
+          </a>
+        </div>
         <span className="canvas-help">{!editingMotif && <span className="live-dot" />}{help}</span>
         <div className="zoom-actions">
           <TooltipButton variant="ghost" size="icon" aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(clamp(zoom - 25, 50, 200))}><Minus /></TooltipButton>

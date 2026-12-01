@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add workspace credit and GitHub link
+
+The lower-left workspace footer credits Chris Ege and links to the repository through a GitHub icon.
+
 ## Pick a bundled starter design on startup
 
 When there is no project to restore, the editor randomly picks a bundled starter, starting with Violet Current. The starter includes the supplied artwork, independent fill and stroke hatches, and the Ring motif.
