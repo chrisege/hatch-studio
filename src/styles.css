@@ -268,9 +268,8 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .range-field [data-slot=slider] { margin-top: 3px; padding-block: 8px 5px; }
 .range-field [data-slot=slider-track] { height: 4px; background: var(--muted); }
 .range-field [data-slot=slider-thumb] { width: 13px; height: 13px; border: 2px solid var(--primary); box-shadow: 0 1px 2px #33204b1f; }
-.variation + .variation, .variation + .range-field, .density-placement + .variation { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+.variation + .variation, .variation + .range-field { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
 .variation-mode { margin-bottom: 8px; font-size: 14px; font-weight: 620; }
-.density-placement { margin-top: 9px; }
 .variation-mode [data-slot=select-trigger] { min-width: 104px; height: 28px; padding-inline: 8px; font-size: 12px; }
 .switch-line { font-weight: 520; }
 .notice {

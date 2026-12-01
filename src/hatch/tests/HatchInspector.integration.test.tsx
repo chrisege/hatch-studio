@@ -80,13 +80,13 @@ test('edits density and dispersion modes and steers them with a separate distrib
   expect(screen.queryByRole('slider', { name: 'Distribution angle' })).toBeNull()
   const firstTransform = artwork().querySelector('use')?.getAttribute('transform')
   function choose(label: string, mode: string) {
-    fireEvent.keyDown(screen.getByRole('combobox', { name: `${label} variation` }), { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' })
     fireEvent.click(screen.getByRole('option', { name: mode }))
   }
-  choose('Density', 'Linear')
+  choose('Repeat arrangement', 'Linear')
   expect(artwork().querySelector('use')?.getAttribute('transform')).not.toBe(firstTransform)
   fireEvent.keyDown(slider('Density variation amount'), { key: 'ArrowRight' })
-  choose('Dispersion', 'Random')
+  choose('Dispersion variation', 'Random')
   fireEvent.keyDown(slider('Dispersion random seed'), { key: 'End' })
   const angle = screen.getByRole('spinbutton', { name: 'Distribution angle' })
   fireEvent.change(angle, { target: { value: '90' } })
@@ -98,29 +98,35 @@ test('edits density and dispersion modes and steers them with a separate distrib
   })
   click('Undo')
   expect(savedProject().distributionDirection).toBeUndefined()
-  choose('Density', 'Constant')
-  choose('Dispersion', 'Constant')
+  choose('Repeat arrangement', 'Constant')
+  choose('Dispersion variation', 'Constant')
   expect(screen.queryByRole('slider', { name: 'Distribution angle' })).toBeNull()
-  expect(artwork().querySelector('use')?.getAttribute('transform')).toBe(firstTransform)
+  expect(savedProject()).toMatchObject({ repeatLayout: 'Grid', densityVariation: { mode: 'Constant' } })
 })
 
-test('switches to an aligned grid and exposes density placement when Density varies', () => {
+test('offers all five arrangements directly and preserves the saved staggered layout until a choice is made', () => {
   render(<App />)
-  const layout = screen.getByRole('combobox', { name: 'Repeat layout' })
-  expect(layout.textContent).toBe('Staggered')
-  expect(screen.queryByRole('combobox', { name: 'Density placement' })).toBeNull()
-  fireEvent.keyDown(layout, { key: 'Enter' })
-  fireEvent.click(screen.getByRole('option', { name: 'Grid' }))
-  expect(savedProject().repeatLayout).toBe('Grid')
-  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Density variation' }), { key: 'Enter' })
-  fireEvent.click(screen.getByRole('option', { name: 'Linear' }))
-  const placement = screen.getByRole('combobox', { name: 'Density placement' })
-  expect(placement.textContent).toBe('Regular')
-  fireEvent.keyDown(placement, { key: 'Enter' })
-  fireEvent.click(screen.getByRole('option', { name: 'Scattered' }))
-  expect(savedProject().densityPlacement).toBe('Scattered')
+  const arrangement = screen.getByRole('combobox', { name: 'Repeat arrangement' })
+  expect(arrangement.textContent).toBe('Saved layout')
+  expect(savedProject()).toEqual(lightProject)
+  for (const mode of ['Constant', 'Linear', 'Reflect', 'Symmetric', 'Random']) {
+    fireEvent.keyDown(arrangement, { key: 'Enter' })
+    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Constant', 'Linear', 'Reflect', 'Symmetric', 'Random'])
+    fireEvent.click(screen.getByRole('option', { name: mode }))
+    expect(arrangement.textContent).toBe(mode)
+    expect(savedProject()).toMatchObject({
+      repeatLayout: mode === 'Random' ? 'Staggered' : 'Grid',
+      densityPlacement: mode === 'Random' ? 'Scattered' : 'Regular',
+      densityVariation: { mode },
+    })
+  }
+  fireEvent.keyDown(slider('Density random seed'), { key: 'End' })
+  expect(savedProject().densityVariation?.randomSeed).toBe(255)
   click('Undo')
-  expect(placement.textContent).toBe('Regular')
+  expect(arrangement.textContent).toBe('Random')
+  click('Undo')
+  expect(arrangement.textContent).toBe('Symmetric')
+  expect(savedProject().densityPlacement).toBe('Regular')
 })
 
 test('changes ink, fill, stroke, dispersion, and seed, then restores settings without replacing the motif', () => {

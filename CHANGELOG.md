@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Give repeat arrangement five direct modes
+
+The Repeat arrangement menu offers Constant, Linear, Reflect, Symmetric, and Random. Each choice applies its placement scheme in one undoable edit, and saved layouts render as before until a new scheme is chosen.
+
 ## Make repeat alignment and density placement explicit
 
 Grid aligns repeats in regular rows and columns, and Staggered keeps the existing offset rows. Density gradients can vary repeat spacing along an angle or retain the existing seeded scatter.
