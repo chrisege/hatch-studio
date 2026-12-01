@@ -75,6 +75,35 @@ test('adjusts independent transform settings and hides controls that constant mo
   expect(savedProject()).toMatchObject({ scale: { mode: 'Constant' }, rotation: { mode: 'Constant' } })
 })
 
+test('edits density and dispersion modes and steers them with a separate distribution angle', () => {
+  render(<App />)
+  expect(screen.queryByRole('slider', { name: 'Distribution angle' })).toBeNull()
+  const firstTransform = artwork().querySelector('use')?.getAttribute('transform')
+  function choose(label: string, mode: string) {
+    fireEvent.keyDown(screen.getByRole('combobox', { name: `${label} variation` }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('option', { name: mode }))
+  }
+  choose('Density', 'Linear')
+  expect(artwork().querySelector('use')?.getAttribute('transform')).not.toBe(firstTransform)
+  fireEvent.keyDown(slider('Density variation amount'), { key: 'ArrowRight' })
+  choose('Dispersion', 'Random')
+  fireEvent.keyDown(slider('Dispersion random seed'), { key: 'End' })
+  const angle = screen.getByRole('spinbutton', { name: 'Distribution angle' })
+  fireEvent.change(angle, { target: { value: '90' } })
+  fireEvent.keyDown(angle, { key: 'Enter' })
+  expect(savedProject()).toMatchObject({
+    densityVariation: { mode: 'Linear', amount: 26 },
+    dispersionVariation: { mode: 'Random', amount: 25, randomSeed: 255 },
+    distributionDirection: 90, direction: lightProject.direction,
+  })
+  click('Undo')
+  expect(savedProject().distributionDirection).toBeUndefined()
+  choose('Density', 'Constant')
+  choose('Dispersion', 'Constant')
+  expect(screen.queryByRole('slider', { name: 'Distribution angle' })).toBeNull()
+  expect(artwork().querySelector('use')?.getAttribute('transform')).toBe(firstTransform)
+})
+
 test('changes ink, fill, stroke, dispersion, and seed, then restores settings without replacing the motif', () => {
   render(<App />)
   click('Dot')

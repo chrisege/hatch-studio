@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add hatch distribution variation
+
+Density and dispersion support the same five modes as the other hatch parameters. A separate Distribution angle controls the direction of their gradients.
+
 ## Move Arrange and Combine into the Artboard toolbar
 
 Selection-dependent stacking, alignment, distribution, and Pathfinder controls appear directly in the toolbar. Pathfinder operations use icons with tooltips.

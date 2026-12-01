@@ -11,6 +11,7 @@ export type VariationAmount = { mode: Mode; amount: number; randomSeed?: number 
 export const maxRandomSeed = 255
 export type Variation = VariationAmount & { base: number }
 export const variationLimits = {
+  distribution: { min: 0, max: 100, maxAmount: 100 },
   scale: { min: 10, max: 1000, maxAmount: 200 },
   rotation: { min: -180, max: 180, maxAmount: 180 },
   stroke: { min: 0.25, max: 6, maxAmount: 6 },
@@ -24,6 +25,9 @@ export type Hatch = {
   boundary: Shape
   density: number
   dispersion: number
+  densityVariation?: VariationAmount
+  dispersionVariation?: VariationAmount
+  distributionDirection?: number
   scale: Variation
   rotation: Variation
   direction: number
@@ -129,14 +133,30 @@ export function outlineBounds(bounds: Bounds, width: number): Bounds {
   return { x: bounds.x - half, y: bounds.y - half, width: bounds.width + half * 2, height: bounds.height + half * 2 }
 }
 
+function activeVariation(setting: VariationAmount | undefined, base: number): Variation | null {
+  return setting && setting.mode !== 'Constant' && setting.amount > 0 ? { ...setting, base } : null
+}
+
+function positionAlong(bounds: Bounds, direction: number) {
+  const angle = direction * Math.PI / 180
+  const dx = Math.cos(angle)
+  const dy = Math.sin(angle)
+  const cx = bounds.x + bounds.width / 2
+  const cy = bounds.y + bounds.height / 2
+  const extent = (Math.abs(dx) * bounds.width + Math.abs(dy) * bounds.height) / 2 || 1
+  return (x: number, y: number) => clamp(((x - cx) * dx + (y - cy) * dy) / extent, -1, 1)
+}
+
 export function generateHatch(project: Hatch, outlineWidth = 0) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project
   const motif = getMotif(project)
   const motifStroke = motif.paint?.stroke
   const motifWidth = motifStroke?.mode === 'solid' ? motifStroke.width : undefined
-  const setting = project.strokeVariation
-  const variation = motifStroke?.mode !== 'transparent' && setting && setting.mode !== 'Constant' && setting.amount > 0
-    ? { ...setting, base: project.thickness } : null
+  const variation = motifStroke?.mode === 'transparent' ? null : activeVariation(project.strokeVariation, project.thickness)
+  const densityVariation = activeVariation(project.densityVariation, density)
+  const dispersionVariation = activeVariation(project.dispersionVariation, dispersion)
+  const densitySeed = densityVariation ? variationSeed(seed, densityVariation) : seed
+  const dispersionSeed = dispersionVariation ? variationSeed(seed, dispersionVariation) : seed
   const maxScale = Math.max(0.1, (scale.base + Math.abs(scale.amount)) / 100)
   const extraMotifRadius = motifWidth === undefined ? 0
     : motifWidth * 18 / Math.max(motif.bounds.width, motif.bounds.height, 1) * maxScale
@@ -146,20 +166,19 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
   const spanY = bounds.height + 2 * extraPadding
   const area = (spanX + 320) * (spanY + 320)
   // Preserve ordinary spacing while bounding the work for oversized paths and paint.
-  const spacing = Math.max(103 - density * 0.91, Math.sqrt(area / 9000), Math.max(spanX, spanY) / 1400)
+  const minimumSpacing = Math.max(Math.sqrt(area / 9000), Math.max(spanX, spanY) / 1400)
+  const spacingFor = (value: number) => Math.max(103 - clamp(value, 0, 100) * 0.91, minimumSpacing)
+  const spacing = spacingFor(density + (densityVariation?.amount ?? 0))
   const rowSpacing = spacing * 0.86
-  const angle = direction * Math.PI / 180
-  const dx = Math.cos(angle)
-  const dy = Math.sin(angle)
-  const cx = bounds.x + bounds.width / 2
-  const cy = bounds.y + bounds.height / 2
-  const extent = (Math.abs(dx) * bounds.width + Math.abs(dy) * bounds.height) / 2 || 1
+  const transformPosition = positionAlong(bounds, direction)
+  const distributionPosition = densityVariation || dispersionVariation ? positionAlong(bounds, project.distributionDirection ?? 0) : null
   const rotationSeed = variationSeed(seed, rotation)
   const scaleSeed = variationSeed(seed, scale)
   const strokeSeed = variation ? variationSeed(seed, variation) : seed
   const strokeFactor = variation ? (motifWidth === undefined ? motifStrokeWidth(motif, 1) : motifWidth / project.thickness) : 0
   const radius = 36 * maxScale + project.thickness + (variation?.amount ?? 0)
-  const padding = radius + spacing * dispersion / 200 + extraPadding
+  const maxDispersion = Math.min(100, dispersion + (dispersionVariation?.amount ?? 0))
+  const padding = radius + spacing * maxDispersion / 200 + extraPadding
   const copies = []
   const firstRow = Math.floor((bounds.y - padding) / rowSpacing)
   const lastRow = Math.ceil((bounds.y + bounds.height + padding) / rowSpacing)
@@ -168,9 +187,19 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
 
   for (let row = firstRow; row <= lastRow; row++) {
     for (let col = firstCol; col <= lastCol; col++) {
-      const x = col * spacing + (Math.abs(row % 2) * 0.5 + noise(seed, col, row, 1) * dispersion / 200) * spacing
-      const y = row * rowSpacing + noise(seed, col, row, 2) * rowSpacing * dispersion / 200
-      const position = clamp(((x - cx) * dx + (y - cy) * dy) / extent, -1, 1)
+      const stagger = Math.abs(row % 2) * 0.5
+      const cellPosition = distributionPosition?.((col + stagger) * spacing, row * rowSpacing) ?? 0
+      if (densityVariation) {
+        const localSpacing = spacingFor(valueAt(densityVariation, cellPosition, noise(densitySeed, col, row, 6)))
+        // Thin the densest grid by area so the expected local count matches constant density.
+        const keep = (spacing / localSpacing) ** 2
+        if ((noise(seed, col, row, 8) + 1) / 2 >= keep) continue
+      }
+      const localDispersion = dispersionVariation
+        ? clamp(valueAt(dispersionVariation, cellPosition, noise(dispersionSeed, col, row, 7)), 0, 100) : dispersion
+      const x = col * spacing + (stagger + noise(seed, col, row, 1) * localDispersion / 200) * spacing
+      const y = row * rowSpacing + noise(seed, col, row, 2) * rowSpacing * localDispersion / 200
+      const position = transformPosition(x, y)
       const degrees = valueAt(rotation, position, noise(rotationSeed, col, row, 3))
       const size = Math.max(0.1, valueAt(scale, position, noise(scaleSeed, col, row, 4)) / 100)
       const strokeWidth = variation
@@ -284,6 +313,9 @@ export function isHatchSettings(data: unknown): data is HatchSettings {
     && (data.custom === null || isShape(data.custom, artboard.width, artboard.height))
     && (data.motif !== 'Custom' || data.custom !== null)
     && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)
+    && (data.densityVariation === undefined || validAmount(data.densityVariation, variationLimits.distribution.maxAmount))
+    && (data.dispersionVariation === undefined || validAmount(data.dispersionVariation, variationLimits.distribution.maxAmount))
+    && (data.distributionDirection === undefined || numberIn(data.distributionDirection, 0, 360))
     && numberIn(data.direction, 0, 360) && numberIn(data.thickness, variationLimits.stroke.min, variationLimits.stroke.max)
     && (data.strokeVariation === undefined || validAmount(data.strokeVariation, variationLimits.stroke.maxAmount))
     && validVariation(data.scale, variationLimits.scale) && validVariation(data.rotation, variationLimits.rotation)

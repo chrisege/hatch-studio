@@ -46,6 +46,55 @@ describe('hatch generation', () => {
     expect(dense.find(copy => copy.id === '1,0')?.x).toBe(12)
   })
 
+  test('leaves existing layouts intact in Constant mode and at zero variation', () => {
+    const project = { ...grid, density: 63, dispersion: 30 }
+    expect(generateHatch({
+      ...project, densityVariation: { mode: 'Constant', amount: 80 },
+      dispersionVariation: { mode: 'Linear', amount: 0 }, distributionDirection: 160,
+    })).toEqual(generateHatch(project))
+  })
+
+  test('steers density along its own angle and keeps its layout independent of transform angle', () => {
+    const project: Project = {
+      ...grid, boundary: defaultProject.boundary, density: 55,
+      densityVariation: { mode: 'Linear', amount: 45 }, distributionDirection: 0,
+    }
+    const { x, width, y, height } = project.boundary.bounds
+    function bandCounts(direction: number) {
+      const inside = transforms({ ...project, distributionDirection: direction }).filter(copy =>
+        copy.x >= x && copy.x <= x + width && copy.y >= y && copy.y <= y + height)
+      return [inside.filter(copy => copy.x < x + width / 3).length,
+        inside.filter(copy => copy.x > x + width * 2 / 3).length]
+    }
+    const [left, right] = bandCounts(0)
+    expect(right).toBeGreaterThan(left * 3)
+    const [reverseLeft, reverseRight] = bandCounts(180)
+    expect(reverseLeft).toBeGreaterThan(reverseRight * 3)
+    expect(transforms({ ...project, direction: 90 })).toEqual(transforms(project))
+  })
+
+  test('varies dispersion across the lattice and uses independent repeatable random seeds', () => {
+    const reference = transforms(grid)
+    const linear: Project = { ...grid, dispersion: 50, dispersionVariation: { mode: 'Linear', amount: 50 } }
+    const scattered = transforms(linear)
+    expect(scattered.find(copy => copy.id === '0,0')).toEqual(reference.find(copy => copy.id === '0,0'))
+    expect(scattered.find(copy => copy.id === '2,0')).not.toEqual(reference.find(copy => copy.id === '2,0'))
+    expect(transforms({ ...linear, distributionDirection: 180 }).find(copy => copy.id === '2,0'))
+      .toEqual(reference.find(copy => copy.id === '2,0'))
+
+    const random: Project = {
+      ...linear, density: 55, densityVariation: { mode: 'Random', amount: 40, randomSeed: 17 },
+      dispersionVariation: { mode: 'Random', amount: 40, randomSeed: 240 }, distributionDirection: 300,
+    }
+    const copies = transforms(random)
+    expect(transforms(parseProject(JSON.stringify(random)))).toEqual(copies)
+    const densityChanged = transforms({ ...random, densityVariation: { ...random.densityVariation!, randomSeed: 18 } })
+    const dispersionChanged = transforms({ ...random, dispersionVariation: { ...random.dispersionVariation!, randomSeed: 241 } })
+    expect(densityChanged.map(copy => copy.id)).not.toEqual(copies.map(copy => copy.id))
+    expect(dispersionChanged.map(copy => copy.id)).toEqual(copies.map(copy => copy.id))
+    expect(dispersionChanged).not.toEqual(copies)
+  })
+
   test('keeps seeded scatter and transforms repeatable after reopening', () => {
     const project: Project = {
       ...grid, dispersion: 70, scale: { mode: 'Random', base: 100, amount: 40 },
@@ -169,6 +218,9 @@ describe('editable project files', () => {
     ['oversized bounds', { boundary: { ...boundary, bounds: { ...boundary.bounds, height: 1241 } } }],
     ['excess density', { density: 101 }],
     ['negative dispersion', { dispersion: -1 }],
+    ['excess density variation', { densityVariation: { mode: 'Linear', amount: 101 } }],
+    ['invalid dispersion seed', { dispersionVariation: { mode: 'Random', amount: 10, randomSeed: 256 } }],
+    ['excess distribution angle', { distributionDirection: 361 }],
     ['out-of-range direction', { direction: 361 }],
     ['nonfinite thickness', { thickness: Infinity }],
     ['low thickness', { thickness: 0 }],
