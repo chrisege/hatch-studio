@@ -51,7 +51,7 @@ Select an object in the editor to save its boundary or custom motif to **My shap
 ## Publish to GitHub Pages
 
 1. In the GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Open **Actions → Publish to GitHub Pages**, select `main`, and click **Run workflow**.
+2. Push to `main`, or open **Actions → Publish to GitHub Pages**, select `main`, and click **Run workflow**.
 3. Open the deployment URL shown in the completed run. For this repository, the default URL is [chrisege.github.io/hatch-studio](https://chrisege.github.io/hatch-studio/).
 
-Run the workflow again to publish an update. It runs the tests and uses the Pages base path when building the site. A private repository needs an eligible GitHub plan, and the published site is public. See [GitHub’s Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+Every push to `main` starts the workflow. It runs the tests and builds for the Pages base path before deploying. You can also run it manually. A private repository needs an eligible GitHub plan, and the published site is public. See [GitHub’s Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).

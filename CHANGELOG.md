@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Publish GitHub Pages on pushes to main
+
+Made pushes to `main` trigger the Pages workflow, which publishes only after tests and the build pass. Kept the manual trigger.
+
 ## Prepare GitHub Pages publishing
 
 Added a manual GitHub Actions workflow that runs the tests, builds for the Pages URL, and deploys the static site. Documented how to enable Pages and publish an update.
