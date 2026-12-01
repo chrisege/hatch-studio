@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Restore segmented hatch tabs
+
+Fill and Stroke return to the segmented control style while retaining keyboard navigation and the lavender inspector backdrop.
+
 ## Refine inspector tabs and headers
 
 Fill and Stroke use folder-style tabs with keyboard navigation. Neutral headers and card spacing distinguish inspector sections against the lavender workspace background.
