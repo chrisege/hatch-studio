@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Warm up the inspector palette
+
+Muted lilac-gray headers and accents complement the lavender workspace and cream card bodies.
+
 ## Add an artboard orientation selector
 
 Landscape and Portrait swap a rectangular artboard’s dimensions while preserving its unit and artwork. Orientation changes are undoable.
