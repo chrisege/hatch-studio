@@ -1,19 +1,23 @@
 import { useState } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from '@/geometry/arrange'
-import type { Item, ShapeItem } from '@/document/document'
+import { itemIsVisible, type Item, type ShapeItem } from '@/document/document'
 import type useEditorDocument from './useEditorDocument'
 
 const newId = () => crypto.randomUUID()
 
+function hasVisibleShape(item: Item): boolean {
+  return !item.hidden && (item.kind === 'shape' || item.children.some(hasVisibleShape))
+}
+
 export default function useArrangement(
-  { chosen, changeStack, document, selectedIds }: ReturnType<typeof useEditorDocument>,
+  { chosen, changeStack, document, selectedIds, stack }: ReturnType<typeof useEditorDocument>,
   getGeometry: () => Promise<PathKit>,
   setNotice: (notice: string) => void,
 ) {
   const [busy, setBusy] = useState(false)
-  const visibleChosen = chosen.filter(item => !item.hidden)
-  const shapesForBoolean = chosen.filter((item): item is ShapeItem => item.kind === 'shape' && !item.hidden)
+  const visibleChosen = chosen.filter(item => itemIsVisible(document.items, item.id) && hasVisibleShape(item))
+  const shapesForBoolean = visibleChosen.filter((item): item is ShapeItem => item.kind === 'shape')
   const booleanCandidates = shapesForBoolean.length === chosen.length ? shapesForBoolean : []
 
   async function arrange(command: (kit: PathKit) => void) {
@@ -50,6 +54,8 @@ export default function useArrangement(
 
   return {
     count: visibleChosen.length,
+    canBringToFront: Boolean(chosen.length && stack?.slice(-chosen.length).some(item => !selectedIds.has(item.id))),
+    canSendToBack: Boolean(stack?.slice(0, chosen.length).some(item => !selectedIds.has(item.id))),
     shapeCount: booleanCandidates.length,
     busy,
     onAlign: (axis: Axis, alignment: Alignment, toArtboard: boolean) => void arrange(kit =>

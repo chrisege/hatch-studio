@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Move Arrange and Combine into the Artboard toolbar
+
+Selection-dependent stacking, alignment, distribution, and Pathfinder controls appear directly in the toolbar. Pathfinder operations use icons with tooltips.
+
 ## Add artboard background colors
 
 The Artboard inspector has a background color picker with a white default. The color is shared by both artwork views and included in project files and SVG exports.

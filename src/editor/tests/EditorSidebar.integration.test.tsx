@@ -21,21 +21,20 @@ test('uses collapsible sections and shows Arrange only for multiple selected lay
     expect(panel(title).querySelector('summary')).toBeTruthy()
   }
   expect(panel('Artboard').open).toBe(false)
-  expect(screen.queryByRole('heading', { name: 'Arrange and combine' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Arrange and combine' })).toBeNull()
 
   const appearance = panel('Shape appearance')
   appearance.open = false
   drawRectangle([100, 120], [240, 230])
   expect(panel('Shape appearance').open).toBe(false)
   fireEvent.click(button('Shape 1'), { shiftKey: true })
-  const arrange = panel('Arrange and combine')
-  expect(arrange.open).toBe(false)
-  expect(arrange.textContent).toContain('Pathfinder')
-  expect(arrange.textContent).not.toContain('Distribute')
+  const arrange = within(screen.getByRole('region', { name: 'Workspace' })).getByRole('group', { name: 'Arrange and combine' })
+  expect(within(arrange).getByRole('group', { name: 'Pathfinder' })).toBeTruthy()
+  expect(within(arrange).queryByRole('group', { name: 'Distribute' })).toBeNull()
   expect(screen.queryByRole('heading', { name: 'Shape appearance' })).toBeNull()
   expect(screen.queryByRole('heading', { name: 'Hatch effects' })).toBeNull()
   click('Shape 1')
-  expect(screen.queryByRole('heading', { name: 'Arrange and combine' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Arrange and combine' })).toBeNull()
 
   fireEvent.pointerDown(artwork(), { button: 0, pointerId: 1 })
   expect(screen.queryByRole('heading', { name: 'Shape appearance' })).toBeNull()

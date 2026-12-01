@@ -12,6 +12,8 @@ import { previewMotif } from '@/document/motifs'
 import { clamp, motifBoard, type Shape } from '@/hatch/hatch'
 import type { useColorLibrary } from '@/library/color-library'
 import ShapeLibrary from '@/library/ShapeLibrary'
+import ArrangeToolbar from './ArrangeToolbar'
+import type useArrangement from './useArrangement'
 import MotifArtboardPreview from './MotifArtboardPreview'
 import MotifCanvas from './MotifCanvas'
 import ToolbarPaint from './ToolbarPaint'
@@ -21,9 +23,10 @@ import { tools, type EditorView } from './tools'
 import githubMark from './github-mark.svg'
 
 export default function Workspace({
-  editor, colorLibrary, motif, activeView, roughenedShape, tool, zoom, setZoom, switchView, chooseTool, editShape, draw, drawingKeys, getGeometry, setNotice,
+  editor, arrangement, colorLibrary, motif, activeView, roughenedShape, tool, zoom, setZoom, switchView, chooseTool, editShape, draw, drawingKeys, getGeometry, setNotice,
 }: {
   editor: ReturnType<typeof useEditorDocument>
+  arrangement: ReturnType<typeof useArrangement>
   colorLibrary: ReturnType<typeof useColorLibrary>
   motif: ReturnType<typeof useMotifEditor>
   activeView: EditorView
@@ -65,6 +68,7 @@ export default function Workspace({
         {editingMotif ? <Button size="sm" variant="ghost" onClick={() => switchView('Preview')}>
           <ArrowLeft /> Back to artboard
         </Button> : <h2 className="workspace-name">Artboard</h2>}
+        {!editingMotif && editor.chosen.length > 1 && <ArrangeToolbar {...arrangement} />}
         <div className="history-actions">
           <ShapeLibrary selected={selectedShape && editor.selectedHatch && { ...selectedShape, hatch: editor.selectedHatch }} frame={document.frame} getGeometry={getGeometry}
             onPlace={(entry, position) => {

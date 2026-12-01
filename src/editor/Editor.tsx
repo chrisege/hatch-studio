@@ -81,13 +81,13 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
     <div className="studio">
       <ProjectHeader {...files} />
       <main className="editor">
-        <Workspace editor={editor} colorLibrary={colorLibrary} motif={motif} activeView={activeView} roughenedShape={roughenedShape} tool={tool} zoom={zoom} setZoom={setZoom}
+        <Workspace editor={editor} arrangement={arrangement} colorLibrary={colorLibrary} motif={motif} activeView={activeView} roughenedShape={roughenedShape} tool={tool} zoom={zoom} setZoom={setZoom}
           switchView={switchView} chooseTool={chooseTool} editShape={editShape} draw={draw}
           drawingKeys={drawingKeys} getGeometry={getGeometry} setNotice={setNotice} />
         {activeView === 'Motif' && editor.selectedShape ?
           <MotifInspector layer={editor.selectedShape} editor={editor} colorLibrary={colorLibrary} drawMotif={drawMotif}
             getGeometry={getGeometry} roughenTarget={roughenTarget} onRoughenPreview={setRoughenPreview} centerMotif={motif.center} onPick={() => { motif.select(true); setTool('select') }} /> :
-          <EditorSidebar editor={editor} colorLibrary={colorLibrary} setHatchChannel={setHatchChannel} getGeometry={getGeometry} arrangement={arrangement} notify={setNotice} roughenTarget={roughenTarget} onRoughenPreview={setRoughenPreview}
+          <EditorSidebar editor={editor} colorLibrary={colorLibrary} setHatchChannel={setHatchChannel} getGeometry={getGeometry} notify={setNotice} roughenTarget={roughenTarget} onRoughenPreview={setRoughenPreview}
             drawMotif={drawMotif} editMotif={() => switchView('Motif')} />}
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}

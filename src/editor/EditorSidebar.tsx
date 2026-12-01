@@ -11,16 +11,13 @@ import type { HatchChannel } from '@/hatch/hatch'
 import type { useColorLibrary } from '@/library/color-library'
 import ArtboardSettings from './ArtboardSettings'
 import Layers from './Layers'
-import ArrangePanel from './ArrangePanel'
 import type useEditorDocument from './useEditorDocument'
-import type useArrangement from './useArrangement'
 
-export default function EditorSidebar({ editor, arrangement, colorLibrary, drawMotif, editMotif, notify, getGeometry, setHatchChannel, roughenTarget, onRoughenPreview }: {
+export default function EditorSidebar({ editor, colorLibrary, drawMotif, editMotif, notify, getGeometry, setHatchChannel, roughenTarget, onRoughenPreview }: {
   setHatchChannel: (channel: HatchChannel) => void
   getGeometry: () => Promise<PathKit>
   editor: ReturnType<typeof useEditorDocument>
   colorLibrary: ReturnType<typeof useColorLibrary>
-  arrangement: ReturnType<typeof useArrangement>
   drawMotif: () => void
   editMotif: () => void
   notify: (message: string) => void
@@ -50,7 +47,6 @@ export default function EditorSidebar({ editor, arrangement, colorLibrary, drawM
             }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
         </label>}
       </Layers>
-      {chosen.length > 1 && <ArrangePanel {...arrangement} />}
       {selectedShape && <Panel title="Shape appearance" icon={Paintbrush} action={<RoughenPath
         key={roughenTarget} target={roughenTarget} shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onPreview={onRoughenPreview} onApply={next => editor.commitShape(selectedShape, next)} />}>
         <PathPaintControls key={selectedShape.id} label="Shape" modes={shapePaintModes}
