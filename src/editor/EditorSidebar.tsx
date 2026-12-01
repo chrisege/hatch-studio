@@ -1,3 +1,6 @@
+import type { PathKit } from 'pathkit-wasm'
+import RoughenPath from '@/canvas/RoughenPath'
+import Panel from '@/hatch/Panel'
 import { Input } from '@/components/ui/input'
 import HatchInspector from '@/hatch/HatchInspector'
 import { resetHatch } from '@/document/document'
@@ -8,7 +11,8 @@ import ArrangePanel from './ArrangePanel'
 import type useEditorDocument from './useEditorDocument'
 import type useArrangement from './useArrangement'
 
-export default function EditorSidebar({ editor, arrangement, drawMotif, editMotif, notify }: {
+export default function EditorSidebar({ editor, arrangement, drawMotif, editMotif, notify, getGeometry }: {
+  getGeometry: () => Promise<PathKit>
   editor: ReturnType<typeof useEditorDocument>
   arrangement: ReturnType<typeof useArrangement>
   drawMotif: () => void
@@ -35,6 +39,10 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, editMoti
           }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
       </label>}
       <ArrangePanel {...arrangement} />
+      {selectedShape && <Panel title="Shape appearance">
+        <RoughenPath key={selectedShape.id} shape={selectedShape.hatch.boundary} getGeometry={getGeometry}
+          onApply={next => editor.commitShape(selectedShape, next)} />
+      </Panel>}
       {selectedShape ? <HatchInspector key={selectedShape.id} shape={selectedShape} customMotifs={customMotifs}
         colorLibrary={colorLibrary} gesture={rangeEvents} patch={patch} drawMotif={drawMotif} editMotif={editMotif} renameMotif={renameMotif}
         reset={() => {

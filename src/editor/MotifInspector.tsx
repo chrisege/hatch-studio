@@ -1,12 +1,16 @@
+import type { PathKit } from 'pathkit-wasm'
+import RoughenPath from '@/canvas/RoughenPath'
+import { getMotif, type Hatch } from '@/hatch/hatch'
 import { Copy, Focus, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ShapeItem } from '@/document/document'
 import { motifUsage } from '@/document/motifs'
-import type { Hatch } from '@/hatch/hatch'
 import MotifPicker from '@/hatch/MotifPicker'
+import Panel from '@/hatch/Panel'
 import type useEditorDocument from './useEditorDocument'
 
-export default function MotifInspector({ layer, editor, drawMotif, centerMotif, onPick }: {
+export default function MotifInspector({ layer, editor, drawMotif, centerMotif, onPick, getGeometry }: {
+  getGeometry: () => Promise<PathKit>
   layer: ShapeItem
   editor: ReturnType<typeof useEditorDocument>
   drawMotif: () => void
@@ -35,6 +39,9 @@ export default function MotifInspector({ layer, editor, drawMotif, centerMotif, 
           <Button size="sm" variant="outline" onClick={centerMotif}><Focus /> Center motif</Button>
         </div>
       </section>
+      <Panel title="Motif appearance">
+        <RoughenPath shape={getMotif(hatch)} getGeometry={getGeometry} onApply={next => editor.commitMotif(layer, next)} />
+      </Panel>
       <MotifPicker project={hatch} customMotifs={editor.customMotifs} patch={pick} drawMotif={drawMotif} renameMotif={editor.renameMotif} />
     </aside>
   )

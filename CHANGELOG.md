@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Roughen shape and motif paths
+
+Added an inspector control that previews jagged or smooth path irregularities with adjustable amount, detail, and seed. Applying the preview makes an undoable geometry edit.
+
 ## Add and remove shape points
 
 Added point insertion on straight and curved edges and point removal from artboard shapes and motifs. Each edit is undoable, and removal preserves the minimum number of points needed to keep an open or closed contour.

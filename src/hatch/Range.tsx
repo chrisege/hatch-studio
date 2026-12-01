@@ -13,8 +13,8 @@ export default function Range({ label, value, min = 0, max = 100, step = 1, unit
   step?: number
   unit?: string
   onChange: (value: number, fromSlider: boolean) => void
-  onStart: () => void
-  onEnd: () => void
+  onStart?: () => void
+  onEnd?: () => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
 

@@ -76,8 +76,8 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
           drawingKeys={drawingKeys} getGeometry={getGeometry} setNotice={setNotice} />
         {activeView === 'Motif' && editor.selectedShape ?
           <MotifInspector layer={editor.selectedShape} editor={editor} drawMotif={drawMotif}
-            centerMotif={motif.center} onPick={() => { motif.select(true); setTool('select') }} /> :
-          <EditorSidebar editor={editor} arrangement={arrangement} notify={setNotice}
+            getGeometry={getGeometry} centerMotif={motif.center} onPick={() => { motif.select(true); setTool('select') }} /> :
+          <EditorSidebar editor={editor} getGeometry={getGeometry} arrangement={arrangement} notify={setNotice}
             drawMotif={drawMotif} editMotif={() => switchView('Motif')} />}
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}
