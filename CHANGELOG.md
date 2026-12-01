@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Add toolbar fill and stroke swatches
+
+Added quick Fill and Stroke color and mode controls to the left toolbar for shapes and motifs. The swap button exchanges both paints and their hatch settings in one undo step while keeping the stroke width.
+
 ## Give hatched strokes independent settings
 
 Added separate Fill hatch and Stroke hatch settings, including independent motifs, ink, density, transforms, and variation. Existing projects keep their appearance, and both patterns are preserved in project files, clipboard data, and SVG export.

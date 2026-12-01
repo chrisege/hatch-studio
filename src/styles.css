@@ -390,3 +390,28 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .section-heading .roughen-trigger { width: auto; height: 26px; margin: 0; }
 
 .hatch-channel { display: flex; gap: 4px; padding: 8px 20px 0; }
+
+.tool-rail:has(.toolbar-paint) { max-height: calc(100% - 24px); overflow: auto; scrollbar-width: thin; }
+.toolbar-paint { display: grid; justify-items: center; gap: 2px; border-top: 1px solid var(--border); padding-top: 6px; }
+.toolbar-paint-swatches { position: relative; width: 36px; height: 36px; }
+.toolbar-paint .toolbar-paint-swatch {
+  position: absolute; width: 23px; height: 23px; border-radius: 5px; padding: 0; border-color: #776b86;
+  background: var(--swatch-ink); box-shadow: 0 0 0 1px var(--background);
+}
+.toolbar-paint .toolbar-paint-fill { top: 0; left: 0; }
+.toolbar-paint .toolbar-paint-stroke { bottom: 0; right: 0; }
+.toolbar-paint-stroke::after {
+  content: ''; position: absolute; inset: 5px; border: 1px solid #554867;
+  border-radius: 2px; background: var(--background); pointer-events: none;
+}
+.toolbar-paint .toolbar-paint-swatch[data-mode=hatch] {
+  background: repeating-linear-gradient(135deg, var(--swatch-ink) 0 2px, var(--background) 2px 5px);
+}
+.toolbar-paint .toolbar-paint-swatch[data-mode=transparent] { background: var(--background); }
+.toolbar-paint-swatch[data-mode=transparent]::after {
+  content: ''; position: absolute; inset: auto; width: 22px; height: 1.5px; transform: rotate(-45deg);
+  border: 0; background: #ae324d; pointer-events: none;
+}
+.toolbar-paint .toolbar-paint-swatch:hover, .toolbar-paint .toolbar-paint-swatch:focus-visible, .toolbar-paint-swatch[data-state=open] { z-index: 1; border-color: var(--ring); }
+.toolbar-paint .paint-swap-button { width: 28px; height: 25px; color: var(--muted-foreground); }
+.toolbar-paint-popup { display: grid; gap: 8px; }

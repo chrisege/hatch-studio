@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PathKit } from 'pathkit-wasm'
+import { useColorLibrary } from '@/library/color-library'
 import type { Tool } from '@/canvas/Drawing'
 import type { HatchChannel, Shape } from '@/hatch/hatch'
 import EditorSidebar from './EditorSidebar'
@@ -22,6 +23,7 @@ export type EditorProps = { getGeometry?: () => Promise<PathKit> }
 export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
   const [hatchChannel, setHatchChannel] = useState<HatchChannel>('fill')
   const editor = useEditorDocument(hatchChannel)
+  const colorLibrary = useColorLibrary()
   const [view, setView] = useState<EditorView>('Preview')
   const [tool, setTool] = useState<Tool>('select')
   const [zoom, setZoom] = useState(100)
@@ -72,13 +74,13 @@ export default function Editor({ getGeometry = loadGeometry }: EditorProps) {
     <div className="studio">
       <ProjectHeader {...files} />
       <main className="editor">
-        <Workspace editor={editor} motif={motif} activeView={activeView} tool={tool} zoom={zoom} setZoom={setZoom}
+        <Workspace editor={editor} colorLibrary={colorLibrary} motif={motif} activeView={activeView} tool={tool} zoom={zoom} setZoom={setZoom}
           switchView={switchView} chooseTool={chooseTool} editShape={editShape} draw={draw}
           drawingKeys={drawingKeys} getGeometry={getGeometry} setNotice={setNotice} />
         {activeView === 'Motif' && editor.selectedShape ?
-          <MotifInspector layer={editor.selectedShape} editor={editor} drawMotif={drawMotif}
+          <MotifInspector layer={editor.selectedShape} editor={editor} colorLibrary={colorLibrary} drawMotif={drawMotif}
             getGeometry={getGeometry} centerMotif={motif.center} onPick={() => { motif.select(true); setTool('select') }} /> :
-          <EditorSidebar editor={editor} setHatchChannel={setHatchChannel} getGeometry={getGeometry} arrangement={arrangement} notify={setNotice}
+          <EditorSidebar editor={editor} colorLibrary={colorLibrary} setHatchChannel={setHatchChannel} getGeometry={getGeometry} arrangement={arrangement} notify={setNotice}
             drawMotif={drawMotif} editMotif={() => switchView('Motif')} />}
       </main>
       {notice && <div className="notice" role="status">{notice}</div>}

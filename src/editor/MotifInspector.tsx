@@ -1,29 +1,29 @@
 import type { PathKit } from 'pathkit-wasm'
 import RoughenPath from '@/canvas/RoughenPath'
-import { clamp, getMotif, motifStrokeWidth, round, type Hatch } from '@/hatch/hatch'
+import { getMotif, type Hatch } from '@/hatch/hatch'
 import { Copy, Focus, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { motifFill, motifStroke } from '@/document/appearance'
 import { hatchFor, type ShapeItem } from '@/document/document'
 import { motifUsage } from '@/document/motifs'
 import MotifPicker from '@/hatch/MotifPicker'
 import Panel from '@/hatch/Panel'
-import { motifPaintModes, pathStrokeLimits, type MotifPaintMode, type PathPaint } from '@/hatch/paint'
-import { useColorLibrary } from '@/library/color-library'
+import { motifPaintModes, type MotifPaintMode, type PathPaint } from '@/hatch/paint'
+import type { useColorLibrary } from '@/library/color-library'
 import PathPaintControls from './PathPaintControls'
 import type useEditorDocument from './useEditorDocument'
 
-export default function MotifInspector({ layer, editor, drawMotif, centerMotif, onPick, getGeometry }: {
+export default function MotifInspector({ layer, editor, colorLibrary, drawMotif, centerMotif, onPick, getGeometry }: {
   getGeometry: () => Promise<PathKit>
   layer: ShapeItem
   editor: ReturnType<typeof useEditorDocument>
+  colorLibrary: ReturnType<typeof useColorLibrary>
   drawMotif: () => void
   centerMotif: () => void
   onPick: () => void
 }) {
   const hatch = hatchFor(layer, editor.channel)
-  const colorLibrary = useColorLibrary()
   const shape = getMotif(hatch)
-  const inheritedWidth = clamp(round(motifStrokeWidth(shape, hatch.thickness)), pathStrokeLimits.min, pathStrokeLimits.max)
 
   function updatePaint(paint: PathPaint<MotifPaintMode>, fromSlider = false) {
     editor.commitMotif(layer, { ...shape, paint: { ...shape.paint, ...paint } }, fromSlider)
@@ -52,8 +52,8 @@ export default function MotifInspector({ layer, editor, drawMotif, centerMotif, 
       <Panel title="Motif appearance" action={<RoughenPath shape={shape} getGeometry={getGeometry}
         onApply={next => editor.commitMotif(layer, next)} />}>
         <PathPaintControls label="Motif" modes={motifPaintModes}
-          fill={shape.paint?.fill ?? { mode: shape.filled ? 'solid' : 'transparent', color: hatch.ink }}
-          stroke={shape.paint?.stroke ?? { mode: 'solid', color: hatch.ink, width: inheritedWidth }}
+          fill={motifFill(shape, hatch)}
+          stroke={motifStroke(shape, hatch)}
           library={colorLibrary} gesture={editor.rangeEvents}
           onFill={fill => updatePaint({ fill })} onStroke={(stroke, fromSlider) => updatePaint({ stroke }, fromSlider)} />
       </Panel>

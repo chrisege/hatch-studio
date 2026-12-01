@@ -5,39 +5,30 @@ import { shapePaintModes, type PathPaint } from '@/hatch/paint'
 import PathPaintControls from './PathPaintControls'
 import { Input } from '@/components/ui/input'
 import HatchInspector from '@/hatch/HatchInspector'
-import { hatchFor, withHatch } from '@/document/document'
+import { changeShapePaint, shapeFill, shapeStroke } from '@/document/appearance'
 import type { HatchChannel } from '@/hatch/hatch'
-import { useColorLibrary } from '@/library/color-library'
+import type { useColorLibrary } from '@/library/color-library'
 import ArtboardSettings from './ArtboardSettings'
 import Layers from './Layers'
 import ArrangePanel from './ArrangePanel'
 import type useEditorDocument from './useEditorDocument'
 import type useArrangement from './useArrangement'
 
-export default function EditorSidebar({ editor, arrangement, drawMotif, editMotif, notify, getGeometry, setHatchChannel }: {
+export default function EditorSidebar({ editor, arrangement, colorLibrary, drawMotif, editMotif, notify, getGeometry, setHatchChannel }: {
   setHatchChannel: (channel: HatchChannel) => void
   getGeometry: () => Promise<PathKit>
   editor: ReturnType<typeof useEditorDocument>
+  colorLibrary: ReturnType<typeof useColorLibrary>
   arrangement: ReturnType<typeof useArrangement>
   drawMotif: () => void
   editMotif: () => void
   notify: (message: string) => void
 }) {
-  const colorLibrary = useColorLibrary()
   const { document, selection, selectedItem, selectedShape, chosen, customMotifs, canRaise, canLower,
     select, duplicate, remove, group, ungroup, reorder, resizeArtboard, changeItem, patch, patchShape, renameMotif, rangeEvents } = editor
 
   function updatePaint(paint: PathPaint, fromSlider = false) {
-    patchShape(item => {
-      const next = { ...item, paint: { ...item.paint, ...paint } }
-      if (paint.stroke?.mode === 'hatch' && item.paint?.stroke?.mode !== 'hatch') {
-        return withHatch(next, 'stroke', { ...hatchFor(item, 'stroke'), enabled: true })
-      }
-      if (paint.fill?.mode === 'hatch' && item.paint?.fill?.mode !== 'hatch' && item.hatch.enabled === false) {
-        return withHatch(next, 'fill', { ...item.hatch, enabled: true })
-      }
-      return next
-    }, fromSlider)
+    patchShape(item => changeShapePaint(item, paint), fromSlider)
   }
 
   return (
@@ -59,8 +50,8 @@ export default function EditorSidebar({ editor, arrangement, drawMotif, editMoti
       {selectedShape && <Panel key={selectedShape.id} title="Shape appearance" action={<RoughenPath
         shape={selectedShape.hatch.boundary} getGeometry={getGeometry} onApply={next => editor.commitShape(selectedShape, next)} />}>
         <PathPaintControls label="Shape" modes={shapePaintModes}
-          fill={selectedShape.paint?.fill ?? { mode: 'hatch', color: selectedShape.hatch.paper }}
-          stroke={selectedShape.paint?.stroke ?? { mode: 'transparent', color: selectedShape.hatch.ink, width: 2 }}
+          fill={shapeFill(selectedShape)}
+          stroke={shapeStroke(selectedShape)}
           library={colorLibrary} gesture={rangeEvents}
           onFill={fill => updatePaint({ fill })} onStroke={(stroke, fromSlider) => updatePaint({ stroke }, fromSlider)} />
       </Panel>}

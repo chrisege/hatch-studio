@@ -9,17 +9,20 @@ import Drawing, { type Tool } from '@/canvas/Drawing'
 import ShapeEditor from '@/canvas/ShapeEditor'
 import { previewMotif } from '@/document/motifs'
 import { clamp, motifBoard, type Shape } from '@/hatch/hatch'
+import type { useColorLibrary } from '@/library/color-library'
 import ShapeLibrary from '@/library/ShapeLibrary'
 import MotifArtboardPreview from './MotifArtboardPreview'
 import MotifCanvas from './MotifCanvas'
+import ToolbarPaint from './ToolbarPaint'
 import type useEditorDocument from './useEditorDocument'
 import type useMotifEditor from './useMotifEditor'
 import { tools, type EditorView } from './tools'
 
 export default function Workspace({
-  editor, motif, activeView, tool, zoom, setZoom, switchView, chooseTool, editShape, draw, drawingKeys, getGeometry, setNotice,
+  editor, colorLibrary, motif, activeView, tool, zoom, setZoom, switchView, chooseTool, editShape, draw, drawingKeys, getGeometry, setNotice,
 }: {
   editor: ReturnType<typeof useEditorDocument>
+  colorLibrary: ReturnType<typeof useColorLibrary>
   motif: ReturnType<typeof useMotifEditor>
   activeView: EditorView
   tool: Tool
@@ -80,6 +83,8 @@ export default function Workspace({
                   <Icon />
                 </TooltipButton>
               ))}
+              {selectedShape && <ToolbarPaint key={selectedShape.id} editor={editor} library={colorLibrary} layer={selectedShape}
+                motif={editingMotif ? motif : undefined} />}
             </div>
             <div className="viewport">
               <div className="stage">
