@@ -132,6 +132,22 @@ test('offers all five arrangements directly and preserves the saved staggered la
   expect(savedProject().densityPlacement).toBe('Regular')
 })
 
+test('rotates the constant grid independently of the distribution and transform angles', () => {
+  render(<App />)
+  const arrangement = screen.getByRole('combobox', { name: 'Repeat arrangement' })
+  fireEvent.keyDown(arrangement, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('option', { name: 'Constant' }))
+  const original = artwork().querySelector('use')?.getAttribute('transform')
+  const angle = screen.getByRole('spinbutton', { name: 'Grid angle' })
+  fireEvent.change(angle, { target: { value: '90' } })
+  fireEvent.keyDown(angle, { key: 'Enter' })
+  expect(savedProject()).toMatchObject({ gridDirection: 90, direction: lightProject.direction })
+  expect(savedProject().distributionDirection).toBeUndefined()
+  expect(artwork().querySelector('use')?.getAttribute('transform')).not.toBe(original)
+  click('Undo')
+  expect(artwork().querySelector('use')?.getAttribute('transform')).toBe(original)
+})
+
 test('shows the distribution angle for directional dispersion when the arrangement is constant', () => {
   render(<App />)
   const dispersion = screen.getByRole('combobox', { name: 'Dispersion variation' })

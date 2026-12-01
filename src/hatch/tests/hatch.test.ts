@@ -49,6 +49,18 @@ describe('hatch generation', () => {
     expect(transforms({ ...grid, repeatLayout: 'Staggered' })).toEqual(transforms(grid))
   })
 
+  test('rotates a constant grid around the shape center without rotating the motifs', () => {
+    const aligned: Project = { ...grid, repeatLayout: 'Grid' }
+    const turned: Project = { ...aligned, gridDirection: 90 }
+    const copies = transforms(turned)
+    expect(copies.find(copy => copy.id === '1,0')).toMatchObject({ x: 191, y: 88, rotation: 20 })
+    expect(copies.find(copy => copy.id === '1,1')).toMatchObject({ x: 88, y: 88, rotation: 20 })
+    expect(copies.find(copy => copy.id === '0,0')).toMatchObject({ x: 191, y: -15, rotation: 20 })
+    expect(transforms({ ...aligned, gridDirection: 360 })).toEqual(transforms(aligned))
+    expect(transforms({ ...aligned, distributionDirection: 90 })).toEqual(transforms(aligned))
+    expect(transforms(parseProject(JSON.stringify(turned)))).toEqual(copies)
+  })
+
   test('changes actual grid spacing along the density gradient without scattered gaps', () => {
     const aligned: Project = {
       ...grid, boundary: defaultProject.boundary, repeatLayout: 'Grid', density: 55,
@@ -268,6 +280,7 @@ describe('editable project files', () => {
     ['unknown density placement', { densityPlacement: 'Uniform' }],
     ['excess density variation', { densityVariation: { mode: 'Linear', amount: 101 } }],
     ['invalid dispersion seed', { dispersionVariation: { mode: 'Random', amount: 10, randomSeed: 256 } }],
+    ['excess grid angle', { gridDirection: 361 }],
     ['excess distribution angle', { distributionDirection: 361 }],
     ['out-of-range direction', { direction: 361 }],
     ['nonfinite thickness', { thickness: Infinity }],

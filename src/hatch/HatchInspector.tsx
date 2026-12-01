@@ -55,6 +55,7 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
   }
 
   const arrangementUsesAngle = usesAngle(densityVariation.mode)
+  const constantGrid = densityVariation.mode === 'Constant' && project.repeatLayout === 'Grid'
   const distributionAngle = <Range label="Distribution angle" value={project.distributionDirection ?? 0} max={360} unit="°" {...gesture}
     onChange={(distributionDirection, fromSlider) => patch({ distributionDirection }, fromSlider)} />
 
@@ -69,6 +70,8 @@ export default function HatchInspector({ shape, channel, setChannel, customMotif
         <Panel nested title="Distribution" action={<TooltipButton variant="ghost" size="icon" title="Shuffle seed" aria-label="Shuffle seed"
           onClick={() => { const [seed] = crypto.getRandomValues(new Uint32Array(1)); patch({ seed }) }}><Shuffle /></TooltipButton>}>
           <RepeatArrangementControls project={project} variation={densityVariation} patch={patch} gesture={gesture}>
+            {constantGrid && <Range label="Grid angle" value={project.gridDirection ?? 0} max={360} unit="°" {...gesture}
+              onChange={(gridDirection, fromSlider) => patch({ gridDirection }, fromSlider)} />}
             {arrangementUsesAngle && distributionAngle}
           </RepeatArrangementControls>
           <VariationControls label="Dispersion" setting={dispersionVariation} maxAmount={variationLimits.distribution.maxAmount}

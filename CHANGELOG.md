@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Rotate the constant grid
+
+Constant arrangement now has a Grid angle slider. It rotates the grid axes around the shape center while preserving even spacing and each repeat’s own rotation.
+
 ## Put the angle beside directional arrangements
 
 Linear, Reflect, and Symmetric show the Distribution angle within Repeat arrangement. The shared angle stays available for directional Dispersion.

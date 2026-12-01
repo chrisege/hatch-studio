@@ -30,6 +30,7 @@ export type Hatch = {
   boundary: Shape
   density: number
   repeatLayout?: RepeatLayout
+  gridDirection?: number
   densityPlacement?: DensityPlacement
   dispersion: number
   densityVariation?: VariationAmount
@@ -181,10 +182,13 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
   const spacingFor = (value: number) => Math.max(103 - clamp(value, 0, 100) * 0.91, minimumSpacing)
   const spacing = spacingFor(density + (densityVariation?.amount ?? 0))
   const grid = project.repeatLayout === 'Grid'
+  const distributionDirection = project.distributionDirection ?? 0
+  const gridDirection = project.gridDirection ?? 0
+  const rotatedGrid = grid && (project.densityVariation?.mode ?? 'Constant') === 'Constant' && gridDirection % 360 !== 0
   const regularDensity = getDensityPlacement(project) === 'Regular' ? densityVariation : null
   const rowSpacing = grid ? spacing : spacing * 0.86
   const transformPosition = positionAlong(bounds, direction)
-  const distributionPosition = densityVariation || dispersionVariation ? positionAlong(bounds, project.distributionDirection ?? 0) : null
+  const distributionPosition = densityVariation || dispersionVariation ? positionAlong(bounds, distributionDirection) : null
   const rotationSeed = variationSeed(seed, rotation)
   const scaleSeed = variationSeed(seed, scale)
   const strokeSeed = variation ? variationSeed(seed, variation) : seed
@@ -212,10 +216,11 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
     })
   }
 
-  if (regularDensity) {
-    const cells = densityGrid(bounds, padding, project.distributionDirection ?? 0, !grid,
-      (col, position) => spacingFor(valueAt(regularDensity, position, noise(densitySeed, col, 0, 6))))
-    for (const cell of cells) {
+  if (regularDensity || rotatedGrid) {
+    const cells = densityGrid(bounds, padding, rotatedGrid ? gridDirection : distributionDirection, !grid,
+      regularDensity ? (col, position) => spacingFor(valueAt(regularDensity, position, noise(densitySeed, col, 0, 6))) : spacing)
+    const ordered = rotatedGrid ? [...cells].sort((a, b) => a.row - b.row || a.col - b.col) : cells
+    for (const cell of ordered) {
       addCopy(cell.col, cell.row, cell.x, cell.y, cell.spacing, cell.rowSpacing, distributionPosition?.(cell.x, cell.y) ?? 0)
     }
     return copies
@@ -339,6 +344,7 @@ export function isHatchSettings(data: unknown): data is HatchSettings {
     && (data.customId === undefined || (typeof data.customId === 'string' && data.customId.length > 0))
     && (data.custom === null || isShape(data.custom, artboard.width, artboard.height))
     && (data.motif !== 'Custom' || data.custom !== null)
+    && (data.gridDirection === undefined || numberIn(data.gridDirection, 0, 360))
     && (data.repeatLayout === undefined || repeatLayouts.includes(data.repeatLayout as RepeatLayout))
     && (data.densityPlacement === undefined || densityPlacements.includes(data.densityPlacement as DensityPlacement))
     && numberIn(data.density, 0, 100) && numberIn(data.dispersion, 0, 100)

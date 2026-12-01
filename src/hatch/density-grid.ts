@@ -2,7 +2,7 @@ import type { Bounds } from './hatch'
 
 // Walk outward from the shape center so changes to padding leave existing grid anchors alone.
 export function* densityGrid(bounds: Bounds, padding: number, direction: number, staggered: boolean,
-  spacingAt: (col: number, position: number) => number) {
+  spacingAt: number | ((col: number, position: number) => number)) {
   const angle = direction * Math.PI / 180
   const dx = Math.cos(angle)
   const dy = Math.sin(angle)
@@ -30,26 +30,37 @@ export function* densityGrid(bounds: Bounds, padding: number, direction: number,
     return { min, max }
   }
 
+  function* column(col: number, along: number, spacing: number, rowOrigin = 0) {
+    const x = along * dx
+    const y = along * dy
+    const span = rowSpan(x, y)
+    if (!span) return
+    const rowSpacing = staggered ? spacing * 0.86 : spacing
+    const stagger = staggered ? Math.abs(col % 2) * 0.5 : 0
+    const first = Math.ceil((span.min - rowOrigin) / rowSpacing - stagger)
+    const last = Math.floor((span.max - rowOrigin) / rowSpacing - stagger)
+    for (let row = first; row <= last; row++) {
+      const across = rowOrigin + (row + stagger) * rowSpacing
+      yield { col, row, x: centerX + x - across * dy, y: centerY + y + across * dx, spacing, rowSpacing }
+    }
+  }
+
+  if (typeof spacingAt === 'number') {
+    // Rotate the original grid around the shape center without changing its cell IDs or phase.
+    const first = Math.ceil((centerX - limit) / spacingAt)
+    const last = Math.floor((centerX + limit) / spacingAt)
+    for (let col = first; col <= last; col++) yield* column(col, col * spacingAt - centerX, spacingAt, -centerY)
+    return
+  }
+
   for (const sign of [1, -1]) {
     let distance = 0
     for (let index = 0; distance <= limit; index++) {
       const col = index * sign
       const along = distance * sign
       const spacing = spacingAt(col, Math.max(-1, Math.min(1, along / (extent || 1))))
+      if (sign > 0 || index !== 0) yield* column(col, along, spacing)
       distance += spacing
-      if (sign < 0 && index === 0) continue
-      const x = along * dx
-      const y = along * dy
-      const span = rowSpan(x, y)
-      if (!span) continue
-      const rowSpacing = staggered ? spacing * 0.86 : spacing
-      const stagger = staggered ? Math.abs(col % 2) * 0.5 : 0
-      const first = Math.ceil(span.min / rowSpacing - stagger)
-      const last = Math.floor(span.max / rowSpacing - stagger)
-      for (let row = first; row <= last; row++) {
-        const across = (row + stagger) * rowSpacing
-        yield { col, row, x: centerX + x - across * dy, y: centerY + y + across * dx, spacing, rowSpacing }
-      }
     }
   }
 }
