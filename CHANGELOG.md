@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Wait for roughness previews in integration tests
+
+The tests wait for the preview to appear in the artwork before checking or applying the edited paths.
+
 ## Standardize on JSDoc
 
 Marked every TypeScript module with a JSDoc file overview and added standard tags to key API contracts. AGENTS.md now spells out the format for new and updated code.
