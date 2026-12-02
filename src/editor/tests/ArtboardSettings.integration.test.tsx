@@ -1,5 +1,5 @@
 /**
- * Checks dimensions, units, orientation, background, undo, and restored artwork.
+ * @file Checks dimensions, units, orientation, background, undo, and restored artwork.
  */
 
 import { expect, test } from 'bun:test'

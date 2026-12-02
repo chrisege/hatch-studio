@@ -1,5 +1,5 @@
 /**
- * Shows a parameter’s mode selector and exposes amplitude and seed controls where applicable.
+ * @file Shows a parameter’s mode selector and exposes amplitude and seed controls where applicable.
  */
 
 import type { ReactNode } from 'react'

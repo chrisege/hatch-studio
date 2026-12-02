@@ -1,6 +1,6 @@
 /**
- * Provides styled Radix tabs whose triggers and panels share the selected value and keyboard
- * behavior.
+ * @file Provides styled Radix tabs whose triggers and panels share the selected value and keyboard
+ *       behavior.
  */
 
 import * as React from "react"

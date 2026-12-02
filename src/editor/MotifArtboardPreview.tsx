@@ -1,5 +1,6 @@
 /**
- * Renders the affected artwork beside the isolated motif editor using the current preview items.
+ * @file Renders the affected artwork beside the isolated motif editor using the current preview
+ *       items.
  */
 
 import type { CSSProperties } from 'react'

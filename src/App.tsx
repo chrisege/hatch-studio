@@ -1,5 +1,5 @@
 /**
- * Installs shared tooltip behavior and mounts the editor with its geometry dependency.
+ * @file Installs shared tooltip behavior and mounts the editor with its geometry dependency.
  */
 
 import { Tooltip } from 'radix-ui'

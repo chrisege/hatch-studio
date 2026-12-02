@@ -1,6 +1,6 @@
 /**
- * Combines a slider with a validated numeric draft and reports pointer gesture boundaries for
- * undo grouping.
+ * @file Combines a slider with a validated numeric draft and reports pointer gesture boundaries for
+ *       undo grouping.
  */
 
 import { useState } from 'react'

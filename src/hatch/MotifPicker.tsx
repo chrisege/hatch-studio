@@ -1,5 +1,6 @@
 /**
- * Selects preset and custom motifs and exposes actions to draw, edit, and rename custom motifs.
+ * @file Selects preset and custom motifs and exposes actions to draw, edit, and rename custom
+ *       motifs.
  */
 
 import { PenTool, Plus, Shapes } from 'lucide-react'

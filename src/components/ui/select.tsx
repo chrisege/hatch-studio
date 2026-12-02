@@ -1,5 +1,5 @@
 /**
- * Provides styled Radix Select primitives with portalled options and keyboard navigation.
+ * @file Provides styled Radix Select primitives with portalled options and keyboard navigation.
  */
 
 import * as React from "react"

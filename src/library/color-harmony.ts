@@ -1,5 +1,5 @@
 /**
- * Derives color palettes in HSL and removes duplicate swatches after conversion to hex.
+ * @file Derives color palettes in HSL and removes duplicate swatches after conversion to hex.
  */
 
 import type { Color } from 'react-aria-components/ColorWheel'

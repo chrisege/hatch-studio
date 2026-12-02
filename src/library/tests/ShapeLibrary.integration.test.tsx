@@ -1,5 +1,5 @@
 /**
- * Exercises saving, fitting, and reusing library shapes and motifs in the editor.
+ * @file Exercises saving, fitting, and reusing library shapes and motifs in the editor.
  */
 
 import { expect, test } from 'bun:test'

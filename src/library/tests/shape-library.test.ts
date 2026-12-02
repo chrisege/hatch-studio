@@ -1,5 +1,5 @@
 /**
- * Checks the starter silhouettes, library storage validation, and geometry fitting.
+ * @file Checks the starter silhouettes, library storage validation, and geometry fitting.
  */
 
 import { beforeAll, expect, test } from 'bun:test'

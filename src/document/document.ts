@@ -1,6 +1,6 @@
 /**
- * Defines the document format, validates and migrates saved projects, and owns immutable layer
- * changes and SVG export.
+ * @file Defines the document format, validates and migrates saved projects, and owns immutable
+ *       layer changes and SVG export.
  */
 
 import {
@@ -156,6 +156,11 @@ function recoverMotifs(document: StudioDocument): StudioDocument {
 /**
  * Validates untrusted project data, migrates version-1 files, and recovers embedded custom
  * motifs before editing.
+ *
+ * @param source - JSON text from a Hatch Studio project file.
+ * @returns The validated version-2 document with any recovered motifs.
+ * @throws {SyntaxError} If the input is malformed JSON.
+ * @throws {Error} If the project schema or version is unsupported.
  */
 export function parseDocument(source: string): StudioDocument {
   const data: unknown = JSON.parse(source)

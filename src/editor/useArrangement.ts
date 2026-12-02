@@ -1,5 +1,6 @@
 /**
- * Applies selection-aware geometry operations to a sibling stack through the document history.
+ * @file Applies selection-aware geometry operations to a sibling stack through the document
+ *       history.
  */
 
 import { useState } from 'react'

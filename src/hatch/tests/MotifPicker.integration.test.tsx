@@ -1,5 +1,5 @@
 /**
- * Exercises preset and custom motif selection, editing, and reuse across shapes.
+ * @file Exercises preset and custom motif selection, editing, and reuse across shapes.
  */
 
 import { expect, test } from 'bun:test'

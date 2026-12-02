@@ -1,6 +1,6 @@
 /**
- * Connects editor state to the workspace and inspector and scopes temporary previews to the
- * current target.
+ * @file Connects editor state to the workspace and inspector and scopes temporary previews to the
+ *       current target.
  */
 
 import { useEffect, useRef, useState } from 'react'

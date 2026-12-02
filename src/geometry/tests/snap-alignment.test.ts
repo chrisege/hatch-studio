@@ -1,5 +1,5 @@
 /**
- * Checks how snapping measures visible bounds, resolves matches, and spans guides.
+ * @file Checks how snapping measures visible bounds, resolves matches, and spans guides.
  */
 
 import { expect, test } from 'bun:test'

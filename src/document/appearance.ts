@@ -1,6 +1,6 @@
 /**
- * Resolves shape and motif paint defaults and keeps hatch settings paired with their paint when
- * channels are swapped.
+ * @file Resolves shape and motif paint defaults and keeps hatch settings paired with their paint
+ *       when channels are swapped.
  */
 
 import { clamp, motifStrokeWidth, round, type Hatch, type Shape } from '@/hatch/hatch'

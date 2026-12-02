@@ -1,6 +1,6 @@
 /**
- * Maintains custom motif identities, updates shared references, and builds temporary artwork
- * previews.
+ * @file Maintains custom motif identities, updates shared references, and builds temporary artwork
+ *       previews.
  */
 
 import { getMotif, type Hatch, type HatchChannel, type HatchSettings, type Shape } from '@/hatch/hatch'

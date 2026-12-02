@@ -1,5 +1,5 @@
 /**
- * Checks deterministic placement, settings validation, and SVG output for hatch profiles.
+ * @file Checks deterministic placement, settings validation, and SVG output for hatch profiles.
  */
 
 import { describe, expect, test } from 'bun:test'

@@ -1,5 +1,5 @@
 /**
- * Combines a color wheel, hex entry, harmony choices, and the shared saved swatches.
+ * @file Combines a color wheel, hex entry, harmony choices, and the shared saved swatches.
  */
 
 import { lazy, Suspense, useState } from 'react'

@@ -1,5 +1,5 @@
 /**
- * Checks keyboard and pointer interaction with the color wheel and saving generated palettes.
+ * @file Checks keyboard and pointer interaction with the color wheel and saving generated palettes.
  */
 
 import { expect, spyOn, test } from 'bun:test'

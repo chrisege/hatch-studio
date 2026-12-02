@@ -1,5 +1,5 @@
 /**
- * Checks that fill and stroke hatch edits remain independent in the inspector and export.
+ * @file Checks that fill and stroke hatch edits remain independent in the inspector and export.
  */
 
 import { expect, test } from 'bun:test'

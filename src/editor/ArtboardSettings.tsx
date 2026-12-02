@@ -1,6 +1,6 @@
 /**
- * Edits artboard dimensions, units, orientation, aspect ratio, and background through document
- * updates.
+ * @file Edits artboard dimensions, units, orientation, aspect ratio, and background through
+ *       document updates.
  */
 
 import { Frame as FrameIcon, RectangleHorizontal, RectangleVertical } from 'lucide-react'

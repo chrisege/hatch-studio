@@ -1,6 +1,6 @@
 /**
- * Renders a shape’s paint and hatch repeats with shared SVG definitions, a fill clip, and a
- * stroke mask.
+ * @file Renders a shape’s paint and hatch repeats with shared SVG definitions, a fill clip, and a
+ *       stroke mask.
  */
 
 import { memo, useId, useMemo } from 'react'

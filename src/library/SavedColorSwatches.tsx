@@ -1,6 +1,6 @@
 /**
- * Applies colors from the shared library and exposes saving, renaming, and removal within the
- * picker.
+ * @file Applies colors from the shared library and exposes saving, renaming, and removal within the
+ *       picker.
  */
 
 import { useState } from 'react'

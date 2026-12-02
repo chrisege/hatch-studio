@@ -1,5 +1,5 @@
 /**
- * Checks clipboard envelopes, referenced motif collection, and paste identity remapping.
+ * @file Checks clipboard envelopes, referenced motif collection, and paste identity remapping.
  */
 
 import { expect, test } from 'bun:test'

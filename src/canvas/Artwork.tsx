@@ -1,6 +1,6 @@
 /**
- * Renders artwork and motifs as SVG and manages transient drag previews before committing a
- * move.
+ * @file Renders artwork and motifs as SVG and manages transient drag previews before committing a
+ *       move.
  */
 
 import { useRef, useState, type PointerEvent } from 'react'

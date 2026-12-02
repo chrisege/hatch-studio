@@ -1,5 +1,5 @@
 /**
- * Exercises isolated motif editing and its live propagation to the artboard preview.
+ * @file Exercises isolated motif editing and its live propagation to the artboard preview.
  */
 
 import { expect, test } from 'bun:test'

@@ -1,5 +1,5 @@
 /**
- * Connects the left tool rail’s fill and stroke swatches to the selected shape or motif.
+ * @file Connects the left tool rail’s fill and stroke swatches to the selected shape or motif.
  */
 
 import { ArrowLeftRight } from 'lucide-react'

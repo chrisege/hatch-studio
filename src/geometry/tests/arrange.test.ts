@@ -1,5 +1,6 @@
 /**
- * Checks alignment, distribution, and boolean path operations using the actual geometry engine.
+ * @file Checks alignment, distribution, and boolean path operations using the actual geometry
+ *       engine.
  */
 
 import { beforeAll, describe, expect, test } from 'bun:test'

@@ -1,5 +1,5 @@
 /**
- * Exposes controls for picking, duplicating, centering, and editing the active hatch motif.
+ * @file Exposes controls for picking, duplicating, centering, and editing the active hatch motif.
  */
 
 import type { PathKit } from 'pathkit-wasm'

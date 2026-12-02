@@ -1,6 +1,6 @@
 /**
- * Defines and validates fill and stroke settings, including the reduced set of paint modes
- * allowed on motifs.
+ * @file Defines and validates fill and stroke settings, including the reduced set of paint modes
+ *       allowed on motifs.
  */
 
 export const motifPaintModes = ['transparent', 'solid'] as const

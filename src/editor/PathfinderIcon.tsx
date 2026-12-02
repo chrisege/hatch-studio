@@ -1,5 +1,5 @@
 /**
- * Draws distinct glyphs for the boolean operations in the arrangement toolbar.
+ * @file Draws distinct glyphs for the boolean operations in the arrangement toolbar.
  */
 
 import type { ReactNode } from 'react'

@@ -1,6 +1,6 @@
 /**
- * Adds accessible tooltips to shared buttons, including disabled actions that need a separate
- * hover target.
+ * @file Adds accessible tooltips to shared buttons, including disabled actions that need a separate
+ *       hover target.
  */
 
 import type { ComponentProps } from 'react'

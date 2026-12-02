@@ -1,6 +1,6 @@
 /**
- * Defines the starter silhouettes, validates saved shapes, and fits library geometry to its
- * destination.
+ * @file Defines the starter silhouettes, validates saved shapes, and fits library geometry to its
+ *       destination.
  */
 
 import type { PathKit } from 'pathkit-wasm'

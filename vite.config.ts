@@ -1,6 +1,6 @@
 /**
- * Configures the React and Tailwind build and resolves the source alias used by application
- * imports.
+ * @file Configures the React and Tailwind build and resolves the source alias used by application
+ *       imports.
  */
 
 import { fileURLToPath, URL } from 'node:url'

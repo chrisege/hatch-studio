@@ -1,5 +1,5 @@
 /**
- * Edits hatch settings for the active fill or stroke channel and supplies the repeat count.
+ * @file Edits hatch settings for the active fill or stroke channel and supplies the repeat count.
  */
 
 import { useMemo } from 'react'

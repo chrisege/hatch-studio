@@ -1,5 +1,5 @@
 /**
- * Checks fill and stroke mode changes, geometry, and export through paint controls.
+ * @file Checks fill and stroke mode changes, geometry, and export through paint controls.
  */
 
 import { expect, test } from 'bun:test'

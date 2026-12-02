@@ -1,5 +1,5 @@
 /**
- * Checks inspector disclosure state, nested headings, and contextual visibility.
+ * @file Checks inspector disclosure state, nested headings, and contextual visibility.
  */
 
 import { expect, test } from 'bun:test'

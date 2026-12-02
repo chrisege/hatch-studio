@@ -1,6 +1,6 @@
 /**
- * Defines the shared shadcn button variants and forwards native button behavior to the rendered
- * element.
+ * @file Defines the shared shadcn button variants and forwards native button behavior to the
+ *       rendered element.
  */
 
 import * as React from "react"

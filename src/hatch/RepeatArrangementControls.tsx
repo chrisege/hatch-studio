@@ -1,6 +1,6 @@
 /**
- * Maps the five arrangement modes to concrete placement settings while preserving existing saved
- * layouts.
+ * @file Maps the five arrangement modes to concrete placement settings while preserving existing
+ *       saved layouts.
  */
 
 import type { ReactNode } from 'react'

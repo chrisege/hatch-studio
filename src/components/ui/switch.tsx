@@ -1,5 +1,5 @@
 /**
- * Styles the shared Radix switch while preserving its checked and keyboard behavior.
+ * @file Styles the shared Radix switch while preserving its checked and keyboard behavior.
  */
 
 "use client"

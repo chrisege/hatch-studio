@@ -1,6 +1,6 @@
 /**
- * Browses built-in and saved shapes and routes selected geometry to the artboard or active
- * motif.
+ * @file Browses built-in and saved shapes and routes selected geometry to the artboard or active
+ *       motif.
  */
 
 import { useState } from 'react'

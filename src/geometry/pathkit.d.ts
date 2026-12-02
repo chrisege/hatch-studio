@@ -1,5 +1,5 @@
 /**
- * Declares the subset of the PathKit WebAssembly interface used by the editor.
+ * @file Declares the subset of the PathKit WebAssembly interface used by the editor.
  */
 
 declare module 'pathkit-wasm' {

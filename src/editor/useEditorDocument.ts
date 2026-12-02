@@ -1,6 +1,6 @@
 /**
- * Owns document snapshots, sibling-layer selection, and the mutation paths that feed undo and
- * redo.
+ * @file Owns document snapshots, sibling-layer selection, and the mutation paths that feed undo and
+ *       redo.
  */
 
 import { useEffect, useRef, useState } from 'react'

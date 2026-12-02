@@ -1,5 +1,5 @@
 /**
- * Styles the shared Radix slider track, range, and thumbs for numeric controls.
+ * @file Styles the shared Radix slider track, range, and thumbs for numeric controls.
  */
 
 "use client"

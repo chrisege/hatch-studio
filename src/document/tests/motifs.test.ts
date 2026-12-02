@@ -1,5 +1,5 @@
 /**
- * Checks shared motif references, preset edits, naming, and live preview behavior.
+ * @file Checks shared motif references, preset edits, naming, and live preview behavior.
  */
 
 import { expect, test } from 'bun:test'

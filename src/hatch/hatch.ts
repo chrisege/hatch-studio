@@ -1,6 +1,6 @@
 /**
- * Defines the hatch format, seeded repeat generation, paint resolution, and shared SVG rendering
- * contracts.
+ * @file Defines the hatch format, seeded repeat generation, paint resolution, and shared SVG
+ *       rendering contracts.
  */
 
 import { densityGrid } from './density-grid'
@@ -189,6 +189,10 @@ export function getDensityPlacement(project: HatchSettings): DensityPlacement {
 /**
  * Produces deterministic SVG transforms and optional stroke widths. Layout and transform
  * parameters sample independent noise channels.
+ *
+ * @param project - The hatch settings and boundary.
+ * @param outlineWidth - The outline width in drawing units, used to extend repeat coverage.
+ * @returns Repeat transforms with stroke-width overrides when stroke variation applies.
  */
 export function generateHatch(project: Hatch, outlineWidth = 0) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project

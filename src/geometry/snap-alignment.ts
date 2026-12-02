@@ -1,6 +1,6 @@
 /**
- * Matches edges and centers against visible artwork and computes temporary drag offsets and
- * guide segments.
+ * @file Matches edges and centers against visible artwork and computes temporary drag offsets and
+ *       guide segments.
  */
 
 import type { Item } from '@/document/document'
@@ -25,6 +25,10 @@ type Match = { shift: number; coordinate: number; target: Bounds }
 /**
  * Measures the moving selection as one box and collects visible reference boxes, excluding
  * anything being dragged.
+ *
+ * @param items - The document’s layer tree.
+ * @param ids - IDs of the layers being dragged.
+ * @returns Artboard-space boxes, or null when the moving or reference bounds are unavailable.
  */
 export function dragBounds(items: Item[], ids: string[]): DragBounds | null {
   const selected = new Set(ids)
@@ -83,6 +87,11 @@ function nearest(axis: Axis, { moving, targets }: DragBounds, delta: number, tol
 /**
  * Finds a nearest match independently on each axis and spans guides across the final moving
  * bounds and references.
+ *
+ * @param bounds - The selection and reference boxes at the start of the drag.
+ * @param raw - The pointer’s unsnapped translation in artboard units.
+ * @param tolerance - The snap distance on each axis in artboard units.
+ * @returns The adjusted translation and the guide segments for matching axes.
  */
 export function snapTranslation(bounds: DragBounds, raw: Point, tolerance: Point) {
   const x = nearest('x', bounds, raw.x, tolerance.x)

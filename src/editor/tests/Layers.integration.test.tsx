@@ -1,5 +1,5 @@
 /**
- * Exercises layer tree operations, selection, movement, and live snapping through the editor.
+ * @file Exercises layer tree operations, selection, movement, and live snapping through the editor.
  */
 
 import { expect, test } from 'bun:test'

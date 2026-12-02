@@ -1,5 +1,5 @@
 /**
- * Exercises color selection, saved swatches, and browser storage behavior.
+ * @file Exercises color selection, saved swatches, and browser storage behavior.
  */
 
 import { expect, test } from 'bun:test'

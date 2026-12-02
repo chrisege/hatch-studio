@@ -1,5 +1,5 @@
 /**
- * Displays project identity and autosave state and exposes file commands.
+ * @file Displays project identity and autosave state and exposes file commands.
  */
 
 import { useRef } from 'react'

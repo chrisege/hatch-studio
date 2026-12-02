@@ -1,5 +1,6 @@
 /**
- * Checks roughness previews, cancellation, motif propagation, and one-step undo in the editor.
+ * @file Checks roughness previews, cancellation, motif propagation, and one-step undo in the
+ *       editor.
  */
 
 import { expect, test } from 'bun:test'

@@ -1,5 +1,5 @@
 /**
- * Fits a library shape into a small SVG silhouette using its path bounds and fill flag.
+ * @file Fits a library shape into a small SVG silhouette using its path bounds and fill flag.
  */
 
 import type { Shape } from '@/hatch/hatch'

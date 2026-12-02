@@ -1,5 +1,5 @@
 /**
- * Checks hex normalization and recovery from malformed or duplicate saved colors.
+ * @file Checks hex normalization and recovery from malformed or duplicate saved colors.
  */
 
 import { expect, test } from 'bun:test'

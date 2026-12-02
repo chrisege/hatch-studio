@@ -1,5 +1,5 @@
 /**
- * Exercises hatch inspector controls, live rendering, and gesture history.
+ * @file Exercises hatch inspector controls, live rendering, and gesture history.
  */
 
 import { expect, spyOn, test } from 'bun:test'

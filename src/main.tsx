@@ -1,5 +1,5 @@
 /**
- * Bootstraps the React root from the HTML shell and loads the application stylesheet.
+ * @file Bootstraps the React root from the HTML shell and loads the application stylesheet.
  */
 
 import { StrictMode } from 'react'

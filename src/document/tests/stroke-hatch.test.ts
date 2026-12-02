@@ -1,5 +1,5 @@
 /**
- * Checks independent stroke hatch storage and compatibility with inherited legacy settings.
+ * @file Checks independent stroke hatch storage and compatibility with inherited legacy settings.
  */
 
 import { expect, test } from 'bun:test'

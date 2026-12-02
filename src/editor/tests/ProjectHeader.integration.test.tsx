@@ -1,5 +1,5 @@
 /**
- * Exercises project restore, file opening, editable downloads, and SVG export.
+ * @file Exercises project restore, file opening, editable downloads, and SVG export.
  */
 
 import { expect, spyOn, test } from 'bun:test'

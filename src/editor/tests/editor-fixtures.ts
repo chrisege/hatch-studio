@@ -1,5 +1,5 @@
 /**
- * Provides shared editor storage, rendering, and input helpers for integration tests.
+ * @file Provides shared editor storage, rendering, and input helpers for integration tests.
  */
 
 import { afterEach, beforeEach } from 'bun:test'

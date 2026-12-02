@@ -1,5 +1,6 @@
 /**
- * Exercises selection-aware arrangement tools through the editor toolbar and document history.
+ * @file Exercises selection-aware arrangement tools through the editor toolbar and document
+ *       history.
  */
 
 import { expect, test } from 'bun:test'

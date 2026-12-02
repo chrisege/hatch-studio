@@ -1,5 +1,5 @@
 /**
- * Defines the editor views and the drawing tool labels, icons, and keyboard shortcuts.
+ * @file Defines the editor views and the drawing tool labels, icons, and keyboard shortcuts.
  */
 
 import { Circle, MousePointer2, PenTool, Spline, Square } from 'lucide-react'

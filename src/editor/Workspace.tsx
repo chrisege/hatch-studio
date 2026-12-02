@@ -1,6 +1,6 @@
 /**
- * Composes the artboard, motif canvas, tools, and zoom controls and routes transient geometry
- * into the correct view.
+ * @file Composes the artboard, motif canvas, tools, and zoom controls and routes transient geometry
+ *       into the correct view.
  */
 
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'

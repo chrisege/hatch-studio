@@ -1,6 +1,6 @@
 /**
- * Restores autosaved projects or a bundled starter and manages project file downloads and SVG
- * export.
+ * @file Restores autosaved projects or a bundled starter and manages project file downloads and SVG
+ *       export.
  */
 
 import { useEffect, useState } from 'react'

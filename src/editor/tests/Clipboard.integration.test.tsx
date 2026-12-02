@@ -1,5 +1,5 @@
 /**
- * Exercises the editor’s native clipboard event handling and undo after paste.
+ * @file Exercises the editor’s native clipboard event handling and undo after paste.
  */
 
 import { expect, test } from 'bun:test'

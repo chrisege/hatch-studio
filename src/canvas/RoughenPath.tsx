@@ -1,6 +1,6 @@
 /**
- * Previews seeded roughness in the workspace and commits editable geometry only when Apply is
- * selected.
+ * @file Previews seeded roughness in the workspace and commits editable geometry only when Apply is
+ *       selected.
  */
 
 import { useEffect, useMemo, useState } from 'react'

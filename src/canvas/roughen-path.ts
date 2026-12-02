@@ -1,5 +1,5 @@
 /**
- * Samples and perturbs path contours with repeatable noise while preserving closure and fill.
+ * @file Samples and perturbs path contours with repeatable noise while preserving closure and fill.
  */
 
 import type { PathKit } from 'pathkit-wasm'

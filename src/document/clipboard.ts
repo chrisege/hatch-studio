@@ -1,6 +1,6 @@
 /**
- * Serializes selected artwork with its referenced motifs and remaps identities when it is
- * pasted.
+ * @file Serializes selected artwork with its referenced motifs and remaps identities when it is
+ *       pasted.
  */
 
 import type { HatchSettings } from '@/hatch/hatch'
@@ -12,6 +12,10 @@ export const artworkMimeType = 'application/x-hatch-studio-items+json'
 /**
  * Encodes selected layer trees and only the custom motifs referenced by their fill or stroke
  * hatches.
+ *
+ * @param source - The document that owns the selected layers and custom motifs.
+ * @param items - The layer trees to copy.
+ * @returns The JSON clipboard payload.
  */
 export function copyArtwork(source: StudioDocument, items: Item[]) {
   const usedMotifs = new Set<string>()
@@ -37,6 +41,9 @@ export function copyArtwork(source: StudioDocument, items: Item[]) {
 /**
  * Validates the clipboard envelope and returns null for unrelated text, invalid projects, or
  * empty selections.
+ *
+ * @param text - The text payload read from the clipboard.
+ * @returns A validated document containing copied layers, or null if the payload cannot be pasted.
  */
 export function readArtwork(text: string): StudioDocument | null {
   if (!text) return null
@@ -53,6 +60,12 @@ export function readArtwork(text: string): StudioDocument | null {
 /**
  * Duplicates layers with fresh IDs, reuses compatible motifs, and remaps references that collide
  * in the destination.
+ *
+ * @param target - The destination document.
+ * @param source - The document fragment read from the clipboard.
+ * @param stack - The destination sibling array from the target layer tree.
+ * @param nextId - Supplies a fresh ID for each copied layer or colliding motif.
+ * @returns The updated document and the IDs of the pasted top-level layers.
  */
 export function pasteArtwork(target: StudioDocument, source: StudioDocument, stack: Item[], nextId: () => string) {
   const collection = [...(target.customMotifs ?? [])]

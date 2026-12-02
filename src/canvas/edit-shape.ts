@@ -1,6 +1,6 @@
 /**
- * Converts SVG paths into editable contours and implements node edits and transforms in shape-
- * local coordinates.
+ * @file Converts SVG paths into editable contours and implements node edits and transforms in
+ *       shape- local coordinates.
  */
 
 import type { PathKit } from 'pathkit-wasm'

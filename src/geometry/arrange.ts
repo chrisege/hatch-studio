@@ -1,6 +1,6 @@
 /**
- * Measures visible paths in artboard coordinates and applies alignment, distribution, and
- * boolean geometry operations.
+ * @file Measures visible paths in artboard coordinates and applies alignment, distribution, and
+ *       boolean geometry operations.
  */
 
 import type { Path, PathKit } from 'pathkit-wasm'
@@ -124,7 +124,15 @@ export function distributeItems(items: Item[], axis: Axis, mode: 'centers' | 'ga
   return items.map(item => changes.get(item.id) ?? item)
 }
 
-/** Combines paths in stacking order and returns null when the operation leaves no drawable area. */
+/**
+ * Combines paths in stacking order and returns null when the operation leaves no drawable area.
+ *
+ * @param items - The operand shapes, ordered from back to front.
+ * @param operation - The Pathfinder operation to perform.
+ * @param kit - The initialized geometry engine.
+ * @param nextId - Supplies fresh IDs for the resulting layers.
+ * @returns The combined layer, or null if the operands cannot produce drawable geometry.
+ */
 export function booleanItems(items: ShapeItem[], operation: BooleanOperation, kit: PathKit, nextId: () => string): Item | null {
   if (items.length < 2 || (operation === 'Divide' && items.length !== 2)) return null
   return withPaths(kit, ({ fromItem, combine }) => {

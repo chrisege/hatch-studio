@@ -1,5 +1,6 @@
 /**
- * Handles point editing, resizing, and rotation with temporary previews and committed SVG paths.
+ * @file Handles point editing, resizing, and rotation with temporary previews and committed SVG
+ *       paths.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'

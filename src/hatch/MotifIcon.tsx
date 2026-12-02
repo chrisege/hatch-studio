@@ -1,5 +1,5 @@
 /**
- * Renders a compact SVG preview of a hatch motif for the inspector picker.
+ * @file Renders a compact SVG preview of a hatch motif for the inspector picker.
  */
 
 import { motifTransform, type Shape } from './hatch'

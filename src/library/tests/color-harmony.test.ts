@@ -1,5 +1,5 @@
 /**
- * Checks hue offsets, monochromatic lightness, and deduplication across color harmony modes.
+ * @file Checks hue offsets, monochromatic lightness, and deduplication across color harmony modes.
  */
 
 import { expect, test } from 'bun:test'

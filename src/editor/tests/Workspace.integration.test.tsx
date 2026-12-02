@@ -1,5 +1,5 @@
 /**
- * Checks starter art, workspace zoom, tool feedback, and artboard workflows.
+ * @file Checks starter art, workspace zoom, tool feedback, and artboard workflows.
  */
 
 import { expect, test } from 'bun:test'

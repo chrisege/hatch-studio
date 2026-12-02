@@ -1,6 +1,6 @@
 /**
- * Provides native disclosure sections with distinct heading levels and separately actionable
- * header controls.
+ * @file Provides native disclosure sections with distinct heading levels and separately actionable
+ *       header controls.
  */
 
 import { ChevronRight, type LucideIcon } from 'lucide-react'

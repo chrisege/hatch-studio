@@ -1,5 +1,5 @@
 /**
- * Checks path normalization, Bézier operations, and matrices against editable SVG geometry.
+ * @file Checks path normalization, Bézier operations, and matrices against editable SVG geometry.
  */
 
 import { beforeAll, expect, test } from 'bun:test'

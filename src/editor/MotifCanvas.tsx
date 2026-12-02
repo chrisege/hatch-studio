@@ -1,6 +1,6 @@
 /**
- * Displays the isolated motif and connects pointer gestures and editing handles to motif
- * updates.
+ * @file Displays the isolated motif and connects pointer gestures and editing handles to motif
+ *       updates.
  */
 
 import type { PathKit } from 'pathkit-wasm'

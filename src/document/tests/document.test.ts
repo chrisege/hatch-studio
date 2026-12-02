@@ -1,5 +1,5 @@
 /**
- * Checks migration, validation, layer operations, artboard metadata, and SVG export.
+ * @file Checks migration, validation, layer operations, artboard metadata, and SVG export.
  */
 
 import { describe, expect, test } from 'bun:test'

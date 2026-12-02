@@ -1,5 +1,5 @@
 /**
- * Loads PathKit from the installed WebAssembly bytes so tests can run without browser fetch.
+ * @file Loads PathKit from the installed WebAssembly bytes so tests can run without browser fetch.
  */
 
 import PathKitInit from 'pathkit-wasm'

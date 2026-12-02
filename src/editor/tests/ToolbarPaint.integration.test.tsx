@@ -1,5 +1,5 @@
 /**
- * Exercises quick paint controls, fill and stroke swapping, and shared color library access.
+ * @file Exercises quick paint controls, fill and stroke swapping, and shared color library access.
  */
 
 import { expect, spyOn, test } from 'bun:test'

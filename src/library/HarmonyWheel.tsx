@@ -1,6 +1,6 @@
 /**
- * Edits hue, saturation, and lightness, previews pointer changes, and offers generated harmony
- * colors.
+ * @file Edits hue, saturation, and lightness, previews pointer changes, and offers generated
+ *       harmony colors.
  */
 
 import { useState } from 'react'

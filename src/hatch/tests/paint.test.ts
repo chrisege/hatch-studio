@@ -1,5 +1,5 @@
 /**
- * Checks paint validation and how paint modes turn into SVG fill and stroke output.
+ * @file Checks paint validation and how paint modes turn into SVG fill and stroke output.
  */
 
 import { expect, test } from 'bun:test'

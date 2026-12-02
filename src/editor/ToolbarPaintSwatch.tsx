@@ -1,5 +1,5 @@
 /**
- * Shows a paint channel’s current mode and opens the controls for that channel.
+ * @file Shows a paint channel’s current mode and opens the controls for that channel.
  */
 
 import type { CSSProperties, ReactNode } from 'react'

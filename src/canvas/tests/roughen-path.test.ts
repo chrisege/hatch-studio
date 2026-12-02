@@ -1,5 +1,5 @@
 /**
- * Checks deterministic contour perturbation, fixed open endpoints, and no-op roughness.
+ * @file Checks deterministic contour perturbation, fixed open endpoints, and no-op roughness.
  */
 
 import { expect, test } from 'bun:test'

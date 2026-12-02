@@ -16,7 +16,8 @@ Put each app component in its own file. Place unit and integration suites in a `
 
 ## Documentation blocks
 
-- A documentation block is required for every new source module, including test modules and shared fixtures. Use JSDoc in TypeScript and the native comment syntax in other authored files.
+- Every new source module, including test modules and shared fixtures, requires a documentation block. Use a leading `/** @file … */` JSDoc block in TypeScript and native comment syntax in other authored files.
+- Write TypeScript API documentation as JSDoc blocks immediately above declarations. Use standard tags such as `@param`, `@returns`, `@throws`, and `@yields` where they clarify the contract. Use the TypeScript signature for types.
 - Add or update the relevant blocks whenever you change code. Document exported behavior and any tricky internal logic where a reader needs to understand inputs, units, side effects, compatibility, or invariants.
 - Keep comments next to the code they describe. Explain the contract or reason for a decision. Skip boilerplate that repeats types or narrates individual statements. Descriptive test names can carry the intent of individual cases.
 - During review, verify the blocks against the implementation. Leave generated artifacts and data formats that cannot carry comments alone.

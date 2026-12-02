@@ -1,5 +1,6 @@
 /**
- * Loads the bundled PathKit WebAssembly once per session and allows retry after a failed load.
+ * @file Loads the bundled PathKit WebAssembly once per session and allows retry after a failed
+ *       load.
  */
 
 import PathKitInit, { type PathKit } from 'pathkit-wasm'

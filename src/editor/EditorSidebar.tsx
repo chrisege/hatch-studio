@@ -1,5 +1,5 @@
 /**
- * Shows contextual artboard, layer, appearance, and hatch controls for the current selection.
+ * @file Shows contextual artboard, layer, appearance, and hatch controls for the current selection.
  */
 
 import { Paintbrush } from 'lucide-react'

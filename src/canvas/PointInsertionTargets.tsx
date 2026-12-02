@@ -1,5 +1,6 @@
 /**
- * Provides pointer and keyboard hit targets for inserting anchors into existing path segments.
+ * @file Provides pointer and keyboard hit targets for inserting anchors into existing path
+ *       segments.
  */
 
 import { contourSegments, segmentPath, type EditablePath, type SegmentTarget } from './edit-shape'

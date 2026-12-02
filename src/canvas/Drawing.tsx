@@ -1,6 +1,6 @@
 /**
- * Converts pen, rectangle, and ellipse gestures into editable paths in artboard or motif
- * coordinates.
+ * @file Converts pen, rectangle, and ellipse gestures into editable paths in artboard or motif
+ *       coordinates.
  */
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'

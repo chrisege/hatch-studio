@@ -1,6 +1,6 @@
 /**
- * Registers keyboard and clipboard commands while respecting text inputs, dialogs, and the
- * current tool.
+ * @file Registers keyboard and clipboard commands while respecting text inputs, dialogs, and the
+ *       current tool.
  */
 
 import { useEffect, type RefObject } from 'react'

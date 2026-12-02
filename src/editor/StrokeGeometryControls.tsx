@@ -1,5 +1,5 @@
 /**
- * Edits stroke width and cap shape while forwarding slider gesture boundaries for undo.
+ * @file Edits stroke width and cap shape while forwarding slider gesture boundaries for undo.
  */
 
 import { Button } from '@/components/ui/button'

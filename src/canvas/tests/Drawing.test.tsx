@@ -1,5 +1,5 @@
 /**
- * Checks drawing gestures, path construction, artboard clipping, and draft cancellation.
+ * @file Checks drawing gestures, path construction, artboard clipping, and draft cancellation.
  */
 
 import { afterEach, expect, mock, test } from 'bun:test'

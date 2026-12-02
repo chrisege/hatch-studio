@@ -1,5 +1,5 @@
 /**
- * Exercises point and transform handles with the editor’s pointer and keyboard events.
+ * @file Exercises point and transform handles with the editor’s pointer and keyboard events.
  */
 
 import { expect, spyOn, test } from 'bun:test'

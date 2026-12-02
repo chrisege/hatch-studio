@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Standardize on JSDoc
+
+Marked every TypeScript module with a JSDoc file overview and added standard tags to key API contracts. AGENTS.md now spells out the format for new and updated code.
+
 ## Document the source and test modules
 
 Added module and API documentation blocks across the codebase. AGENTS.md now requires authors to add or update relevant blocks with code changes.

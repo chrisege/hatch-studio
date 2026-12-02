@@ -1,5 +1,5 @@
 /**
- * Normalizes and stores saved colors with cross-tab updates and a session-only fallback.
+ * @file Normalizes and stores saved colors with cross-tab updates and a session-only fallback.
  */
 
 import { useEffect, useState } from 'react'
