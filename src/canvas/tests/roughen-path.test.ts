@@ -1,3 +1,7 @@
+/**
+ * Checks deterministic contour perturbation, fixed open endpoints, and no-op roughness.
+ */
+
 import { expect, test } from 'bun:test'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'
 import { readNodes } from '../edit-shape'

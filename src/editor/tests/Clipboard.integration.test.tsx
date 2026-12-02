@@ -1,3 +1,7 @@
+/**
+ * Exercises the editor’s native clipboard event handling and undo after paste.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render } from '@testing-library/react'
 import App from '@/App'

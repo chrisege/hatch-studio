@@ -1,3 +1,7 @@
+/**
+ * Provides pointer and keyboard hit targets for inserting anchors into existing path segments.
+ */
+
 import { contourSegments, segmentPath, type EditablePath, type SegmentTarget } from './edit-shape'
 import type { Point } from '@/hatch/hatch'
 import type { MouseEvent } from 'react'

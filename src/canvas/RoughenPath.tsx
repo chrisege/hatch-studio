@@ -1,3 +1,8 @@
+/**
+ * Previews seeded roughness in the workspace and commits editable geometry only when Apply is
+ * selected.
+ */
+
 import { useEffect, useMemo, useState } from 'react'
 import { Waves } from 'lucide-react'
 import { Popover } from 'radix-ui'
@@ -8,6 +13,10 @@ import Range from '@/hatch/Range'
 import { readNodes, type EditablePath } from './edit-shape'
 import { initialRoughness, roughenPath } from './roughen-path'
 
+/**
+ * Identifies a roughness draft by its editor target and original geometry so stale drafts can be
+ * ignored.
+ */
 export type RoughenPreview = { target: string; source: Shape; shape: Shape }
 
 export default function RoughenPath({ shape, target, getGeometry, onApply, onPreview }: {

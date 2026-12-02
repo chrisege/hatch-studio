@@ -1,3 +1,8 @@
+/**
+ * Composes the artboard, motif canvas, tools, and zoom controls and routes transient geometry
+ * into the correct view.
+ */
+
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import { ArrowLeft, Maximize, Minus, Plus, Redo2, Undo2 } from 'lucide-react'

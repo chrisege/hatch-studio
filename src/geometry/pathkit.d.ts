@@ -1,3 +1,7 @@
+/**
+ * Declares the subset of the PathKit WebAssembly interface used by the editor.
+ */
+
 declare module 'pathkit-wasm' {
   type Rect = { fLeft: number; fTop: number; fRight: number; fBottom: number }
   export type Path = {

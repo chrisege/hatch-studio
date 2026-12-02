@@ -1,3 +1,7 @@
+/**
+ * Checks fill and stroke mode changes, geometry, and export through paint controls.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App'

@@ -1,3 +1,7 @@
+/**
+ * Handles point editing, resizing, and rotation with temporary previews and committed SVG paths.
+ */
+
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import type { Frame } from '@/document/document'
@@ -94,6 +98,10 @@ export default function ShapeEditor({ shape, position, frame, editing, getGeomet
     return shapeFromNodes(shape, next.nodes ?? data?.nodes ?? readNodes(shape, kit), kit, next.matrix)
   }
 
+  /**
+   * Commits the editable path after asynchronous geometry work, discarding results if the editor
+   * unmounts.
+   */
   async function apply(next: Preview, pointEdit?: PointEdit) {
     if (pending.current) return
     if (next.matrix?.every((value, index) => Math.abs(value - (index === 0 || index === 3 ? 1 : 0)) < 0.000001)) {

@@ -1,3 +1,7 @@
+/**
+ * Checks hue offsets, monochromatic lightness, and deduplication across color harmony modes.
+ */
+
 import { expect, test } from 'bun:test'
 import { parseColor } from 'react-aria-components/ColorWheel'
 import { colorHex, harmonyPalette, type HarmonyMode } from '../color-harmony'

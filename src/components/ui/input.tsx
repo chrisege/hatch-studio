@@ -1,3 +1,7 @@
+/**
+ * Applies the shared input appearance while forwarding native input attributes and behavior.
+ */
+
 import * as React from "react"
 import { cn } from "cn"
 

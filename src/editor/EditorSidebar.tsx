@@ -1,3 +1,7 @@
+/**
+ * Shows contextual artboard, layer, appearance, and hatch controls for the current selection.
+ */
+
 import { Paintbrush } from 'lucide-react'
 import type { PathKit } from 'pathkit-wasm'
 import RoughenPath, { type RoughenPreview } from '@/canvas/RoughenPath'

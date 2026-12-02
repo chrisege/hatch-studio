@@ -1,3 +1,7 @@
+/**
+ * Exercises quick paint controls, fill and stroke swapping, and shared color library access.
+ */
+
 import { expect, spyOn, test } from 'bun:test'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@/App'

@@ -1,3 +1,7 @@
+/**
+ * Checks keyboard and pointer interaction with the color wheel and saving generated palettes.
+ */
+
 import { expect, spyOn, test } from 'bun:test'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@/App'

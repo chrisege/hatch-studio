@@ -1,3 +1,7 @@
+/**
+ * Exercises hatch inspector controls, live rendering, and gesture history.
+ */
+
 import { expect, spyOn, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App'

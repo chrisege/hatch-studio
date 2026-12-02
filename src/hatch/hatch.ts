@@ -1,3 +1,8 @@
+/**
+ * Defines the hatch format, seeded repeat generation, paint resolution, and shared SVG rendering
+ * contracts.
+ */
+
 import { densityGrid } from './density-grid'
 import { isHexColor, isPathPaint, motifPaintModes, type MotifPaintMode, type PathPaint } from './paint'
 
@@ -6,6 +11,7 @@ export const motifBoard = { width: 240, height: 240 }
 
 export type Point = { x: number; y: number }
 export type Bounds = Point & { width: number; height: number }
+/** Stores an SVG path with geometry bounds, fill intent, and optional motif paint. */
 export type Shape = { path: string; bounds: Bounds; filled: boolean; paint?: PathPaint<MotifPaintMode> }
 export const repeatLayouts = ['Staggered', 'Grid'] as const
 export const densityPlacements = ['Regular', 'Scattered'] as const
@@ -47,6 +53,10 @@ export type Hatch = {
   seed: number
 }
 
+/**
+ * Stores placement and appearance independently of the shape boundary shared by its paint
+ * channels.
+ */
 export type HatchSettings = Omit<Hatch, 'boundary'>
 export type HatchChannel = 'fill' | 'stroke'
 
@@ -79,6 +89,10 @@ export const defaultProject: Project = {
 
 export const modes: Mode[] = ['Constant', 'Linear', 'Reflect', 'Symmetric', 'Random']
 
+/**
+ * Resolves a preset or embedded custom motif and uses a built-in fallback when custom geometry
+ * is missing.
+ */
 export function getMotif(project: HatchSettings): Shape {
   return project.motif === 'Custom' ? project.custom ?? motifs.Ripple : motifs[project.motif]
 }
@@ -86,6 +100,10 @@ export function getMotif(project: HatchSettings): Shape {
 export const round = (value: number) => Number(value.toFixed(2))
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
+/**
+ * Produces repeatable signed noise from the seed, cell coordinates, and independent parameter
+ * channel.
+ */
 function noise(seed: number, col: number, row: number, channel: number) {
   let hash = seed ^ Math.imul(col, 0x1f123bb5) ^ Math.imul(row, 0x5f356495) ^ Math.imul(channel, 0x6c8e9cf5)
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b)
@@ -97,6 +115,10 @@ function variationSeed(seed: number, variation: VariationAmount) {
   return seed ^ Math.imul(variation.randomSeed ?? 0, 0x9e3779b9)
 }
 
+/**
+ * Evaluates a variation profile around its base value using the normalized position or seeded
+ * sample.
+ */
 function valueAt(variation: Variation, position: number, random: number) {
   const weight = {
     Constant: 0,
@@ -108,10 +130,12 @@ function valueAt(variation: Variation, position: number, random: number) {
   return variation.base + variation.amount * weight
 }
 
+/** Converts repeat stroke weight into the motif’s coordinate space before the motif transform. */
 export function motifStrokeWidth(motif: Shape, thickness: number) {
   return thickness * Math.max(motif.bounds.width, motif.bounds.height) / 36
 }
 
+/** Resolves explicit motif paint or inherits the hatch ink for the legacy motif style. */
 export function motifColors(motif: Shape, ink: string) {
   const { fill, stroke } = motif.paint ?? {}
   return {
@@ -120,6 +144,7 @@ export function motifColors(motif: Shape, ink: string) {
   }
 }
 
+/** Resolves both paint channels and calculates the padding width needed by a hatched stroke. */
 export function shapePaint(hatch: Hatch, paint?: PathPaint, strokeHatch?: HatchSettings) {
   const { fill, stroke } = paint ?? {}
   const useHatch = hatch.enabled !== false
@@ -136,6 +161,7 @@ export function shapePaint(hatch: Hatch, paint?: PathPaint, strokeHatch?: HatchS
   }
 }
 
+/** Expands a shape’s bounds to enclose the configured outline and its antialiased fringe. */
 export function outlineBounds(bounds: Bounds, width: number): Bounds {
   const half = width / 2 + 1
   return { x: bounds.x - half, y: bounds.y - half, width: bounds.width + half * 2, height: bounds.height + half * 2 }
@@ -155,10 +181,15 @@ function positionAlong(bounds: Bounds, direction: number) {
   return (x: number, y: number) => clamp(((x - cx) * dx + (y - cy) * dy) / extent, -1, 1)
 }
 
+/** Uses an explicit placement scheme when saved, or the default for the stored layout. */
 export function getDensityPlacement(project: HatchSettings): DensityPlacement {
   return project.densityPlacement ?? (project.repeatLayout === 'Grid' ? 'Regular' : 'Scattered')
 }
 
+/**
+ * Produces deterministic SVG transforms and optional stroke widths. Layout and transform
+ * parameters sample independent noise channels.
+ */
 export function generateHatch(project: Hatch, outlineWidth = 0) {
   const { boundary: { bounds }, density, dispersion, direction, seed, rotation, scale } = project
   const motif = getMotif(project)
@@ -247,12 +278,17 @@ export function generateHatch(project: Hatch, outlineWidth = 0) {
   return copies
 }
 
+/** Centers motif geometry on its bounds and normalizes its longest side to the repeat cell scale. */
 export function motifTransform(shape: Shape) {
   const { x, y, width, height } = shape.bounds
   const factor = 36 / Math.max(width, height, 1)
   return `scale(${factor}) translate(${-x - width / 2} ${-y - height / 2})`
 }
 
+/**
+ * Builds the shared paint, transform, and instance data used by both preview and SVG
+ * serialization.
+ */
 export function describePattern(hatch: Hatch, outlineWidth: number) {
   const motif = getMotif(hatch)
   const copies = generateHatch(hatch, outlineWidth)
@@ -266,6 +302,10 @@ export function describePattern(hatch: Hatch, outlineWidth: number) {
   }
 }
 
+/**
+ * Serializes one shape’s fill and stroke using caller-provided IDs, an even-odd clip, and a
+ * stroke mask.
+ */
 export function svgHatch(project: Hatch, motifId: string, boundaryId: string, paint?: PathPaint, strokeHatch?: HatchSettings) {
   const style = shapePaint(project, paint, strokeHatch)
   const path = project.boundary.path
@@ -300,12 +340,14 @@ export function svgHatch(project: Hatch, motifId: string, boundaryId: string, pa
   ${strokePattern ? `<g mask="url(#${maskId})">\n    ${strokePattern.uses}\n  </g>` : ''}`
 }
 
+/** Wraps artboard-space SVG content with a viewBox and optional physical export dimensions. */
 export function svgDocument(frame: { width: number; height: number }, content: string, size?: { width: string; height: string }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${frame.width} ${frame.height}" width="${size?.width ?? frame.width}" height="${size?.height ?? frame.height}">
   ${content}
 </svg>\n`
 }
 
+/** Exports a legacy single-hatch project using the default artboard. */
 export function exportArtwork(project: Project) {
   return svgDocument(artboard, svgHatch(project, 'motif', 'boundary'))
 }
@@ -318,6 +360,10 @@ function numberIn(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 }
 
+/**
+ * Accepts path geometry only when its path, bounds, fill flag, and optional motif paint meet
+ * document limits.
+ */
 export function isShape(value: unknown, widthLimit: number, heightLimit: number): value is Shape {
   if (!record(value) || !record(value.bounds)) return false
   const { x, y, width, height } = value.bounds
@@ -337,6 +383,7 @@ function validVariation(value: unknown, { min, max, maxAmount }: typeof variatio
   return validAmount(value, maxAmount) && numberIn(value.base, min, max)
 }
 
+/** Validates repeat controls and optional newer settings while allowing older project data. */
 export function isHatchSettings(data: unknown): data is HatchSettings {
   return record(data)
     && (data.enabled === undefined || typeof data.enabled === 'boolean')
@@ -359,14 +406,17 @@ export function isHatchSettings(data: unknown): data is HatchSettings {
     && [data.ink, data.paper].every(isHexColor)
 }
 
+/** Validates the repeat settings and the boundary geometry together. */
 export function isHatch(data: unknown, width = 100_000, height = 100_000): data is Hatch {
   return record(data) && isShape(data.boundary, width, height) && isHatchSettings(data)
 }
 
+/** Accepts an omitted name or a name that fits the project title limit. */
 export function isProjectName(value: unknown): value is string | undefined {
   return value === undefined || (typeof value === 'string' && value.length <= 65)
 }
 
+/** Reads and validates the legacy version-1 format before document migration. */
 export function parseProject(source: string): Project {
   const data: unknown = JSON.parse(source)
   if (!record(data) || data.version !== 1 || !isProjectName(data.name)

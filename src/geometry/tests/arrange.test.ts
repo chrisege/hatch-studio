@@ -1,3 +1,7 @@
+/**
+ * Checks alignment, distribution, and boolean path operations using the actual geometry engine.
+ */
+
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { PathKit } from 'pathkit-wasm'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'

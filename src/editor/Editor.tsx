@@ -1,3 +1,8 @@
+/**
+ * Connects editor state to the workspace and inspector and scopes temporary previews to the
+ * current target.
+ */
+
 import { useEffect, useRef, useState } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import { useColorLibrary } from '@/library/color-library'

@@ -1,3 +1,7 @@
+/**
+ * Styles the shared Radix slider track, range, and thumbs for numeric controls.
+ */
+
 "use client"
 
 import * as React from "react"

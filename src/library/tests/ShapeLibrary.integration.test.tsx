@@ -1,3 +1,7 @@
+/**
+ * Exercises saving, fitting, and reusing library shapes and motifs in the editor.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'

@@ -1,3 +1,7 @@
+/**
+ * Edits hatch settings for the active fill or stroke channel and supplies the repeat count.
+ */
+
 import { useMemo } from 'react'
 import { RotateCcw, Shuffle, Waves } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'

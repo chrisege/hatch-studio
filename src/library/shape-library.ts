@@ -1,3 +1,8 @@
+/**
+ * Defines the starter silhouettes, validates saved shapes, and fits library geometry to its
+ * destination.
+ */
+
 import type { PathKit } from 'pathkit-wasm'
 import { isShape, motifBoard, round, type Bounds, type Shape } from '@/hatch/hatch'
 import type { Frame } from '@/document/document'
@@ -28,6 +33,7 @@ export const starterShapes = [
     { x: 18.99, y: 30.52, width: 196.9, height: 175.51 }),
 ]
 
+/** Filters invalid entries and reserved starter IDs. Malformed JSON throws to the caller. */
 export function readLibrary(source: string | null): LibraryShape[] {
   if (!source) return []
   const data: unknown = JSON.parse(source)
@@ -44,6 +50,10 @@ export function readLibrary(source: string | null): LibraryShape[] {
   })
 }
 
+/**
+ * Fits arbitrary library geometry to the destination frame while preserving aspect ratio and
+ * paint.
+ */
 export function fitShape(shape: Shape, frame: Frame, kit: PathKit): Shape {
   const path = kit.FromSVGString(shape.path)
   if (!path) throw new Error('This path could not be added to the library.')
@@ -64,6 +74,7 @@ export function fitShape(shape: Shape, frame: Frame, kit: PathKit): Shape {
   }
 }
 
+/** Returns a translation that centers the shape bounds in the destination frame. */
 export function libraryPosition({ bounds }: Shape, frame: Frame) {
   return {
     x: round((frame.width - bounds.width) / 2 - bounds.x) || 0,

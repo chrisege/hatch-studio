@@ -1,3 +1,7 @@
+/**
+ * Exercises point and transform handles with the editor’s pointer and keyboard events.
+ */
+
 import { expect, spyOn, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'

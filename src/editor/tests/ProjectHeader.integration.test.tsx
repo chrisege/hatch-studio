@@ -1,3 +1,7 @@
+/**
+ * Exercises project restore, file opening, editable downloads, and SVG export.
+ */
+
 import { expect, spyOn, test } from 'bun:test'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Project } from '@/hatch/hatch'

@@ -1,3 +1,7 @@
+/**
+ * Checks the starter silhouettes, library storage validation, and geometry fitting.
+ */
+
 import { beforeAll, expect, test } from 'bun:test'
 import type { PathKit } from 'pathkit-wasm'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'

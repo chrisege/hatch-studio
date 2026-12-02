@@ -1,3 +1,8 @@
+/**
+ * Shows stacking, alignment, distribution, and Pathfinder tools that apply to the current
+ * selection.
+ */
+
 import { useState } from 'react'
 import {
   AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical,

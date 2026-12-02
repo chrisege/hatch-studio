@@ -1,3 +1,4 @@
+# Preload browser globals and enforce coverage for authored application code.
 [test]
 preload = ["./src/tests/setup.ts"]
 coverageSkipTestFiles = true

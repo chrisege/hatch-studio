@@ -1,3 +1,7 @@
+/**
+ * Checks migration, validation, layer operations, artboard metadata, and SVG export.
+ */
+
 import { describe, expect, test } from 'bun:test'
 import {
   artboardDimension, createShape, duplicateItem, emptyDocument, exportDocument, groupItems, parseDocument,

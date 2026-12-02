@@ -1,3 +1,8 @@
+/**
+ * Defines and validates fill and stroke settings, including the reduced set of paint modes
+ * allowed on motifs.
+ */
+
 export const motifPaintModes = ['transparent', 'solid'] as const
 export const shapePaintModes = [...motifPaintModes, 'hatch'] as const
 export type MotifPaintMode = typeof motifPaintModes[number]
@@ -17,10 +22,15 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+/** Accepts the six-digit hex color representation used in saved projects. */
 export function isHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 }
 
+/**
+ * Validates optional fill and stroke against the caller’s permitted modes and the stroke
+ * geometry limits.
+ */
 export function isPathPaint(value: unknown, modes: readonly PaintMode[]) {
   if (value === undefined) return true
   if (!object(value)) return false
@@ -34,6 +44,7 @@ export function isPathPaint(value: unknown, modes: readonly PaintMode[]) {
       && (value.stroke.cap === undefined || strokeCaps.includes(value.stroke.cap as StrokeCap))))
 }
 
+/** Compares stored paint settings while treating an omitted cap as round. */
 export function samePathPaint(a?: PathPaint, b?: PathPaint) {
   return a?.fill?.mode === b?.fill?.mode && a?.fill?.color === b?.fill?.color
     && a?.stroke?.mode === b?.stroke?.mode && a?.stroke?.color === b?.stroke?.color

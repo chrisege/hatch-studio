@@ -1,3 +1,7 @@
+/**
+ * Styles the shared Radix switch while preserving its checked and keyboard behavior.
+ */
+
 "use client"
 
 import * as React from "react"

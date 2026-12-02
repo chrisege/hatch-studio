@@ -1,3 +1,8 @@
+/**
+ * Converts pen, rectangle, and ellipse gestures into editable paths in artboard or motif
+ * coordinates.
+ */
+
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { clamp, round, type Bounds, type Point, type Shape } from '@/hatch/hatch'
 
@@ -36,6 +41,9 @@ function penShape(anchors: Anchor[], closed: boolean): Shape {
   return { path, bounds: { x, y, width, height }, filled: closed }
 }
 
+/**
+ * Fits a square drag into the frame, including when the drag starts against an edge.
+ */
 function constrainDrag(start: Point, end: Point, frame: Frame): Point {
   const dx = end.x - start.x
   const dy = end.y - start.y

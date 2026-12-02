@@ -1,3 +1,7 @@
+/**
+ * Selects preset and custom motifs and exposes actions to draw, edit, and rename custom motifs.
+ */
+
 import { PenTool, Plus, Shapes } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

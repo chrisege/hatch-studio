@@ -1,3 +1,7 @@
+/**
+ * Derives color palettes in HSL and removes duplicate swatches after conversion to hex.
+ */
+
 import type { Color } from 'react-aria-components/ColorWheel'
 
 export const harmonyModes = {
@@ -27,6 +31,7 @@ export function colorHex(color: Color) {
   return color.toString('hex').toLowerCase()
 }
 
+/** Returns the base color first and removes related colors that resolve to the same hex value. */
 export function harmonyPalette(base: Color, mode: HarmonyMode) {
   const color = base.toFormat('hsl')
   const hue = color.getChannelValue('hue')

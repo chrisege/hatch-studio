@@ -1,3 +1,8 @@
+/**
+ * Configures the React and Tailwind build and resolves the source alias used by application
+ * imports.
+ */
+
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'

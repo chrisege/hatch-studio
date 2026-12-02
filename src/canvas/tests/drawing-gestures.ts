@@ -1,3 +1,7 @@
+/**
+ * Provides pointer fixtures that drive drawing SVGs in artboard coordinates under Happy DOM.
+ */
+
 import { fireEvent } from '@testing-library/react'
 
 export function prepareDrawing(label: 'Motif drawing area' | 'Artboard drawing area', getByLabel: (label: string) => HTMLElement) {

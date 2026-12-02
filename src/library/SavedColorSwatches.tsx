@@ -1,3 +1,8 @@
+/**
+ * Applies colors from the shared library and exposes saving, renaming, and removal within the
+ * picker.
+ */
+
 import { useState } from 'react'
 import { Pencil, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'

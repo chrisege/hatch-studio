@@ -1,8 +1,17 @@
+/**
+ * Converts SVG paths into editable contours and implements node edits and transforms in shape-
+ * local coordinates.
+ */
+
 import type { PathKit } from 'pathkit-wasm'
 import { clamp, isShape, round, type Bounds, type Point, type Shape } from '@/hatch/hatch'
 
 type Anchor = { point: Point; incoming?: Point; outgoing?: Point }
 type Contour = { anchors: Anchor[]; closed: boolean }
+/**
+ * Represents a path as independent contours, with anchors and Bézier handles in shape-local
+ * coordinates.
+ */
 export type EditablePath = Contour[]
 export type SegmentTarget = { contour: number; segment: number }
 type Segment = { from: Anchor; to: Anchor }
@@ -15,6 +24,7 @@ function interpolate(start: Point, end: Point, factor: number) {
   return point(start.x + (end.x - start.x) * factor, start.y + (end.y - start.y) * factor)
 }
 
+/** Normalizes SVG path commands into explicit contours and releases the temporary PathKit path. */
 export function readNodes(shape: Shape, kit: PathKit): EditablePath {
   const path = kit.FromSVGString(shape.path)
   if (!path) throw new Error('This shape could not be opened for editing.')
@@ -59,6 +69,7 @@ function transformPoint({ x, y }: Point, [a, b, c, d, e, f]: Matrix): Point {
   return point(a * x + c * y + e, b * x + d * y + f)
 }
 
+/** Returns neighboring anchors as segments, including the closing segment for a closed contour. */
 export function contourSegments(contour: Contour): Segment[] {
   const { anchors, closed } = contour
   return anchors.slice(0, closed ? anchors.length : -1)
@@ -70,11 +81,13 @@ function segmentCommand({ from, to }: Segment, xy: (p: Point) => string) {
   return ` C ${xy(from.outgoing ?? from.point)} ${xy(to.incoming ?? to.point)} ${xy(to.point)}`
 }
 
+/** Writes one segment as its own SVG path for pointer and keyboard hit targets. */
 export function segmentPath(segment: Segment) {
   const xy = (p: Point) => `${p.x} ${p.y}`
   return `M ${xy(segment.from.point)}${segmentCommand(segment, xy)}`
 }
 
+/** Serializes editable contours and applies an optional affine transform to anchors and handles. */
 export function writeNodes(contours: EditablePath, matrix?: Matrix): string {
   function xy(p: Point) {
     const { x, y } = matrix ? transformPoint(p, matrix) : p
@@ -90,6 +103,10 @@ export function writeNodes(contours: EditablePath, matrix?: Matrix): string {
   }).join(' ')
 }
 
+/**
+ * Moves an anchor with both handles, or moves just the selected handle, without mutating the
+ * input.
+ */
 export function moveNode(contours: EditablePath, target: NodeTarget, delta: Point): EditablePath {
   const shift = (p: Point) => point(p.x + delta.x, p.y + delta.y)
   return contours.map((contour, contourIndex) => contourIndex !== target.contour ? contour : {
@@ -113,6 +130,7 @@ function splitSegment({ from, to }: Segment, t: number) {
   return { a, c, incoming, outgoing, point: interpolate(incoming, outgoing, t) }
 }
 
+/** Samples the straight or cubic segment at a normalized parameter. */
 export function pointOnSegment(segment: Segment, t: number): Point {
   return segment.from.outgoing || segment.to.incoming ? splitSegment(segment, t).point
     : interpolate(segment.from.point, segment.to.point, t)
@@ -148,6 +166,7 @@ function nearestParameter(segment: Segment, near: Point) {
   return (low + high) / 2
 }
 
+/** Splits the target segment at its midpoint or nearest point while preserving its geometry. */
 export function insertNode(contours: EditablePath, target: SegmentTarget, near?: Point): EditablePath {
   const contour = contours[target.contour]
   const segment = contour && contourSegments(contour)[target.segment]
@@ -170,6 +189,7 @@ export function insertNode(contours: EditablePath, target: SegmentTarget, near?:
   return contours.map((entry, index) => index === target.contour ? { ...entry, anchors } : entry)
 }
 
+/** Removes an anchor only when the remaining contour can still represent its open or closed path. */
 export function removeNode(contours: EditablePath, { contour: index, anchor }: Pick<NodeTarget, 'contour' | 'anchor'>): EditablePath {
   const contour = contours[index]
   if (!contour?.anchors[anchor] || contour.anchors.length <= (contour.closed ? 3 : 2)) return contours
@@ -180,6 +200,7 @@ export function removeNode(contours: EditablePath, { contour: index, anchor }: P
   return contours.map((entry, i) => i === index ? { ...entry, anchors } : entry)
 }
 
+/** Validates the reconstructed path and recomputes tight bounds while retaining the source paint. */
 export function shapeFromNodes(shape: Shape, nodes: EditablePath, kit: PathKit, matrix?: Matrix): Shape {
   const pathData = writeNodes(nodes, matrix)
   const path = pathData && kit.FromSVGString(pathData)
@@ -196,6 +217,7 @@ export function shapeFromNodes(shape: Shape, nodes: EditablePath, kit: PathKit, 
   }
 }
 
+/** Bakes a translation into a path and refreshes its bounds in the same coordinate space. */
 export function translateShape(shape: Shape, dx: number, dy: number, kit: PathKit): Shape {
   const path = writeNodes(readNodes(shape, kit), [1, 0, 0, 1, dx, dy])
   return { ...shape, path, bounds: { ...shape.bounds, x: round(shape.bounds.x + dx), y: round(shape.bounds.y + dy) } }
@@ -203,10 +225,12 @@ export function translateShape(shape: Shape, dx: number, dy: number, kit: PathKi
 
 export type Corner = 'nw' | 'ne' | 'se' | 'sw'
 
+/** Returns the chosen corner of the stored shape bounds. */
 export function cornerPosition(bounds: Bounds, corner: Corner): Point {
   return point(bounds.x + (corner.includes('e') ? bounds.width : 0), bounds.y + (corner.includes('s') ? bounds.height : 0))
 }
 
+/** Scales around the opposite corner and optionally preserves the aspect ratio. */
 export function resizeMatrix(bounds: Bounds, corner: Corner, delta: Point, lockRatio: boolean): Matrix {
   const ends = cornerPosition(bounds, corner)
   const fixed = cornerPosition(bounds, { nw: 'se', ne: 'sw', se: 'nw', sw: 'ne' }[corner] as Corner)
@@ -218,6 +242,7 @@ export function resizeMatrix(bounds: Bounds, corner: Corner, delta: Point, lockR
   return [x, 0, 0, y, fixed.x * (1 - x), fixed.y * (1 - y)]
 }
 
+/** Rotates around the center of the bounds, optionally snapping to 15-degree increments. */
 export function rotationMatrix(bounds: Bounds, start: Point, end: Point, snap: boolean): Matrix {
   const x = bounds.x + bounds.width / 2
   const y = bounds.y + bounds.height / 2

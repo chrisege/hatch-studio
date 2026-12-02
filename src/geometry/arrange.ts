@@ -1,3 +1,8 @@
+/**
+ * Measures visible paths in artboard coordinates and applies alignment, distribution, and
+ * boolean geometry operations.
+ */
+
 import type { Path, PathKit } from 'pathkit-wasm'
 import { round, type Bounds } from '@/hatch/hatch'
 import { translateItem, type Frame, type Item, type ShapeItem } from '@/document/document'
@@ -10,6 +15,10 @@ function shiftPath(path: Path, x: number, y: number) {
   path.transform(1, 0, x, 0, 1, y, 0, 0, 1)
 }
 
+/**
+ * Owns temporary PathKit handles for one operation and releases them even when the operation
+ * throws.
+ */
 function withPaths<T>(kit: PathKit, run: (paths: {
   fromItem: (item: ShapeItem) => Path
   combine: (left: Path, right: Path, operation: keyof PathKit['PathOp']) => Path
@@ -63,6 +72,10 @@ function measure(items: Item[], frame: Frame | null, kit: PathKit) {
   })
 }
 
+/**
+ * Encloses all supplied boxes in one bounds rectangle and returns undefined for an empty
+ * collection.
+ */
 export function unionBounds(bounds: Bounds[]): Bounds | undefined {
   if (!bounds.length) return undefined
   const x = Math.min(...bounds.map(box => box.x))
@@ -78,6 +91,10 @@ function offset(item: Item, axis: Axis, value: number) {
   return delta ? translateItem(item, axis === 'x' ? delta : 0, axis === 'y' ? delta : 0) : item
 }
 
+/**
+ * Aligns a requested edge or center to the artboard, or to the visible selection’s bounds when
+ * no frame is supplied.
+ */
 export function alignItems(items: Item[], axis: Axis, alignment: Alignment, frame: Frame | null, kit: PathKit): Item[] {
   const { all, target } = measure(items, frame, kit)
   if (!target) return items
@@ -87,6 +104,7 @@ export function alignItems(items: Item[], axis: Axis, alignment: Alignment, fram
   return items.map(item => changes.get(item.id) ?? item)
 }
 
+/** Equalizes centers or gaps along one axis while keeping the extreme items in place. */
 export function distributeItems(items: Item[], axis: Axis, mode: 'centers' | 'gaps', kit: PathKit): Item[] {
   const { all } = measure(items, null, kit)
   if (all.length < 3) return items
@@ -106,6 +124,7 @@ export function distributeItems(items: Item[], axis: Axis, mode: 'centers' | 'ga
   return items.map(item => changes.get(item.id) ?? item)
 }
 
+/** Combines paths in stacking order and returns null when the operation leaves no drawable area. */
 export function booleanItems(items: ShapeItem[], operation: BooleanOperation, kit: PathKit, nextId: () => string): Item | null {
   if (items.length < 2 || (operation === 'Divide' && items.length !== 2)) return null
   return withPaths(kit, ({ fromItem, combine }) => {

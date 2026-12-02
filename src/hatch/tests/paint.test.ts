@@ -1,3 +1,7 @@
+/**
+ * Checks paint validation and how paint modes turn into SVG fill and stroke output.
+ */
+
 import { expect, test } from 'bun:test'
 import { defaultProject, generateHatch, isShape, motifColors, motifs, shapePaint } from '../hatch'
 import { isPathPaint, motifPaintModes, samePathPaint, shapePaintModes, type PathPaint } from '../paint'

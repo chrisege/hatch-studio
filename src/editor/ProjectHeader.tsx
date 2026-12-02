@@ -1,3 +1,7 @@
+/**
+ * Displays project identity and autosave state and exposes file commands.
+ */
+
 import { useRef } from 'react'
 import { Check, Download, FilePlus2, FolderOpen, Save, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'

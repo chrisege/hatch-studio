@@ -1,3 +1,8 @@
+/**
+ * Registers keyboard and clipboard commands while respecting text inputs, dialogs, and the
+ * current tool.
+ */
+
 import { useEffect, type RefObject } from 'react'
 import type { Tool } from '@/canvas/Drawing'
 import { artworkMimeType, copyArtwork, pasteArtwork, readArtwork } from '@/document/clipboard'
@@ -62,6 +67,10 @@ export default function useEditorInput(
   })
 
   useEffect(() => {
+    /**
+     * Leaves native clipboard handling in text fields and dialogs and respects handlers that
+     * canceled the event.
+     */
     function nativeClipboard(event: ClipboardEvent) {
       const target = event.target as Element | null
       return event.defaultPrevented || target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')

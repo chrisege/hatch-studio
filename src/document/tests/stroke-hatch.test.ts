@@ -1,3 +1,7 @@
+/**
+ * Checks independent stroke hatch storage and compatibility with inherited legacy settings.
+ */
+
 import { expect, test } from 'bun:test'
 import { defaultProject, motifs } from '@/hatch/hatch'
 import { copyArtwork, pasteArtwork, readArtwork } from '../clipboard'

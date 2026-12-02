@@ -1,3 +1,7 @@
+/**
+ * Exposes controls for picking, duplicating, centering, and editing the active hatch motif.
+ */
+
 import type { PathKit } from 'pathkit-wasm'
 import RoughenPath, { type RoughenPreview } from '@/canvas/RoughenPath'
 import { getMotif, type Hatch } from '@/hatch/hatch'

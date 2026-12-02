@@ -1,3 +1,7 @@
+/**
+ * Presents independent fill and stroke controls for the paint modes supported by the caller.
+ */
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { RangeGesture } from '@/hatch/Range'
 import StrokeGeometryControls from './StrokeGeometryControls'

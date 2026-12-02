@@ -1,3 +1,8 @@
+/**
+ * Edits artboard dimensions, units, orientation, aspect ratio, and background through document
+ * updates.
+ */
+
 import { Frame as FrameIcon, RectangleHorizontal, RectangleVertical } from 'lucide-react'
 import Panel from '@/hatch/Panel'
 import { Button } from '@/components/ui/button'

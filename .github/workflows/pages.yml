@@ -1,3 +1,4 @@
+# Verify and build the app before publishing it at the configured GitHub Pages path.
 name: Publish to GitHub Pages
 
 on:

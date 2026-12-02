@@ -1,3 +1,7 @@
+/**
+ * Provides styled Radix Select primitives with portalled options and keyboard navigation.
+ */
+
 import * as React from "react"
 import { cn } from "cn"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"

@@ -1,3 +1,8 @@
+/**
+ * Renders artwork and motifs as SVG and manages transient drag previews before committing a
+ * move.
+ */
+
 import { useRef, useState, type PointerEvent } from 'react'
 import { motifColors, motifStrokeWidth, type Hatch, type Point, type Shape } from '@/hatch/hatch'
 import { HatchGraphic } from './HatchGraphic'
@@ -60,6 +65,10 @@ export default function Artwork({ frame, items, motif, interaction }: {
     }
   }
 
+  /**
+   * Computes the displayed and committed offset from the same pointer position. The snap radius
+   * is converted from screen pixels using the transform captured at drag start.
+   */
   function dragPreview(event: PointerEvent<SVGSVGElement>, active: Gesture): DragPreview | null {
     const current = point(event)
     const raw = { x: current.x - active.start.x, y: current.y - active.start.y }

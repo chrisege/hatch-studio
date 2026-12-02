@@ -1,3 +1,7 @@
+/**
+ * Checks clipboard envelopes, referenced motif collection, and paste identity remapping.
+ */
+
 import { expect, test } from 'bun:test'
 import { copyArtwork, pasteArtwork, readArtwork } from '../clipboard'
 import { createShape, emptyDocument, type Group, type NamedMotif, type ShapeItem } from '../document'

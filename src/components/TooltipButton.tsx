@@ -1,3 +1,8 @@
+/**
+ * Adds accessible tooltips to shared buttons, including disabled actions that need a separate
+ * hover target.
+ */
+
 import type { ComponentProps } from 'react'
 import { Tooltip } from 'radix-ui'
 import { Button } from '@/components/ui/button'

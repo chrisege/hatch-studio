@@ -1,6 +1,9 @@
+/** Theme tokens and styles for the editor, artwork surfaces, and controls. */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/** Maps editor palette and radius tokens to the shared Tailwind primitives. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -46,6 +49,7 @@
 body { margin: 0; min-width: 320px; }
 button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 
+/** Lays out the app shell and its workspace area. */
 .studio {
   display: grid;
   grid-template-rows: 66px minmax(0, 1fr);
@@ -118,6 +122,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .live-dot { width: 7px; height: 7px; background: #7858da; border-radius: 50%; flex: none; }
 
 .work-area { position: relative; min-height: 0; min-width: 0; background: var(--workspace-surface); }
+/** Positions drawing controls above the independently scrolling artboard stage. */
 .tool-rail {
   display: flex; flex-direction: column; gap: 5px;
   position: absolute; z-index: 1; left: 16px; top: 17px;
@@ -172,6 +177,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .artwork, .drawing { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .drawing-active { cursor: crosshair; touch-action: none; }
 
+/** Styles the inspector cards, nested sections, and disclosure states. */
 .inspector {
   --inspector-header: #e9e2eb;
   --inspector-header-strong: #e3d9e8;
@@ -305,6 +311,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 }
 
 .artwork { overflow: hidden; touch-action: none; outline: none; }
+/** Styles transient alignment guides and hides stationary transform handles during a drag. */
 .alignment-guide { stroke: #487c88; stroke-width: 1px; stroke-dasharray: 4 3; opacity: .8; }
 .artwork[data-dragging] + .shape-editor { visibility: hidden; }
 .shape-hit { cursor: grab; }
@@ -341,6 +348,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .aspect-options [data-slot=button] { font-size: 12px; height: 27px; padding-inline: 7px; }
 .artboard-color { margin-top: 10px; }
 .color-controls { display: grid; gap: 8px; margin-block: 13px 12px; }
+/** Keeps the color controls compact within paint and artboard settings. */
 .color-picker { border: 1px solid var(--border); border-radius: 8px; padding: 6px; }
 .color-picker-main { display: grid; grid-template-columns: minmax(0, 1fr) 85px; gap: 8px; }
 .color-picker-main .harmony-trigger { justify-self: start; justify-content: start; min-width: 0; height: 27px; }
@@ -437,6 +445,7 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 .project-motif-name { margin-top: 7px; }
 .project-motif-name input { min-width: 0; flex: 1; height: 30px; font-size: 13px; }
 
+/** Lays out the color harmony wheel, palette, and related sliders. */
 .harmony-controls[data-state=open] { display: grid; gap: 8px; padding: 7px 3px 0; }
 .harmony-save-palette { justify-self: end; }
 .harmony-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }

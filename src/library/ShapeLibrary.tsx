@@ -1,3 +1,8 @@
+/**
+ * Browses built-in and saved shapes and routes selected geometry to the artboard or active
+ * motif.
+ */
+
 import { useState } from 'react'
 import { BookmarkPlus, LibraryBig, Plus, Trash2, Waves, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
@@ -41,6 +46,9 @@ export default function ShapeLibrary({ selected, frame, getGeometry, onPlace, on
     }
   }
 
+  /**
+   * Fits the saved geometry to the motif board before adding it to the browser library.
+   */
   async function saveShape(shape: Shape, fallbackName: string) {
     setBusy(true)
     try {

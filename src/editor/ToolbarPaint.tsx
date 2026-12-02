@@ -1,3 +1,7 @@
+/**
+ * Connects the left tool rail’s fill and stroke swatches to the selected shape or motif.
+ */
+
 import { ArrowLeftRight } from 'lucide-react'
 import TooltipButton from '@/components/TooltipButton'
 import { changeShapePaint, motifFill, motifStroke, shapeFill, shapeStroke, swapMotifPaint, swapShapePaint } from '@/document/appearance'

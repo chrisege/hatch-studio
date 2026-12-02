@@ -1,3 +1,8 @@
+/**
+ * Provides styled Radix tabs whose triggers and panels share the selected value and keyboard
+ * behavior.
+ */
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

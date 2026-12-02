@@ -1,3 +1,7 @@
+/**
+ * Checks inspector disclosure state, nested headings, and contextual visibility.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import App from '@/App'

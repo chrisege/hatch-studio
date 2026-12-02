@@ -1,6 +1,15 @@
+/**
+ * Generates direction-aligned repeat cells for regular density gradients and rotated uniform
+ * grids.
+ */
+
 import type { Bounds } from './hatch'
 
-// Walk outward from the shape center so changes to padding leave existing grid anchors alone.
+/**
+ * Yields artboard-space cells near a padded boundary. Fixed spacing preserves cell IDs when a
+ * uniform grid rotates. Variable spacing walks outward from the center to keep grid anchors
+ * stable as the padding changes.
+ */
 export function* densityGrid(bounds: Bounds, padding: number, direction: number, staggered: boolean,
   spacingAt: number | ((col: number, position: number) => number)) {
   const angle = direction * Math.PI / 180

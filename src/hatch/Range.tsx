@@ -1,3 +1,8 @@
+/**
+ * Combines a slider with a validated numeric draft and reports pointer gesture boundaries for
+ * undo grouping.
+ */
+
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
@@ -18,6 +23,10 @@ export default function Range({ label, value, min = 0, max = 100, step = 1, unit
 }) {
   const [draft, setDraft] = useState<string | null>(null)
 
+  /**
+   * A typed value commits once on blur or Enter. Clamp and quantize it to the slider step before
+   * notifying the caller.
+   */
   function commit() {
     if (draft?.trim()) {
       const parsed = Number(draft)

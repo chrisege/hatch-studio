@@ -1,3 +1,8 @@
+/**
+ * Maps the five arrangement modes to concrete placement settings while preserving existing saved
+ * layouts.
+ */
+
 import type { ReactNode } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getDensityPlacement, maxRandomSeed, modes, variationLimits, type Hatch, type Mode, type VariationAmount } from './hatch'

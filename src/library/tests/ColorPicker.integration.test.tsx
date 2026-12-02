@@ -1,3 +1,7 @@
+/**
+ * Exercises color selection, saved swatches, and browser storage behavior.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '@/App'

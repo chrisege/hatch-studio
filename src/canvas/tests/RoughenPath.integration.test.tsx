@@ -1,3 +1,7 @@
+/**
+ * Checks roughness previews, cancellation, motif propagation, and one-step undo in the editor.
+ */
+
 import { expect, test } from 'bun:test'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from '@/App'

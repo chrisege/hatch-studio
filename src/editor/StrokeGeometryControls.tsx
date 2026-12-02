@@ -1,3 +1,7 @@
+/**
+ * Edits stroke width and cap shape while forwarding slider gesture boundaries for undo.
+ */
+
 import { Button } from '@/components/ui/button'
 import Range, { type RangeGesture } from '@/hatch/Range'
 import { pathStrokeLimits, strokeCaps, type StrokePaint } from '@/hatch/paint'

@@ -1,3 +1,8 @@
+/**
+ * Presents the layer tree in visual stacking order and exposes selection, visibility, and layer
+ * operations.
+ */
+
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Folder, Group as GroupIcon, Layers3, Square, Trash2, Ungroup } from 'lucide-react'
 import type { ReactNode } from 'react'
 import Panel from '@/hatch/Panel'

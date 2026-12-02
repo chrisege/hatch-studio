@@ -1,3 +1,7 @@
+/**
+ * Renders the affected artwork beside the isolated motif editor using the current preview items.
+ */
+
 import type { CSSProperties } from 'react'
 import Artwork from '@/canvas/Artwork'
 import type { Frame, Item } from '@/document/document'

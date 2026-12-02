@@ -1,3 +1,8 @@
+/**
+ * Restores autosaved projects or a bundled starter and manages project file downloads and SVG
+ * export.
+ */
+
 import { useEffect, useState } from 'react'
 import { emptyDocument, exportDocument, parseDocument, type StudioDocument } from '@/document/document'
 import violetCurrent from '@/document/violet-current.hatch.json'
@@ -8,6 +13,10 @@ const storageNameKey = 'hatch-studio.name'
 
 const starterProjects = [violetCurrent].map(project => parseDocument(JSON.stringify(project)))
 
+/**
+ * Restores a current or legacy autosave and chooses a bundled starter when storage cannot supply
+ * a valid project.
+ */
 export function loadProject() {
   try {
     const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
@@ -63,6 +72,7 @@ export default function useProjectFiles(
     returnToArtboard()
   }
 
+  /** Validates the uploaded file before replacing the editor document and resetting its view. */
   async function openProject(file: File) {
     try {
       const opened = parseDocument(await file.text())

@@ -1,3 +1,7 @@
+/**
+ * Samples and perturbs path contours with repeatable noise while preserving closure and fill.
+ */
+
 import type { PathKit } from 'pathkit-wasm'
 import type { Point, Shape } from '@/hatch/hatch'
 import { contourSegments, pointOnSegment, shapeFromNodes, type EditablePath } from './edit-shape'
@@ -14,6 +18,10 @@ function signedNoise(seed: number, contour: number, point: number) {
   return ((mixed ^ (mixed >>> 16)) >>> 0) / 0x80000000 - 1
 }
 
+/**
+ * Returns an editable path with seeded offsets. Zero amount preserves the original shape, and
+ * smoothness determines the handles on sampled contours.
+ */
 export function roughenPath(shape: Shape, nodes: EditablePath, settings: typeof initialRoughness, kit: PathKit) {
   if (!settings.amount) return shape
   const size = Math.max(shape.bounds.width, shape.bounds.height)

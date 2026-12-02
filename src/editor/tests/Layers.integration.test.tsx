@@ -1,3 +1,7 @@
+/**
+ * Exercises layer tree operations, selection, movement, and live snapping through the editor.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App'

@@ -1,10 +1,17 @@
+/**
+ * Maintains custom motif identities, updates shared references, and builds temporary artwork
+ * previews.
+ */
+
 import { getMotif, type Hatch, type HatchChannel, type HatchSettings, type Shape } from '@/hatch/hatch'
 import { hatchFor, withHatch, sameMotifShape, siblingsContaining, type Item, type NamedMotif, type ShapeItem, type StudioDocument } from './document'
 
+/** Stores both the shared motif identity and embedded geometry on the hatch. */
 export function applyMotif<T extends HatchSettings>(hatch: T, entry: NamedMotif): T {
   return { ...hatch, motif: 'Custom', custom: entry.shape, customId: entry.id }
 }
 
+/** Generates an unused copy name within the project name-length limit. */
 export function motifCopyName(name: string, collection: NamedMotif[]) {
   const names = new Set(collection.map(entry => entry.name))
   const suffix = ' copy'
@@ -17,12 +24,17 @@ export function motifCopyName(name: string, collection: NamedMotif[]) {
   return copy
 }
 
+/** Counts layers using a custom motif, including grouped shapes and both hatch channels. */
 export function motifUsage(items: Item[], id: string): number {
   const uses = (hatch?: HatchSettings) => hatch?.motif === 'Custom' && hatch.customId === id
   return items.reduce((count, item) => count + (item.kind === 'group' ? motifUsage(item.children, id)
     : Number(uses(item.hatch) || uses(item.strokeHatch))), 0)
 }
 
+/**
+ * Updates a shared motif or creates a custom copy of a preset, ignoring edits whose source is
+ * stale.
+ */
 export function editMotif(document: StudioDocument, layerId: string, before: Hatch, shape: Shape, nextId: string,
   channel: HatchChannel = 'fill'): StudioDocument {
   const layer = siblingsContaining(document.items, layerId)?.find(item => item.id === layerId)
@@ -41,6 +53,7 @@ export function editMotif(document: StudioDocument, layerId: string, before: Hat
   }
 }
 
+/** Builds temporary layer geometry with the same shared references affected by a committed edit. */
 export function previewMotif(items: Item[], layer: ShapeItem, shape: Shape, channel: HatchChannel = 'fill') {
   const hatch = hatchFor(layer, channel)
   const sharedId = hatch.motif === 'Custom' ? hatch.customId : undefined

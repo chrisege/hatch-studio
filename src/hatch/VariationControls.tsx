@@ -1,3 +1,7 @@
+/**
+ * Shows a parameter’s mode selector and exposes amplitude and seed controls where applicable.
+ */
+
 import type { ReactNode } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { maxRandomSeed, modes, type Mode, type VariationAmount } from './hatch'

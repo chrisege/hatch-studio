@@ -1,14 +1,31 @@
+/**
+ * Matches edges and centers against visible artwork and computes temporary drag offsets and
+ * guide segments.
+ */
+
 import type { Item } from '@/document/document'
 import type { Bounds, Point } from '@/hatch/hatch'
 import { unionBounds, type Axis } from './arrange'
 
+/**
+ * Defines the snap radius in screen pixels so it can be translated into artboard units at any
+ * zoom.
+ */
 export const snapTolerance = 6
 
+/**
+ * Describes a guide coordinate on the matched axis and its endpoints along the perpendicular
+ * axis.
+ */
 export type AlignmentGuide = { axis: Axis; coordinate: number; start: number; end: number }
 type DragBounds = { moving: Bounds; targets: Bounds[] }
 
 type Match = { shift: number; coordinate: number; target: Bounds }
 
+/**
+ * Measures the moving selection as one box and collects visible reference boxes, excluding
+ * anything being dragged.
+ */
 export function dragBounds(items: Item[], ids: string[]): DragBounds | null {
   const selected = new Set(ids)
 
@@ -63,6 +80,10 @@ function nearest(axis: Axis, { moving, targets }: DragBounds, delta: number, tol
   return best
 }
 
+/**
+ * Finds a nearest match independently on each axis and spans guides across the final moving
+ * bounds and references.
+ */
 export function snapTranslation(bounds: DragBounds, raw: Point, tolerance: Point) {
   const x = nearest('x', bounds, raw.x, tolerance.x)
   const y = nearest('y', bounds, raw.y, tolerance.y)

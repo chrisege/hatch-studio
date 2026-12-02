@@ -1,3 +1,7 @@
+/**
+ * Checks shared motif references, preset edits, naming, and live preview behavior.
+ */
+
 import { expect, test } from 'bun:test'
 import { motifs } from '@/hatch/hatch'
 import { createShape, emptyDocument, parseDocument, type Group, type NamedMotif, type StudioDocument } from '../document'

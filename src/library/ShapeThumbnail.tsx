@@ -1,3 +1,7 @@
+/**
+ * Fits a library shape into a small SVG silhouette using its path bounds and fill flag.
+ */
+
 import type { Shape } from '@/hatch/hatch'
 
 export default function ShapeThumbnail({ shape }: { shape: Shape }) {

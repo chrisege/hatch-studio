@@ -1,14 +1,20 @@
+/**
+ * Normalizes and stores saved colors with cross-tab updates and a session-only fallback.
+ */
+
 import { useEffect, useState } from 'react'
 
 export type SavedColor = { name: string; hex: string }
 export const colorLibraryKey = 'hatch-studio.color-library.v1'
 export const colorNameLimit = 40
 
+/** Normalizes valid six-digit color text to a lowercase hex string with a leading hash. */
 export function normalizeHex(value: string): string | null {
   const hex = value.trim()
   return /^#?[0-9a-f]{6}$/i.test(hex) ? `#${hex.replace(/^#/, '').toLowerCase()}` : null
 }
 
+/** Reads browser storage defensively and retains the first valid entry for each hex value. */
 export function readColors(source: string | null): SavedColor[] {
   try {
     const data: unknown = JSON.parse(source ?? '[]')
@@ -26,6 +32,10 @@ export function readColors(source: string | null): SavedColor[] {
   }
 }
 
+/**
+ * Shares normalized swatches across editor components and synchronizes storage changes from
+ * other tabs.
+ */
 export function useColorLibrary() {
   const [colors, setColors] = useState(() => {
     try { return readColors(localStorage.getItem(colorLibraryKey)) } catch { return [] }

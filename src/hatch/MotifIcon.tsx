@@ -1,3 +1,7 @@
+/**
+ * Renders a compact SVG preview of a hatch motif for the inspector picker.
+ */
+
 import { motifTransform, type Shape } from './hatch'
 
 export default function MotifIcon({ shape }: { shape: Shape }) {

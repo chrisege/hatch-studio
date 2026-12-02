@@ -1,3 +1,7 @@
+/**
+ * Checks how snapping measures visible bounds, resolves matches, and spans guides.
+ */
+
 import { expect, test } from 'bun:test'
 import { createShape, type Item } from '@/document/document'
 import { dragBounds, snapTranslation } from '../snap-alignment'

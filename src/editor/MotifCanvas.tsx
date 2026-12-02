@@ -1,3 +1,8 @@
+/**
+ * Displays the isolated motif and connects pointer gestures and editing handles to motif
+ * updates.
+ */
+
 import type { PathKit } from 'pathkit-wasm'
 import Artwork from '@/canvas/Artwork'
 import ShapeEditor from '@/canvas/ShapeEditor'

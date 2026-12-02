@@ -1,3 +1,8 @@
+/**
+ * Tracks motif selection and geometry drafts and commits motif moves through the document
+ * history.
+ */
+
 import { useState } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import { translateShape } from '@/canvas/edit-shape'

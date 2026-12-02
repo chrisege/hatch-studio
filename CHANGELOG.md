@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Document the source and test modules
+
+Added module and API documentation blocks across the codebase. AGENTS.md now requires authors to add or update relevant blocks with code changes.
+
 ## Snap artboard drags into alignment
 
 Dragged shapes and groups snap to nearby object edges and centers, with dashed guides showing each match. Hold Alt/Option to drag freely.

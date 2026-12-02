@@ -1,3 +1,7 @@
+/**
+ * Checks path normalization, Bézier operations, and matrices against editable SVG geometry.
+ */
+
 import { beforeAll, expect, test } from 'bun:test'
 import type { PathKit } from 'pathkit-wasm'
 import { loadTestGeometry } from '@/geometry/tests/load-test-geometry'

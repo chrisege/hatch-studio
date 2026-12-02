@@ -1,3 +1,7 @@
+/**
+ * Checks starter art, workspace zoom, tool feedback, and artboard workflows.
+ */
+
 import { expect, test } from 'bun:test'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '@/App'

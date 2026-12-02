@@ -1,3 +1,8 @@
+/**
+ * Edits hue, saturation, and lightness, previews pointer changes, and offers generated harmony
+ * colors.
+ */
+
 import { useState } from 'react'
 import { BookmarkPlus } from 'lucide-react'
 import { ColorThumb, ColorWheel, ColorWheelTrack, parseColor, type Color } from 'react-aria-components/ColorWheel'
@@ -30,6 +35,9 @@ export default function HarmonyWheel({ label, value, mode, onModeChange, onChang
   const hex = colorHex(color)
   const channel = label.toLowerCase()
 
+  /**
+   * Commits the final color after previewing continuous wheel or slider movement.
+   */
   function commit(next: Color) {
     const nextHex = colorHex(next)
     setPreview({ source: nextHex, color: next })

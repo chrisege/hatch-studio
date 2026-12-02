@@ -1,3 +1,7 @@
+/**
+ * Checks drawing gestures, path construction, artboard clipping, and draft cancellation.
+ */
+
 import { afterEach, expect, mock, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import Drawing, { type Tool } from '../Drawing'

@@ -1,3 +1,8 @@
+/**
+ * Defines the document format, validates and migrates saved projects, and owns immutable layer
+ * changes and SVG export.
+ */
+
 import {
   artboard, clamp, defaultProject, isHatch, isHatchSettings, isProjectName, isShape, parseProject, round, svgDocument, svgHatch,
   type Hatch, type HatchChannel, type HatchSettings, type Point, type Project, type Shape,
@@ -6,12 +11,22 @@ import { isHexColor, isPathPaint, samePathPaint, shapePaintModes, type PathPaint
 import { displayArtboardDimension, isArtboardUnit, type ArtboardUnit } from './artboard-units'
 
 export const defaultArtboardColor = '#ffffff'
+/**
+ * Stores artboard width and height in CSS pixels. The optional unit controls display and export
+ * sizing.
+ */
 export type Frame = { width: number; height: number; unit?: ArtboardUnit; color?: string }
 type ItemBase = { id: string; name: string; hidden: boolean }
+/** Stores a boundary in shape-local coordinates and a translation shared by both paint channels. */
 export type ShapeItem = ItemBase & { kind: 'shape'; position: Point; hatch: Hatch; strokeHatch?: HatchSettings; paint?: PathPaint }
+/** Stores a sibling stack in back-to-front order. Positions are held by descendant shapes. */
 export type Group = ItemBase & { kind: 'group'; children: Item[] }
 export type Item = ShapeItem | Group
 export type NamedMotif = { id: string; name: string; shape: Shape }
+/**
+ * Represents the editable version-2 project, including the frame, back-to-front layers, and
+ * shared motifs.
+ */
 export type StudioDocument = { version: 2; name?: string; frame: Frame; items: Item[]; customMotifs?: NamedMotif[] }
 
 function fromLegacy(project: Project): StudioDocument {
@@ -29,10 +44,15 @@ export const emptyDocument: StudioDocument = { version: 2, frame: artboard, item
 export const maxArtboardSize = 4096
 export const aspectRatios = ['1:1', '4:3', '3:2', '16:9', '9:16'] as const
 
+/**
+ * Bounds a pixel dimension and rounds whole-pixel edits while preserving physical-unit
+ * precision.
+ */
 export function artboardDimension(value: number, unit: ArtboardUnit = 'px') {
   return clamp(unit === 'px' ? Math.round(value) : value, 1, maxArtboardSize)
 }
 
+/** Changes dimensions within the artboard size limit and retains the frame’s other settings. */
 export function withAspectRatio(frame: Frame, ratio: typeof aspectRatios[number]): Frame {
   const [across, down] = ratio.split(':').map(Number)
   const limit = maxArtboardSize * across / down
@@ -54,6 +74,7 @@ function validPoint(value: unknown): value is Point {
     && typeof value.y === 'number' && Number.isFinite(value.y)
 }
 
+/** Finds the first unused numbered motif name in the collection. */
 export function nextMotifName(motifs: NamedMotif[]) {
   const used = new Set(motifs.map(motif => motif.name))
   let index = 1
@@ -61,21 +82,31 @@ export function nextMotifName(motifs: NamedMotif[]) {
   return `Motif ${index}`
 }
 
+/** Compares path data, bounds, the fill flag, and paint for motif reuse. */
 export function sameMotifShape(a: Shape, b: Shape) {
   return a.path === b.path && a.filled === b.filled && samePathPaint(a.paint, b.paint)
     && a.bounds.x === b.bounds.x && a.bounds.y === b.bounds.y
     && a.bounds.width === b.bounds.width && a.bounds.height === b.bounds.height
 }
 
+/**
+ * Resolves one hatch channel against the shared boundary, falling back to fill settings for old
+ * stroke hatches.
+ */
 export function hatchFor(item: ShapeItem, channel: HatchChannel): Hatch {
   return channel === 'stroke' && item.strokeHatch
     ? { ...item.strokeHatch, boundary: item.hatch.boundary } : item.hatch
 }
 
+/** Removes the shared boundary before a hatch is stored as stroke-only settings. */
 export function withoutBoundary({ boundary: _boundary, ...settings }: Hatch): HatchSettings {
   return settings
 }
 
+/**
+ * Updates one channel and snapshots inherited stroke settings before a fill edit can change
+ * them.
+ */
 export function withHatch(item: ShapeItem, channel: HatchChannel, hatch: Hatch): ShapeItem {
   if (channel === 'stroke') return { ...item, strokeHatch: withoutBoundary(hatch) }
   if (!item.strokeHatch && item.paint?.stroke?.mode === 'hatch') {
@@ -84,6 +115,7 @@ export function withHatch(item: ShapeItem, channel: HatchChannel, hatch: Hatch):
   return { ...item, hatch }
 }
 
+/** Repairs missing custom motif references from geometry embedded in shape hatches. */
 function recoverMotifs(document: StudioDocument): StudioDocument {
   const customMotifs = [...(document.customMotifs ?? [])]
   const knownIds = new Set(customMotifs.map(motif => motif.id))
@@ -121,6 +153,10 @@ function recoverMotifs(document: StudioDocument): StudioDocument {
   return items === document.items ? document : { ...document, items, customMotifs }
 }
 
+/**
+ * Validates untrusted project data, migrates version-1 files, and recovers embedded custom
+ * motifs before editing.
+ */
 export function parseDocument(source: string): StudioDocument {
   const data: unknown = JSON.parse(source)
   if (object(data) && data.version === 1) return recoverMotifs(fromLegacy(parseProject(source)))
@@ -158,6 +194,10 @@ export function parseDocument(source: string): StudioDocument {
   return recoverMotifs(data as StudioDocument)
 }
 
+/**
+ * Returns the actual sibling array containing a layer so stack edits can preserve unrelated
+ * branches.
+ */
 export function siblingsContaining(items: Item[], id: string): Item[] | undefined {
   if (items.some(item => item.id === id)) return items
   for (const item of items) {
@@ -168,15 +208,18 @@ export function siblingsContaining(items: Item[], id: string): Item[] | undefine
   }
 }
 
+/** Checks visibility through the full ancestry of the requested item. */
 export function itemIsVisible(items: Item[], id: string): boolean {
   return items.some(item => !item.hidden && (item.id === id || (item.kind === 'group' && itemIsVisible(item.children, id))))
 }
 
+/** Immutably changes a layer by ID and retains untouched stack references. */
 export function updateItem(items: Item[], id: string, change: (item: Item) => Item): Item[] {
   const siblings = siblingsContaining(items, id)
   return siblings ? replaceStack(items, siblings, stack => stack.map(item => item.id === id ? change(item) : item)) : items
 }
 
+/** Replaces a sibling stack by reference, rebuilding only ancestor groups affected by the edit. */
 export function replaceStack(items: Item[], stack: Item[], change: (stack: Item[]) => Item[]): Item[] {
   if (items === stack) return change(stack)
   const next = items.map(item => {
@@ -187,15 +230,18 @@ export function replaceStack(items: Item[], stack: Item[], change: (stack: Item[
   return next.some((item, index) => item !== items[index]) ? next : items
 }
 
+/** Creates a layer at the origin with the sample hatch settings and the supplied boundary. */
 export function createShape(id: string, name: string, boundary: Shape): ShapeItem {
   return { id, name, kind: 'shape', hidden: false, position: { x: 0, y: 0 }, hatch: { ...sampleHatch, boundary } }
 }
 
+/** Restores sample parameters while keeping the current shape boundary, motif, and enabled flag. */
 export function resetHatch(hatch: Hatch): Hatch {
   const settings = { ...sampleHatch, boundary: hatch.boundary, motif: hatch.motif, custom: hatch.custom, ...(hatch.customId && { customId: hatch.customId }) }
   return hatch.enabled === undefined ? settings : { ...settings, enabled: hatch.enabled }
 }
 
+/** Moves a shape or every descendant shape in a group using the same artboard-space delta. */
 export function translateItem(item: Item, dx: number, dy: number): Item {
   if (item.kind === 'group') {
     return { ...item, children: item.children.map(child => translateItem(child, dx, dy)) }
@@ -203,6 +249,7 @@ export function translateItem(item: Item, dx: number, dy: number): Item {
   return { ...item, position: { x: round(item.position.x + dx), y: round(item.position.y + dy) } }
 }
 
+/** Copies the layer tree with fresh IDs and offsets the result from the original. */
 export function duplicateItem(item: Item, nextId: () => string): Item {
   function copy(source: Item): Item {
     const id = nextId()
@@ -211,6 +258,7 @@ export function duplicateItem(item: Item, nextId: () => string): Item {
   return translateItem({ ...copy(item), name: `${item.name} copy` }, 20, 20)
 }
 
+/** Places selected siblings in a new group at the frontmost selected position. */
 export function groupItems(stack: Item[], selected: Set<string>, id: string): Item[] {
   const children = stack.filter(item => selected.has(item.id))
   if (children.length < 2) return stack
@@ -219,12 +267,14 @@ export function groupItems(stack: Item[], selected: Set<string>, id: string): It
   return stack.flatMap(item => item === top ? [group] : selected.has(item.id) ? [] : [item])
 }
 
+/** Replaces a group with its children and preserves inherited hidden state. */
 export function ungroupItem(stack: Item[], id: string): Item[] {
   return stack.flatMap(item => item.id === id && item.kind === 'group'
     ? item.children.map(child => item.hidden ? { ...child, hidden: true } : child)
     : [item])
 }
 
+/** Moves selected siblings one step without reversing their relative order. */
 export function reorderItems(stack: Item[], selected: Set<string>, direction: -1 | 1): Item[] {
   const next = [...stack]
   let changed = false
@@ -239,6 +289,10 @@ export function reorderItems(stack: Item[], selected: Set<string>, direction: -1
   return changed ? next : stack
 }
 
+/**
+ * Renders visible layers in stacking order and includes the frame background and selected
+ * physical dimensions.
+ */
 export function exportDocument(document: StudioDocument) {
   let index = 0
   function renderItems(items: Item[]): string {

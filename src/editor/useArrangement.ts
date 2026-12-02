@@ -1,3 +1,7 @@
+/**
+ * Applies selection-aware geometry operations to a sibling stack through the document history.
+ */
+
 import { useState } from 'react'
 import type { PathKit } from 'pathkit-wasm'
 import { alignItems, booleanItems, distributeItems, type Alignment, type Axis, type BooleanOperation } from '@/geometry/arrange'
@@ -20,6 +24,9 @@ export default function useArrangement(
   const shapesForBoolean = visibleChosen.filter((item): item is ShapeItem => item.kind === 'shape')
   const booleanCandidates = shapesForBoolean.length === chosen.length ? shapesForBoolean : []
 
+  /**
+   * Skips geometry requests while busy and reports failures without replacing the selection.
+   */
   async function arrange(command: (kit: PathKit) => void) {
     if (busy) return
     setBusy(true)

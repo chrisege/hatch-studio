@@ -1,3 +1,8 @@
+/**
+ * Owns document snapshots, sibling-layer selection, and the mutation paths that feed undo and
+ * redo.
+ */
+
 import { useEffect, useRef, useState } from 'react'
 import {
   createShape, hatchFor, resetHatch, withHatch, duplicateItem, groupItems, itemIsVisible, nextMotifName, reorderItems, replaceStack,
@@ -41,6 +46,10 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
     }
   }, [])
 
+  /**
+   * Records immutable changes for undo and redo. Pointer updates within one slider gesture share
+   * a history entry.
+   */
   function update(makeNext: (current: StudioDocument) => StudioDocument, fromSlider = false, nextSelection?: string[]) {
     const gesture = sliderGesture.current
     const grouped = fromSlider && gesture.active && gesture.recorded
@@ -67,6 +76,7 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
     patchShape(item => withHatch(item, channel, { ...hatchFor(item, channel), ...changes }), fromSlider)
   }
 
+  /** Applies a sibling-stack edit only if the document that supplied the stack is still current. */
   function changeStack(change: (items: Item[]) => Item[], nextSelection?: string[]) {
     if (!stack) return
     update(current => {
@@ -128,6 +138,7 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
     } : previous)
   }
 
+  /** Commits geometry only if the original boundary and position still match the edit target. */
   function commitShape(before: ShapeItem, boundary: Shape) {
     update(current => {
       const items = updateItem(current.items, before.id, item => {
@@ -154,6 +165,7 @@ export default function useEditorDocument(initialDocument: StudioDocument, reque
     })
   }
 
+  /** Checks motif bounds before updating the target hatch and any other layers sharing the motif. */
   function commitMotif(layer: ShapeItem, shape: Shape, fromSlider = false) {
     if (!isShape(shape, artboard.width, artboard.height)) throw new Error('This edit exceeds the supported motif bounds.')
     const id = newId()

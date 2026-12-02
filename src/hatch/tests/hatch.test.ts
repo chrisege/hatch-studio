@@ -1,3 +1,7 @@
+/**
+ * Checks deterministic placement, settings validation, and SVG output for hatch profiles.
+ */
+
 import { describe, expect, test } from 'bun:test'
 import {
   defaultProject, exportArtwork, generateHatch, getMotif, modes, motifs, motifTransform, parseProject,
