@@ -63,7 +63,7 @@ function measure(items: Item[], frame: Frame | null, kit: PathKit) {
   })
 }
 
-function unionBounds(bounds: Bounds[]): Bounds | undefined {
+export function unionBounds(bounds: Bounds[]): Bounds | undefined {
   if (!bounds.length) return undefined
   const x = Math.min(...bounds.map(box => box.x))
   const y = Math.min(...bounds.map(box => box.y))

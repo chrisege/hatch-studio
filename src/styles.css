@@ -305,6 +305,8 @@ button:not(:disabled), select, [role="switch"] { cursor: pointer; }
 }
 
 .artwork { overflow: hidden; touch-action: none; outline: none; }
+.alignment-guide { stroke: #487c88; stroke-width: 1px; stroke-dasharray: 4 3; opacity: .8; }
+.artwork[data-dragging] + .shape-editor { visibility: hidden; }
 .shape-hit { cursor: grab; }
 .shape-hit:active { cursor: grabbing; }
 .shape-selection { stroke: #7250d2; stroke-width: 1.3px; stroke-dasharray: 4 3; }

@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Snap artboard drags into alignment
+
+Dragged shapes and groups snap to nearby object edges and centers, with dashed guides showing each match. Hold Alt/Option to drag freely.
+
 ## Rotate the constant grid
 
 Constant arrangement now has a Grid angle slider. It rotates the grid axes around the shape center while preserving even spacing and each repeat’s own rotation.

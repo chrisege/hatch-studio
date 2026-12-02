@@ -1,0 +1,85 @@
+import type { Item } from '@/document/document'
+import type { Bounds, Point } from '@/hatch/hatch'
+import { unionBounds, type Axis } from './arrange'
+
+export const snapTolerance = 6
+
+export type AlignmentGuide = { axis: Axis; coordinate: number; start: number; end: number }
+type DragBounds = { moving: Bounds; targets: Bounds[] }
+
+type Match = { shift: number; coordinate: number; target: Bounds }
+
+export function dragBounds(items: Item[], ids: string[]): DragBounds | null {
+  const selected = new Set(ids)
+
+  function collect(stack: Item[]) {
+    const moving: Bounds[] = []
+    const targets: Bounds[] = []
+    for (const item of stack) {
+      if (item.hidden) continue
+      const ownBounds = selected.has(item.id) ? moving : targets
+      if (item.kind === 'shape') {
+        const { bounds } = item.hatch.boundary
+        ownBounds.push({ ...bounds, x: bounds.x + item.position.x, y: bounds.y + item.position.y })
+        continue
+      }
+      const children = collect(item.children)
+      if (ownBounds === targets && children.moving.length) {
+        moving.push(...children.moving)
+        targets.push(...children.targets)
+      } else {
+        const bounds = unionBounds([...children.moving, ...children.targets])
+        if (bounds) ownBounds.push(bounds)
+      }
+    }
+    return { moving, targets }
+  }
+
+  const { moving, targets } = collect(items)
+  const bounds = unionBounds(moving)
+  return bounds && targets.length ? { moving: bounds, targets } : null
+}
+
+function length(bounds: Bounds, axis: Axis) {
+  return axis === 'x' ? bounds.width : bounds.height
+}
+
+const anchors = [0.5, 0, 1]
+
+function nearest(axis: Axis, { moving, targets }: DragBounds, delta: number, tolerance: number) {
+  let best: Match | undefined
+  for (const target of targets) {
+    for (const from of anchors) {
+      for (const to of anchors) {
+        if ((from === 0.5) !== (to === 0.5)) continue
+        const coordinate = target[axis] + length(target, axis) * to
+        const shift = coordinate - (moving[axis] + length(moving, axis) * from + delta)
+        if (Math.abs(shift) <= tolerance && (!best || Math.abs(shift) < Math.abs(best.shift))) {
+          best = { shift, coordinate, target }
+        }
+      }
+    }
+  }
+  return best
+}
+
+export function snapTranslation(bounds: DragBounds, raw: Point, tolerance: Point) {
+  const x = nearest('x', bounds, raw.x, tolerance.x)
+  const y = nearest('y', bounds, raw.y, tolerance.y)
+  const offset = { x: raw.x + (x?.shift ?? 0), y: raw.y + (y?.shift ?? 0) }
+  const guides: AlignmentGuide[] = []
+
+  function show(axis: Axis, match: Match) {
+    const across = axis === 'x' ? 'y' : 'x'
+    const movingStart = bounds.moving[across] + offset[across]
+    const targetStart = match.target[across]
+    guides.push({ axis, coordinate: match.coordinate,
+      start: Math.min(movingStart, targetStart) - tolerance[across],
+      end: Math.max(movingStart + length(bounds.moving, across), targetStart + length(match.target, across)) + tolerance[across],
+    })
+  }
+
+  if (x) show('x', x)
+  if (y) show('y', y)
+  return { offset, guides }
+}

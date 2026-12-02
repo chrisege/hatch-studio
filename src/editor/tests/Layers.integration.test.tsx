@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import App from '@/App'
 import { exportDocument } from '@/document/document'
-import { artwork, button, click, registerEditorTestHooks, savedDocument } from '@/editor/tests/editor-fixtures'
+import { artwork, button, click, drawRectangle, registerEditorTestHooks, savedDocument } from '@/editor/tests/editor-fixtures'
 
 registerEditorTestHooks()
 
@@ -56,4 +56,38 @@ test('moves selected shapes with pointer capture and keyboard nudges', () => {
   expect(savedDocument().items[0]).toMatchObject({ position: { x: 21, y: 32 } })
   fireEvent.pointerDown(svg, { button: 0 })
   expect(screen.queryByRole('heading', { name: 'Hatch effects' })).toBeNull()
+})
+
+test('previews both alignment guides, commits the snapped move once, and allows an Alt drag to bypass snapping', () => {
+  render(<App />)
+  click('New project')
+  drawRectangle([100, 100], [150, 150])
+  drawRectangle([20, 210], [50, 240])
+  const svg = artwork() as unknown as SVGSVGElement
+  Object.defineProperty(svg, 'getScreenCTM', { value: () => new DOMMatrix() })
+  const hit = () => svg.querySelectorAll('[data-hit]')[1]
+  const position = () => savedDocument().items[1]
+  const guides = () => [...svg.querySelectorAll('.alignment-guide')]
+  fireEvent.pointerDown(hit(), { pointerId: 1, button: 0, clientX: 30, clientY: 220 })
+  fireEvent.pointerMove(svg, { pointerId: 1, clientX: 77, clientY: 122 })
+  expect(guides().map(line => [line.getAttribute('x1'), line.getAttribute('y1')])).toEqual([['100', '94'], ['64', '125']])
+  expect(position()).toMatchObject({ position: { x: 0, y: 0 } })
+  fireEvent.pointerUp(svg, { pointerId: 1, clientX: 77, clientY: 122 })
+  expect(guides()).toHaveLength(0)
+  expect(position()).toMatchObject({ position: { x: 50, y: -100 } })
+  click('Undo')
+  expect(position()).toMatchObject({ position: { x: 0, y: 0 } })
+
+  fireEvent.pointerDown(hit(), { pointerId: 2, button: 0, clientX: 30, clientY: 220, altKey: true })
+  fireEvent.pointerMove(svg, { pointerId: 2, clientX: 77, clientY: 122, altKey: true })
+  expect(guides()).toHaveLength(0)
+  fireEvent.pointerUp(svg, { pointerId: 2, clientX: 77, clientY: 122, altKey: true })
+  expect(position()).toMatchObject({ position: { x: 47, y: -98 } })
+
+  fireEvent.pointerDown(hit(), { pointerId: 3, button: 0, clientX: 80, clientY: 122 })
+  fireEvent.pointerMove(svg, { pointerId: 3, clientX: 82, clientY: 123 })
+  expect(guides()).toHaveLength(2)
+  fireEvent.pointerCancel(svg, { pointerId: 3 })
+  expect(guides()).toHaveLength(0)
+  expect(position()).toMatchObject({ position: { x: 47, y: -98 } })
 })
