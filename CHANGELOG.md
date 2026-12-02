@@ -2,6 +2,10 @@
 
 One brief entry per commit, newest first.
 
+## Fine-tune the Roughen amount
+
+Roughen starts at 0.3% for slight hand-drawn irregularity. The slider and numeric field cover 0–3% in 0.1% steps.
+
 ## Wait for roughness previews in integration tests
 
 The tests wait for the preview to appear in the artwork before checking or applying the edited paths.

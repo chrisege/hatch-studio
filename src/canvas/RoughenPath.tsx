@@ -1,6 +1,6 @@
 /**
- * @file Previews seeded roughness in the workspace and commits editable geometry only when Apply is
- *       selected.
+ * @file Previews seeded roughness with fractional amount controls and commits editable geometry
+ *       only when Apply is selected.
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -68,7 +68,7 @@ export default function RoughenPath({ shape, target, getGeometry, onApply, onPre
         <Popover.Content className="color-library-popover roughen-popover" side="left" align="start" sideOffset={8}
           collisionPadding={12} aria-label="Roughen path">
           <h3>Roughen path</h3>
-          <Range label="Roughness amount" value={settings.amount} max={12} unit="%"
+          <Range label="Roughness amount" value={settings.amount} max={3} step={0.1} unit="%"
             onChange={amount => setSettings({ ...settings, amount })} />
           <Range label="Roughness detail" value={settings.detail} min={4} max={40}
             onChange={detail => setSettings({ ...settings, detail })} />

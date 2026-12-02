@@ -1,5 +1,5 @@
 /**
- * @file Checks deterministic contour perturbation, fixed open endpoints, and no-op roughness.
+ * @file Checks subtle default roughness, deterministic offsets, fixed open endpoints, and zero amount.
  */
 
 import { expect, test } from 'bun:test'
@@ -24,6 +24,17 @@ test('roughens compound paths repeatably and preserves closure and fill', async 
   expect(roughenPath(outline, nodes, initialRoughness, kit)).toEqual(smooth)
   expect(roughenPath(outline, nodes, { ...initialRoughness, seed: 12 }, kit)).not.toEqual(smooth)
   expect(roughenPath(outline, nodes, { ...initialRoughness, detail: 32 }, kit)).not.toEqual(smooth)
+})
+
+test('starts with a slight but visible wobble on a straight path', async () => {
+  const kit = await loadTestGeometry()
+  const line: Shape = { path: 'M 0 20 L 100 20', bounds: { x: 0, y: 20, width: 100, height: 0 }, filled: false }
+  const nodes = readNodes(line, kit)
+  const preview = roughenPath(line, nodes, initialRoughness, kit)
+
+  expect(preview.bounds.height).toBeGreaterThan(0)
+  expect(preview.bounds.y).toBeGreaterThanOrEqual(19.7)
+  expect(preview.bounds.y + preview.bounds.height).toBeLessThanOrEqual(20.3)
 })
 
 test('keeps open endpoints fixed and treats zero roughness as a no-op', async () => {

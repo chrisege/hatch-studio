@@ -1,6 +1,6 @@
 /**
- * @file Checks roughness previews, cancellation, motif propagation, and one-step undo in the
- *       editor.
+ * @file Checks fine-grained roughness adjustments, live previews, cancellation, motif
+ *       propagation, and one-step undo in the editor.
  */
 
 import { expect, test } from 'bun:test'
@@ -31,16 +31,33 @@ test('previews roughness, adjusts it, and commits once with Undo', async () => {
   expect(artboardBoundary()).not.toContain(' C ')
   click('Smooth')
   expect(artboardBoundary()).toContain(' C ')
-  for (const [name, value] of [['Roughness amount', '0'], ['Roughness detail', '22'],
-    ['Roughness seed', '99'], ['Roughness amount', '5']]) {
+  const amount = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Roughness amount' })
+  const slider = screen.getByRole('slider', { name: 'Roughness amount' })
+  expect(amount.value).toBe('0.3')
+  expect(amount.step).toBe('0.1')
+  expect(slider.getAttribute('aria-valuemax')).toBe('3')
+
+  function setField(name: string, value: string) {
     const field = screen.getByRole('spinbutton', { name })
     fireEvent.change(field, { target: { value } })
     fireEvent.keyDown(field, { key: 'Enter' })
-    if (name === 'Roughness amount' && value === '0') {
-      expect(button('Apply roughness').disabled).toBe(true)
-      expect(artboardBoundary()).toBe(initialBoundary)
-    }
   }
+
+  setField('Roughness amount', '0')
+  expect(button('Apply roughness').disabled).toBe(true)
+  expect(artboardBoundary()).toBe(initialBoundary)
+  setField('Roughness detail', '22')
+  setField('Roughness seed', '99')
+
+  setField('Roughness amount', '0.4')
+  expect(amount.value).toBe('0.4')
+  const subtlePreview = artboardBoundary()
+  expect(subtlePreview).not.toBe(initialBoundary)
+  setField('Roughness amount', '0.5')
+  expect(artboardBoundary()).not.toBe(subtlePreview)
+
+  setField('Roughness amount', '5')
+  expect(amount.value).toBe('3')
   const planned = artboardBoundary()
   expect(savedDocument()).toEqual(before)
   click('Apply roughness')

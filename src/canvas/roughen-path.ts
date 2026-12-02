@@ -6,7 +6,8 @@ import type { PathKit } from 'pathkit-wasm'
 import type { Point, Shape } from '@/hatch/hatch'
 import { contourSegments, pointOnSegment, shapeFromNodes, type EditablePath } from './edit-shape'
 
-export const initialRoughness = { amount: 3, detail: 16, seed: 1, smooth: true }
+/** Starts the preview with a subtle offset amount, expressed as a percentage of shape size. */
+export const initialRoughness = { amount: 0.3, detail: 16, seed: 1, smooth: true }
 
 function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y)
